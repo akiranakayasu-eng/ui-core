@@ -1,0 +1,10 @@
+[package]
+name = "ui-core"
+version = "0.0.1"
+edition = "2021"
+description = "Screen-less UI logic core: expressions, keymap, undo history, property descriptors, panel registry"
+license = "UNLICENSED"
+publish = false
+
+# No dependencies on purpose: the core must build for wasm, UniFFI and egui without extra crates.
+[dependencies]

@@ -1,0 +1,487 @@
+{
+ "schema": 1,
+ "registry": [
+  {
+   "kind": "preview",
+   "minInstances": 1,
+   "maxInstances": 1
+  },
+  {
+   "kind": "layers",
+   "minInstances": 0,
+   "maxInstances": null
+  },
+  {
+   "kind": "debug",
+   "minInstances": 0,
+   "maxInstances": 1
+  },
+  {
+   "kind": "seatMap",
+   "minInstances": 0,
+   "maxInstances": null,
+   "poll": "hasSeats"
+  }
+ ],
+ "standard": {
+  "version": 1,
+  "root": {
+   "axis": "h",
+   "ratio": 0.3,
+   "a": {
+    "tabs": [
+     "layers"
+    ],
+    "active": 0,
+    "collapsed": false
+   },
+   "b": {
+    "tabs": [
+     "preview"
+    ],
+    "active": 0,
+    "collapsed": false
+   }
+  }
+ },
+ "validate": [
+  {
+   "name": "valid layout is kept",
+   "input": {
+    "version": 1,
+    "root": {
+     "axis": "h",
+     "ratio": 0.5,
+     "a": {
+      "tabs": [
+       "layers",
+       "debug"
+      ],
+      "active": 0,
+      "collapsed": false
+     },
+     "b": {
+      "tabs": [
+       "preview"
+      ],
+      "active": 0,
+      "collapsed": false
+     }
+    }
+   },
+   "context": {},
+   "expect": {
+    "layout": {
+     "version": 1,
+     "root": {
+      "axis": "h",
+      "ratio": 0.5,
+      "a": {
+       "tabs": [
+        "layers",
+        "debug"
+       ],
+       "active": 0,
+       "collapsed": false
+      },
+      "b": {
+       "tabs": [
+        "preview"
+       ],
+       "active": 0,
+       "collapsed": false
+      }
+     }
+    },
+    "issues": []
+   }
+  },
+  {
+   "name": "ratio is clamped",
+   "input": {
+    "version": 1,
+    "root": {
+     "axis": "h",
+     "ratio": 0.99,
+     "a": {
+      "tabs": [
+       "layers"
+      ],
+      "active": 0,
+      "collapsed": false
+     },
+     "b": {
+      "tabs": [
+       "preview"
+      ],
+      "active": 0,
+      "collapsed": false
+     }
+    }
+   },
+   "context": {},
+   "expect": {
+    "layout": {
+     "version": 1,
+     "root": {
+      "axis": "h",
+      "ratio": 0.95,
+      "a": {
+       "tabs": [
+        "layers"
+       ],
+       "active": 0,
+       "collapsed": false
+      },
+      "b": {
+       "tabs": [
+        "preview"
+       ],
+       "active": 0,
+       "collapsed": false
+      }
+     }
+    },
+    "issues": [
+     "ratio-clamped"
+    ]
+   }
+  },
+  {
+   "name": "active is clamped",
+   "input": {
+    "version": 1,
+    "root": {
+     "axis": "h",
+     "ratio": 0.5,
+     "a": {
+      "tabs": [
+       "layers",
+       "debug"
+      ],
+      "active": 5,
+      "collapsed": false
+     },
+     "b": {
+      "tabs": [
+       "preview"
+      ],
+      "active": 0,
+      "collapsed": false
+     }
+    }
+   },
+   "context": {},
+   "expect": {
+    "layout": {
+     "version": 1,
+     "root": {
+      "axis": "h",
+      "ratio": 0.5,
+      "a": {
+       "tabs": [
+        "layers",
+        "debug"
+       ],
+       "active": 1,
+       "collapsed": false
+      },
+      "b": {
+       "tabs": [
+        "preview"
+       ],
+       "active": 0,
+       "collapsed": false
+      }
+     }
+    },
+    "issues": [
+     "active-clamped"
+    ]
+   }
+  },
+  {
+   "name": "unknown kind resets",
+   "input": {
+    "version": 1,
+    "root": {
+     "axis": "h",
+     "ratio": 0.5,
+     "a": {
+      "tabs": [
+       "layers",
+       "bogus"
+      ],
+      "active": 0,
+      "collapsed": false
+     },
+     "b": {
+      "tabs": [
+       "preview"
+      ],
+      "active": 0,
+      "collapsed": false
+     }
+    }
+   },
+   "context": {},
+   "expect": {
+    "layout": {
+     "version": 1,
+     "root": {
+      "axis": "h",
+      "ratio": 0.3,
+      "a": {
+       "tabs": [
+        "layers"
+       ],
+       "active": 0,
+       "collapsed": false
+      },
+      "b": {
+       "tabs": [
+        "preview"
+       ],
+       "active": 0,
+       "collapsed": false
+      }
+     }
+    },
+    "issues": [
+     "reset:unknown-kind"
+    ]
+   }
+  },
+  {
+   "name": "missing required kind resets",
+   "input": {
+    "version": 1,
+    "root": {
+     "tabs": [
+      "layers"
+     ],
+     "active": 0,
+     "collapsed": false
+    }
+   },
+   "context": {},
+   "expect": {
+    "layout": {
+     "version": 1,
+     "root": {
+      "axis": "h",
+      "ratio": 0.3,
+      "a": {
+       "tabs": [
+        "layers"
+       ],
+       "active": 0,
+       "collapsed": false
+      },
+      "b": {
+       "tabs": [
+        "preview"
+       ],
+       "active": 0,
+       "collapsed": false
+      }
+     }
+    },
+    "issues": [
+     "reset:min-instances"
+    ]
+   }
+  },
+  {
+   "name": "too many singletons reset",
+   "input": {
+    "version": 1,
+    "root": {
+     "axis": "h",
+     "ratio": 0.5,
+     "a": {
+      "tabs": [
+       "preview"
+      ],
+      "active": 0,
+      "collapsed": false
+     },
+     "b": {
+      "tabs": [
+       "preview"
+      ],
+      "active": 0,
+      "collapsed": false
+     }
+    }
+   },
+   "context": {},
+   "expect": {
+    "layout": {
+     "version": 1,
+     "root": {
+      "axis": "h",
+      "ratio": 0.3,
+      "a": {
+       "tabs": [
+        "layers"
+       ],
+       "active": 0,
+       "collapsed": false
+      },
+      "b": {
+       "tabs": [
+        "preview"
+       ],
+       "active": 0,
+       "collapsed": false
+      }
+     }
+    },
+    "issues": [
+     "reset:max-instances"
+    ]
+   }
+  },
+  {
+   "name": "empty tabs reset",
+   "input": {
+    "version": 1,
+    "root": {
+     "axis": "h",
+     "ratio": 0.5,
+     "a": {
+      "tabs": [],
+      "active": 0,
+      "collapsed": false
+     },
+     "b": {
+      "tabs": [
+       "preview"
+      ],
+      "active": 0,
+      "collapsed": false
+     }
+    }
+   },
+   "context": {},
+   "expect": {
+    "layout": {
+     "version": 1,
+     "root": {
+      "axis": "h",
+      "ratio": 0.3,
+      "a": {
+       "tabs": [
+        "layers"
+       ],
+       "active": 0,
+       "collapsed": false
+      },
+      "b": {
+       "tabs": [
+        "preview"
+       ],
+       "active": 0,
+       "collapsed": false
+      }
+     }
+    },
+    "issues": [
+     "reset:empty-area"
+    ]
+   }
+  },
+  {
+   "name": "wrong version resets",
+   "input": {
+    "version": 2,
+    "root": {
+     "tabs": [
+      "preview"
+     ],
+     "active": 0,
+     "collapsed": false
+    }
+   },
+   "context": {},
+   "expect": {
+    "layout": {
+     "version": 1,
+     "root": {
+      "axis": "h",
+      "ratio": 0.3,
+      "a": {
+       "tabs": [
+        "layers"
+       ],
+       "active": 0,
+       "collapsed": false
+      },
+      "b": {
+       "tabs": [
+        "preview"
+       ],
+       "active": 0,
+       "collapsed": false
+      }
+     }
+    },
+    "issues": [
+     "reset:shape"
+    ]
+   }
+  },
+  {
+   "name": "poll false keeps the kind in the tree",
+   "input": {
+    "version": 1,
+    "root": {
+     "axis": "h",
+     "ratio": 0.5,
+     "a": {
+      "tabs": [
+       "seatMap"
+      ],
+      "active": 0,
+      "collapsed": false
+     },
+     "b": {
+      "tabs": [
+       "preview"
+      ],
+      "active": 0,
+      "collapsed": false
+     }
+    }
+   },
+   "context": {
+    "hasSeats": false
+   },
+   "expect": {
+    "layout": {
+     "version": 1,
+     "root": {
+      "axis": "h",
+      "ratio": 0.5,
+      "a": {
+       "tabs": [
+        "seatMap"
+       ],
+       "active": 0,
+       "collapsed": false
+      },
+      "b": {
+       "tabs": [
+        "preview"
+       ],
+       "active": 0,
+       "collapsed": false
+      }
+     }
+    },
+    "issues": []
+   }
+  }
+ ]
+}

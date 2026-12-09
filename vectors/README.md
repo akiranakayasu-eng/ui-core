@@ -1,0 +1,23 @@
+# Conformance vectors / 共通の試験データ
+
+[日本語](#日本語) | [English](#english)
+
+## 日本語
+どの実装（Rust の核、移行期の Swift・TypeScript の実装）も、同じ JSON を読んで同じ結果になること。画面を使わない。`schema` は版。値は JSON のまま比べる（数値は 1e-9 までの誤差を許す）。
+
+| ファイル | 試すもの | 入力 → 期待 |
+|---|---|---|
+| `expr-vectors.json` | 条件式（keymap.md 3 節） | `expr` と `context` → 真偽 |
+| `keymap-vectors.json` | キーの解決（keymap.md 6 節） | `registry`（操作・割り当て・階層・`when`）に、`event`（`editable` は入力欄にいる）、`context`、`surfaces`（狭い順）、任意の `diff` → `{action, conflict}`。`conflict` は操作 id を登録順に並べる |
+| `history-vectors.json` | Undo の履歴（operators.md 3 節） | `capacity` と `ops`（`push`／`undo`／`redo`／`clear`）を順に → `steps`（ラベルの並び）と `cursor` |
+| `property-vectors.json` | プロパティ（properties.md 2 節） | `descriptors` の名前を `desc` で指し、`op`（`parse`／`format`／`clamp`／`reset`）と `input` → `expect` |
+| `panel-vectors.json` | パネルの検証（panels.md 2 節） | `registry` と `standard`、`input`（配置）と `context` → 直した `layout` と `issues`（理由の語） |
+
+配置の木の操作（split／join など）の試験データは、SyncPlayer の `docs/design/layout-vectors.json` をそのまま使う（取り込み方は決まり次第ここに書く）。`issues` の語は `ratio-clamped`、`active-clamped`、`reset:<理由>`。
+
+## English
+Every implementation (the Rust core, and any interim Swift/TypeScript port) must read the same JSON and produce the same results, with no screen involved. `schema` is the version; values compare as JSON (numbers within 1e-9).
+
+Files: `expr-vectors.json` (expression → boolean), `keymap-vectors.json` (`registry`, `event` with `editable`, `context`, `surfaces` narrowest first, optional `diff` → `{action, conflict}` with conflict ids in registry order), `history-vectors.json` (`capacity`, `ops` → `steps` and `cursor`), `property-vectors.json` (`desc` names a descriptor; `op` is `parse`/`format`/`clamp`/`reset`), `panel-vectors.json` (`registry`, `standard`, `input` layout and `context` → repaired `layout` and `issues`).
+
+Layout-tree operation vectors (split/join, ...) are SyncPlayer's `docs/design/layout-vectors.json`, adopted as-is. Issue words: `ratio-clamped`, `active-clamped`, `reset:<reason>`.

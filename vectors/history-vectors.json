@@ -1,0 +1,324 @@
+{
+ "schema": 1,
+ "cases": [
+  {
+   "name": "push three",
+   "capacity": 3,
+   "ops": [
+    {
+     "op": "push",
+     "label": "A"
+    },
+    {
+     "op": "push",
+     "label": "B"
+    },
+    {
+     "op": "push",
+     "label": "C"
+    }
+   ],
+   "expect": {
+    "steps": [
+     "A",
+     "B",
+     "C"
+    ],
+    "cursor": 3
+   }
+  },
+  {
+   "name": "undo once",
+   "capacity": 3,
+   "ops": [
+    {
+     "op": "push",
+     "label": "A"
+    },
+    {
+     "op": "push",
+     "label": "B"
+    },
+    {
+     "op": "undo"
+    }
+   ],
+   "expect": {
+    "steps": [
+     "A",
+     "B"
+    ],
+    "cursor": 1
+   }
+  },
+  {
+   "name": "push after undo drops redo",
+   "capacity": 3,
+   "ops": [
+    {
+     "op": "push",
+     "label": "A"
+    },
+    {
+     "op": "push",
+     "label": "B"
+    },
+    {
+     "op": "undo"
+    },
+    {
+     "op": "push",
+     "label": "C"
+    }
+   ],
+   "expect": {
+    "steps": [
+     "A",
+     "C"
+    ],
+    "cursor": 2
+   }
+  },
+  {
+   "name": "redo",
+   "capacity": 3,
+   "ops": [
+    {
+     "op": "push",
+     "label": "A"
+    },
+    {
+     "op": "push",
+     "label": "B"
+    },
+    {
+     "op": "undo"
+    },
+    {
+     "op": "redo"
+    }
+   ],
+   "expect": {
+    "steps": [
+     "A",
+     "B"
+    ],
+    "cursor": 2
+   }
+  },
+  {
+   "name": "undo on empty is a no-op",
+   "capacity": 3,
+   "ops": [
+    {
+     "op": "undo"
+    }
+   ],
+   "expect": {
+    "steps": [],
+    "cursor": 0
+   }
+  },
+  {
+   "name": "redo at end is a no-op",
+   "capacity": 3,
+   "ops": [
+    {
+     "op": "push",
+     "label": "A"
+    },
+    {
+     "op": "redo"
+    }
+   ],
+   "expect": {
+    "steps": [
+     "A"
+    ],
+    "cursor": 1
+   }
+  },
+  {
+   "name": "undo past start stops at 0",
+   "capacity": 3,
+   "ops": [
+    {
+     "op": "push",
+     "label": "A"
+    },
+    {
+     "op": "undo"
+    },
+    {
+     "op": "undo"
+    }
+   ],
+   "expect": {
+    "steps": [
+     "A"
+    ],
+    "cursor": 0
+   }
+  },
+  {
+   "name": "capacity evicts the oldest",
+   "capacity": 3,
+   "ops": [
+    {
+     "op": "push",
+     "label": "A"
+    },
+    {
+     "op": "push",
+     "label": "B"
+    },
+    {
+     "op": "push",
+     "label": "C"
+    },
+    {
+     "op": "push",
+     "label": "D"
+    }
+   ],
+   "expect": {
+    "steps": [
+     "B",
+     "C",
+     "D"
+    ],
+    "cursor": 3
+   }
+  },
+  {
+   "name": "grouped pushes merge",
+   "capacity": 3,
+   "ops": [
+    {
+     "op": "push",
+     "label": "A"
+    },
+    {
+     "op": "push",
+     "label": "drag1",
+     "group": "g1",
+     "grouped": true
+    },
+    {
+     "op": "push",
+     "label": "drag2",
+     "group": "g1",
+     "grouped": true
+    }
+   ],
+   "expect": {
+    "steps": [
+     "A",
+     "drag2"
+    ],
+    "cursor": 2
+   }
+  },
+  {
+   "name": "different group does not merge",
+   "capacity": 3,
+   "ops": [
+    {
+     "op": "push",
+     "label": "drag1",
+     "group": "g1",
+     "grouped": true
+    },
+    {
+     "op": "push",
+     "label": "drag2",
+     "group": "g2",
+     "grouped": true
+    }
+   ],
+   "expect": {
+    "steps": [
+     "drag1",
+     "drag2"
+    ],
+    "cursor": 2
+   }
+  },
+  {
+   "name": "grouped without a same-group previous step adds one",
+   "capacity": 3,
+   "ops": [
+    {
+     "op": "push",
+     "label": "A"
+    },
+    {
+     "op": "push",
+     "label": "d",
+     "group": "g1",
+     "grouped": true
+    },
+    {
+     "op": "undo"
+    },
+    {
+     "op": "push",
+     "label": "d2",
+     "group": "g1",
+     "grouped": true
+    }
+   ],
+   "expect": {
+    "steps": [
+     "A",
+     "d2"
+    ],
+    "cursor": 2
+   }
+  },
+  {
+   "name": "grouped flag is required to merge",
+   "capacity": 3,
+   "ops": [
+    {
+     "op": "push",
+     "label": "d1",
+     "group": "g1"
+    },
+    {
+     "op": "push",
+     "label": "d2",
+     "group": "g1"
+    }
+   ],
+   "expect": {
+    "steps": [
+     "d1",
+     "d2"
+    ],
+    "cursor": 2
+   }
+  },
+  {
+   "name": "clear",
+   "capacity": 3,
+   "ops": [
+    {
+     "op": "push",
+     "label": "A"
+    },
+    {
+     "op": "push",
+     "label": "B"
+    },
+    {
+     "op": "clear"
+    }
+   ],
+   "expect": {
+    "steps": [],
+    "cursor": 0
+   }
+  }
+ ]
+}

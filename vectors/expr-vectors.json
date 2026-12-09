@@ -1,0 +1,147 @@
+{
+ "schema": 1,
+ "cases": [
+  {
+   "name": "flag true",
+   "expr": "encoding",
+   "context": {
+    "encoding": true
+   },
+   "expect": true
+  },
+  {
+   "name": "flag false",
+   "expr": "encoding",
+   "context": {
+    "encoding": false
+   },
+   "expect": false
+  },
+  {
+   "name": "unknown flag is false",
+   "expr": "nope",
+   "context": {},
+   "expect": false
+  },
+  {
+   "name": "missing expr is true",
+   "expr": null,
+   "context": {},
+   "expect": true
+  },
+  {
+   "name": "not",
+   "expr": {
+    "not": "encoding"
+   },
+   "context": {},
+   "expect": true
+  },
+  {
+   "name": "all",
+   "expr": {
+    "all": [
+     "a",
+     "b"
+    ]
+   },
+   "context": {
+    "a": true,
+    "b": false
+   },
+   "expect": false
+  },
+  {
+   "name": "any",
+   "expr": {
+    "any": [
+     "a",
+     "b"
+    ]
+   },
+   "context": {
+    "a": true,
+    "b": false
+   },
+   "expect": true
+  },
+  {
+   "name": "empty all is true",
+   "expr": {
+    "all": []
+   },
+   "context": {},
+   "expect": true
+  },
+  {
+   "name": "empty any is false",
+   "expr": {
+    "any": []
+   },
+   "context": {},
+   "expect": false
+  },
+  {
+   "name": "eq match",
+   "expr": {
+    "eq": [
+     "sceneMode",
+     "build"
+    ]
+   },
+   "context": {
+    "sceneMode": "build"
+   },
+   "expect": true
+  },
+  {
+   "name": "eq mismatch",
+   "expr": {
+    "eq": [
+     "sceneMode",
+     "build"
+    ]
+   },
+   "context": {
+    "sceneMode": "record"
+   },
+   "expect": false
+  },
+  {
+   "name": "eq on unknown is false",
+   "expr": {
+    "eq": [
+     "sceneMode",
+     "build"
+    ]
+   },
+   "context": {},
+   "expect": false
+  },
+  {
+   "name": "nested",
+   "expr": {
+    "all": [
+     {
+      "not": "encoding"
+     },
+     {
+      "any": [
+       {
+        "eq": [
+         "sceneMode",
+         "record"
+        ]
+       },
+       "timelineExpanded"
+      ]
+     }
+    ]
+   },
+   "context": {
+    "sceneMode": "record"
+   },
+   "expect": true
+  }
+ ]
+}

@@ -1,0 +1,486 @@
+{
+ "schema": 1,
+ "registry": [
+  {
+   "id": "global.ui.toggleSidebar",
+   "surface": "global",
+   "bindings": [
+    {
+     "code": "KeyB",
+     "ctrl": true
+    }
+   ],
+   "allowInEditable": true
+  },
+  {
+   "id": "global.help.toggle",
+   "surface": "global",
+   "bindings": [
+    {
+     "code": "KeyH"
+    }
+   ]
+  },
+  {
+   "id": "scene.view.toggleGrid",
+   "surface": "scene",
+   "bindings": [
+    {
+     "code": "KeyH"
+    }
+   ]
+  },
+  {
+   "id": "scene.camera.forward",
+   "surface": "scene",
+   "bindings": [
+    {
+     "code": "KeyW"
+    }
+   ],
+   "when": {
+    "not": "encoding"
+   }
+  },
+  {
+   "id": "scene.transform.translate",
+   "surface": "scene",
+   "bindings": [
+    {
+     "code": "KeyT"
+    }
+   ],
+   "when": {
+    "not": "encoding"
+   }
+  },
+  {
+   "id": "scene.timeline.playPause",
+   "surface": "scene",
+   "bindings": [
+    {
+     "code": "Space"
+    }
+   ],
+   "when": {
+    "any": [
+     "timelineExpanded",
+     {
+      "eq": [
+       "sceneMode",
+       "record"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "scene.view.toggleCameraView",
+   "surface": "scene",
+   "bindings": [
+    {
+     "code": "Space"
+    }
+   ],
+   "when": {
+    "all": [
+     {
+      "not": "timelineExpanded"
+     },
+     {
+      "not": {
+       "eq": [
+        "sceneMode",
+        "record"
+       ]
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "scene.edit.undo",
+   "surface": "scene",
+   "bindings": [
+    {
+     "code": "KeyZ",
+     "ctrl": true
+    }
+   ]
+  },
+  {
+   "id": "scene.edit.redo",
+   "surface": "scene",
+   "bindings": [
+    {
+     "code": "KeyZ",
+     "ctrl": true,
+     "shift": true
+    },
+    {
+     "code": "KeyY",
+     "ctrl": true
+    }
+   ]
+  }
+ ],
+ "resolve": [
+  {
+   "name": "held key resolves",
+   "event": {
+    "code": "KeyW",
+    "editable": false
+   },
+   "context": {},
+   "surfaces": [
+    "scene",
+    "global"
+   ],
+   "expect": {
+    "action": "scene.camera.forward",
+    "conflict": []
+   }
+  },
+  {
+   "name": "when false is inert",
+   "event": {
+    "code": "KeyW",
+    "editable": false
+   },
+   "context": {
+    "encoding": true
+   },
+   "surfaces": [
+    "scene",
+    "global"
+   ],
+   "expect": {
+    "action": null,
+    "conflict": []
+   }
+  },
+  {
+   "name": "typing in a field blocks plain keys",
+   "event": {
+    "code": "KeyW",
+    "editable": true
+   },
+   "context": {},
+   "surfaces": [
+    "scene",
+    "global"
+   ],
+   "expect": {
+    "action": null,
+    "conflict": []
+   }
+  },
+  {
+   "name": "allowInEditable chord fires in a field",
+   "event": {
+    "code": "KeyB",
+    "ctrl": true,
+    "editable": true
+   },
+   "context": {},
+   "surfaces": [
+    "scene",
+    "global"
+   ],
+   "expect": {
+    "action": "global.ui.toggleSidebar",
+    "conflict": []
+   }
+  },
+  {
+   "name": "meta counts as ctrl",
+   "event": {
+    "code": "KeyB",
+    "meta": true,
+    "editable": false
+   },
+   "context": {},
+   "surfaces": [
+    "scene",
+    "global"
+   ],
+   "expect": {
+    "action": "global.ui.toggleSidebar",
+    "conflict": []
+   }
+  },
+  {
+   "name": "space toggles camera view by default",
+   "event": {
+    "code": "Space",
+    "editable": false
+   },
+   "context": {},
+   "surfaces": [
+    "scene",
+    "global"
+   ],
+   "expect": {
+    "action": "scene.view.toggleCameraView",
+    "conflict": []
+   }
+  },
+  {
+   "name": "space plays when timeline is open",
+   "event": {
+    "code": "Space",
+    "editable": false
+   },
+   "context": {
+    "timelineExpanded": true
+   },
+   "surfaces": [
+    "scene",
+    "global"
+   ],
+   "expect": {
+    "action": "scene.timeline.playPause",
+    "conflict": []
+   }
+  },
+  {
+   "name": "space plays in record mode",
+   "event": {
+    "code": "Space",
+    "editable": false
+   },
+   "context": {
+    "sceneMode": "record"
+   },
+   "surfaces": [
+    "scene",
+    "global"
+   ],
+   "expect": {
+    "action": "scene.timeline.playPause",
+    "conflict": []
+   }
+  },
+  {
+   "name": "undo",
+   "event": {
+    "code": "KeyZ",
+    "ctrl": true,
+    "editable": false
+   },
+   "context": {},
+   "surfaces": [
+    "scene",
+    "global"
+   ],
+   "expect": {
+    "action": "scene.edit.undo",
+    "conflict": []
+   }
+  },
+  {
+   "name": "redo (shift)",
+   "event": {
+    "code": "KeyZ",
+    "ctrl": true,
+    "shift": true,
+    "editable": false
+   },
+   "context": {},
+   "surfaces": [
+    "scene",
+    "global"
+   ],
+   "expect": {
+    "action": "scene.edit.redo",
+    "conflict": []
+   }
+  },
+  {
+   "name": "redo (second binding)",
+   "event": {
+    "code": "KeyY",
+    "ctrl": true,
+    "editable": false
+   },
+   "context": {},
+   "surfaces": [
+    "scene",
+    "global"
+   ],
+   "expect": {
+    "action": "scene.edit.redo",
+    "conflict": []
+   }
+  },
+  {
+   "name": "extra alt does not match",
+   "event": {
+    "code": "KeyZ",
+    "ctrl": true,
+    "alt": true,
+    "editable": false
+   },
+   "context": {},
+   "surfaces": [
+    "scene",
+    "global"
+   ],
+   "expect": {
+    "action": null,
+    "conflict": []
+   }
+  },
+  {
+   "name": "extra shift does not match",
+   "event": {
+    "code": "KeyT",
+    "shift": true,
+    "editable": false
+   },
+   "context": {},
+   "surfaces": [
+    "scene",
+    "global"
+   ],
+   "expect": {
+    "action": null,
+    "conflict": []
+   }
+  },
+  {
+   "name": "narrow surface wins",
+   "event": {
+    "code": "KeyH",
+    "editable": false
+   },
+   "context": {},
+   "surfaces": [
+    "scene",
+    "global"
+   ],
+   "expect": {
+    "action": "scene.view.toggleGrid",
+    "conflict": []
+   }
+  },
+  {
+   "name": "falls through to global",
+   "event": {
+    "code": "KeyH",
+    "editable": false
+   },
+   "context": {},
+   "surfaces": [
+    "global"
+   ],
+   "expect": {
+    "action": "global.help.toggle",
+    "conflict": []
+   }
+  },
+  {
+   "name": "user diff sets a new key",
+   "event": {
+    "code": "KeyG",
+    "editable": false
+   },
+   "context": {},
+   "surfaces": [
+    "scene",
+    "global"
+   ],
+   "expect": {
+    "action": "scene.transform.translate",
+    "conflict": []
+   },
+   "diff": {
+    "set": {
+     "scene.transform.translate": [
+      {
+       "code": "KeyG"
+      }
+     ]
+    },
+    "clear": []
+   }
+  },
+  {
+   "name": "user diff frees the old key",
+   "event": {
+    "code": "KeyT",
+    "editable": false
+   },
+   "context": {},
+   "surfaces": [
+    "scene",
+    "global"
+   ],
+   "expect": {
+    "action": null,
+    "conflict": []
+   },
+   "diff": {
+    "set": {
+     "scene.transform.translate": [
+      {
+       "code": "KeyG"
+      }
+     ]
+    },
+    "clear": []
+   }
+  },
+  {
+   "name": "user diff clear removes bindings",
+   "event": {
+    "code": "KeyW",
+    "editable": false
+   },
+   "context": {},
+   "surfaces": [
+    "scene",
+    "global"
+   ],
+   "expect": {
+    "action": null,
+    "conflict": []
+   },
+   "diff": {
+    "set": {},
+    "clear": [
+     "scene.camera.forward"
+    ]
+   }
+  },
+  {
+   "name": "user diff can create a conflict",
+   "event": {
+    "code": "KeyT",
+    "editable": false
+   },
+   "context": {},
+   "surfaces": [
+    "scene",
+    "global"
+   ],
+   "expect": {
+    "action": null,
+    "conflict": [
+     "scene.camera.forward",
+     "scene.transform.translate"
+    ]
+   },
+   "diff": {
+    "set": {
+     "scene.camera.forward": [
+      {
+       "code": "KeyT"
+      }
+     ]
+    },
+    "clear": []
+   }
+  }
+ ]
+}

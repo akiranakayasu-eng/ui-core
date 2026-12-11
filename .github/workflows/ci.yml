@@ -16,6 +16,8 @@ jobs:
       - run: rustup target add wasm32-unknown-unknown
       - run: cargo build --release -p ui-core-wasm --target wasm32-unknown-unknown
       - run: node scripts/wasm-vectors.mjs target/wasm32-unknown-unknown/release/ui_core_wasm.wasm
+      - name: print wasm (base64, for pages that embed it)
+        run: base64 -w0 target/wasm32-unknown-unknown/release/ui_core_wasm.wasm | fold -w 3000 | sed 's/^/WASMB64 /'
       - uses: actions/upload-artifact@v4
         with:
           name: ui_core_wasm

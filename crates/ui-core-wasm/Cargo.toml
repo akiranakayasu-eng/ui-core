@@ -1,0 +1,13 @@
+[package]
+name = "ui-core-wasm"
+version = "0.0.1"
+edition = "2021"
+description = "WebAssembly entry points for ui-core (plain C ABI, JSON in / JSON out; no wasm-bindgen, no dependencies besides ui-core)"
+license = "UNLICENSED"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+ui-core = { path = "../ui-core" }

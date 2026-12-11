@@ -7,5 +7,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - run: tools/check-core-neutral.sh
       - run: cargo test --workspace
       - run: cargo clippy --workspace --all-targets -- -D warnings

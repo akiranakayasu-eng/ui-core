@@ -128,3 +128,47 @@ fn panels() {
         assert_eq!(issues.iter().map(String::as_str).collect::<Vec<_>>(), want_issues, "{}", name(c));
     }
 }
+
+/// Layout-tree operations: SyncPlayer's layout-vectors.json (op cases only; the `text` loading
+/// cases belong to the strict loader, which resets instead of clamping — see vectors/README.md).
+#[test]
+fn layout_ops() {
+    use ui_core::expr::Expr;
+    let v = load("layout-vectors.json");
+    let reg: Vec<PanelDef> = ["preview", "layers", "screens", "footage", "properties", "slice", "seatMap", "audio", "debug", "setup", "guide"]
+        .iter()
+        .map(|k| {
+            let single = *k == "preview";
+            PanelDef {
+                kind: k.to_string(),
+                min_instances: usize::from(single),
+                max_instances: if single { Some(1) } else { None },
+                poll: Expr::from_json(None).unwrap(),
+            }
+        })
+        .collect();
+    let mut n = 0;
+    for c in cases(&v, "cases") {
+        let Some(op) = c.get("op") else { continue };
+        n += 1;
+        let layout = Layout::from_json(c.get("input").unwrap()).unwrap_or_else(|e| panic!("{}: {e}", name(c)));
+        let s = |k: &str| op.get(k).and_then(Value::as_str).unwrap_or("").to_string();
+        let f = |k: &str| op.get(k).and_then(Value::as_f64).unwrap_or(0.0);
+        let got = match op.get("type").and_then(Value::as_str).unwrap() {
+            "split" => layout.split(&reg, &s("area"), &s("axis"), f("ratio"), &s("kind")),
+            "join" => layout.join(&s("keep"), &s("remove")),
+            "swap" => layout.swap(&s("a"), &s("b")),
+            "moveTab" => layout.move_tab(&s("from"), f("tab") as usize, &s("to"), f("index") as usize),
+            "resize" => layout.resize(&s("split"), f("ratio")),
+            "setCollapsed" => layout.set_collapsed(&s("area"), op.get("collapsed").and_then(Value::as_bool).unwrap()),
+            "close" => layout.close(&reg, &s("area")),
+            other => panic!("unknown op {other}"),
+        };
+        let want = c.get("expect").unwrap();
+        match got {
+            Some(l) => assert!(json_eq(&l.to_json(), want), "{}: {:?}", name(c), l.to_json()),
+            None => assert!(want.is_null(), "{}: expected a result, got None", name(c)),
+        }
+    }
+    assert!(n >= 36, "only {n} op cases");
+}

@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="ja" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ui-core UI テスト用アプリ / UI test app</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Design tokens follow OpenReel (MIT, (c) 2024-2026 Augustus Otu and Contributors): emerald accent, Inter, card panels, light/dark. No logo or assets copied. */
+:root,[data-theme=light]{color-scheme:light;--bg:#f4f4f6;--bg1:#fff;--bg2:#f0f0f3;--bg3:#ececed;--bd:#e7e7ea;--bds:#d4d4d8;--tx:#1d1d1f;--tx2:#3a3a3c;--mu:#64646c;--ac:#10b981;--acs:#059669;--acsoft:#e6f9f1;--acfg:#fff;--rd:#dc2626;--sh:0 1px 2px rgba(0,0,0,.06);--shm:0 6px 20px rgba(0,0,0,.12);--logbg:#fff;--c1:#3b6fb6;--c2:#047857;--c3:#7c3aed;--c4:#b45309;--c5:#9a6700;--c6:#0e7490}
+[data-theme=dark]{color-scheme:dark;--bg:#0a0c0f;--bg1:#12151a;--bg2:#1a1e24;--bg3:#21262d;--bd:#262c34;--bds:#38404a;--tx:#f3f5f7;--tx2:#c3c9d1;--mu:#8a929d;--ac:#34d399;--acs:#10b981;--acsoft:rgba(52,211,153,.2);--acfg:#04130d;--rd:#ff7b7b;--sh:0 1px 2px rgba(0,0,0,.5);--shm:0 6px 24px rgba(0,0,0,.6);--logbg:#0a0c0f;--c1:#8fb8ff;--c2:#3ecf7a;--c3:#d6a7ff;--c4:#ff9f43;--c5:#ffe28a;--c6:#7ee0e0}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:12.5px/1.5 Inter,-apple-system,system-ui,sans-serif;letter-spacing:-.005em}
+#app{display:grid;grid-template-rows:auto auto 1fr 210px;height:100vh;gap:8px;padding:0 8px 8px}
+button,select,input{font:inherit;color:var(--tx);background:var(--bg2);border:1px solid var(--bd);border-radius:8px}
+button{padding:3px 10px;cursor:pointer}button:hover{border-color:var(--ac);background:var(--bg3)}button:disabled{opacity:.4;cursor:not-allowed}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
+button.on{background:var(--acsoft);color:var(--acs);border-color:var(--ac);font-weight:600}
+[data-theme=dark] button.on{color:var(--ac)}
+#menubar,#toolbar{display:flex;gap:6px;align-items:center;padding:5px 8px;background:var(--bg1);border:1px solid var(--bd);border-radius:12px;box-shadow:var(--sh);flex-wrap:wrap}
+#menubar{margin-top:8px}
+.menu{position:relative}.menu>div{display:none;position:absolute;top:100%;left:0;z-index:20;background:var(--bg1);border:1px solid var(--bds);border-radius:10px;box-shadow:var(--shm);min-width:260px;padding:4px;margin-top:4px}
+.menu.open>div{display:block}.menu>div button{display:flex;justify-content:space-between;width:100%;border:0;background:transparent;text-align:left;gap:16px;border-radius:6px}.menu>div button:hover{background:var(--acsoft)}
+.menu kbd,.kbd{color:var(--mu);font:11px 'JetBrains Mono',ui-monospace,monospace}
+.pill{background:var(--acs);color:#fff;border-color:var(--acs)}.pill:hover{background:var(--ac)}
+#layout{position:relative;overflow:hidden;min-height:0}
+.split{display:flex;width:100%;height:100%}.split.v{flex-direction:column}
+.split>.d{flex:none;background:transparent;border-radius:3px}.split>.d:hover,.split>.d.drag{background:var(--ac)}
+.split.h>.d{width:8px;cursor:col-resize}.split.v>.d{height:8px;cursor:row-resize}
+.cell{min-width:0;min-height:0;overflow:hidden;display:flex}
+.area{display:flex;flex-direction:column;width:100%;height:100%;min-width:0;background:var(--bg1);border:1px solid var(--bd);border-radius:12px;box-shadow:var(--sh);overflow:hidden}
+.area.act{border-color:var(--ac);box-shadow:0 0 0 1px var(--ac)}
+.ah{display:flex;gap:4px;align-items:center;padding:6px;border-bottom:1px solid var(--bd);flex-wrap:wrap}
+.tab{padding:3px 10px;border-radius:999px;background:transparent;border-color:transparent;color:var(--mu)}
+.tab.on{background:var(--acsoft);color:var(--acs);border-color:transparent}
+.ab{margin-left:auto;display:flex;gap:3px}
+.body{flex:1;overflow:auto;padding:10px;background:var(--bg1)}
+.row{display:grid;grid-template-columns:90px 1fr;gap:6px;align-items:center;margin:5px 0}
+.row .ctl{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
+.row input[type=text]{width:90px;text-align:right;font-family:'JetBrains Mono',ui-monospace,monospace;font-size:12px;padding:2px 6px}.row input[type=text].err{border-color:var(--rd)}
+.row input[type=range]{flex:1;min-width:60px;accent-color:var(--ac);background:transparent;border:0}
+input[type=checkbox],input[type=radio]{accent-color:var(--ac)}
+.hl{font:12px 'JetBrains Mono',ui-monospace,monospace;margin:2px 0;padding:2px 6px;border-radius:6px;cursor:pointer}.hl:hover{background:var(--bg2)}.hl.cur{background:var(--acsoft);color:var(--acs);font-weight:600}.hl.fut{opacity:.45}
+#vp{height:100%;min-height:90px;border-radius:10px;position:relative;background:#000;touch-action:none}
+.obj{position:absolute;width:28px;height:28px;border-radius:8px;background:var(--ac);border:2px solid transparent;cursor:pointer}.obj.sel{border-color:#fff;box-shadow:0 0 0 2px var(--acs)}
+#dbg{display:flex;flex-direction:column;background:var(--bg1);border:1px solid var(--bd);border-radius:12px;box-shadow:var(--sh);min-height:0;overflow:hidden}
+#dbgh{display:flex;gap:6px;align-items:center;padding:5px 8px;border-bottom:1px solid var(--bd);flex-wrap:wrap}
+#log{flex:1;overflow:auto;font:12px 'JetBrains Mono',ui-monospace,monospace;padding:4px 8px;background:var(--logbg)}
+#log div{white-space:pre-wrap;border-bottom:1px solid var(--bd)}
+.t-press{color:var(--c1)}.t-operator{color:var(--c2)}.t-key{color:var(--c3)}.t-history{color:var(--c4)}.t-prop{color:var(--c5)}.t-layout{color:var(--c6)}.t-error{color:var(--rd)}.t-flag{color:var(--mu)}
+table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid var(--bd);padding:3px 5px;text-align:left}
+h4{margin:8px 0 4px;font-size:13px;font-weight:600}
+</style></head><body>
+<div id="app">
+ <div id="menubar"></div><div id="toolbar"></div><div id="layout"></div>
+ <div id="dbg"><div id="dbgh"><b>Debug log</b><span id="cnt" class="kbd"></span>
+  <span id="filters"></span><button data-ui="log.clear" id="bClear" class="pill">Clear</button><button data-ui="log.copy" id="bCopy">Copy</button></div><div id="log"></div></div>
+</div>
+<script>
+'use strict';
+/* ---- debug log ---- */
+const LOG=[];const logTypes=['press','operator','key','history','prop','layout','flag','error'];const showT={};logTypes.forEach(t=>showT[t]=true);
+function log(type,msg,data){const e={n:LOG.length+1,t:new Date().toISOString().slice(11,23),type,msg,data};LOG.push(e);
+ const el=document.getElementById('log');const d=document.createElement('div');d.className='t-'+type;d.dataset.type=type;
+ d.textContent=`#${e.n} ${e.t} [${type}] ${msg}`+(data!==undefined?' '+JSON.stringify(data):'');d.style.display=showT[type]?'':'none';
+ el.appendChild(d);el.scrollTop=el.scrollHeight;document.getElementById('cnt').textContent=`(${LOG.length})`;}
+/* ---- condition expressions (keymap.md §3) ---- */
+function ev(x,c){if(x==null)return true;if(typeof x==='string')return !!c[x];
+ if('not' in x)return !ev(x.not,c);if('all' in x)return x.all.every(e=>ev(e,c));if('any' in x)return x.any.some(e=>ev(e,c));
+ if('eq' in x)return c[x.eq[0]]===x.eq[1];return false;}
+/* ---- state ---- */
+const ctx={encoding:false,sceneMode:'build',hasSelection:false,flagA:true};
+const objs=[];let sel=-1,nextObj=1;
+const H={steps:[],cur:0,cap:64};
+const P={opacity:1,rotation:0,delay:0.25,count:3,name:'Cube',mode:'build',visible:true,color:'#4aa3ff',pos:[0,0,0]};
+const PD=[{name:'opacity',type:'number',default:1,min:0,max:1,step:.01,precision:0,unit:'%',scale:100},
+ {name:'rotation',type:'number',default:0,min:-360,max:360,step:1,precision:1,unit:'°',scale:1},
+ {name:'delay',type:'number',default:.25,min:0,max:10,step:.05,precision:0,unit:'ms',scale:1000,altUnits:{s:1}},
+ {name:'count',type:'int',default:3,min:1,max:20,step:1,unit:'',scale:1},
+ {name:'name',type:'string',default:'Cube'},{name:'mode',type:'enum',items:['build','sculpt','paint'],default:'build'},
+ {name:'visible',type:'bool',default:true},{name:'color',type:'color',default:'#4aa3ff'},{name:'pos',type:'vec',size:3,names:['X','Y','Z'],default:[0,0,0],step:.1,precision:2}];
+const PDm=Object.fromEntries(PD.map(d=>[d.name,d]));
+/* property functions (properties.md §2) */
+const clampP=(d,v)=>d.type==='int'?Math.min(d.max??1e9,Math.max(d.min??-1e9,Math.round(v))):d.type==='number'?Math.min(d.max??Infinity,Math.max(d.min??-Infinity,v)):d.type==='enum'?(d.items.includes(v)?v:d.default):v;
+const fmtP=(d,v)=>d.type==='number'||d.type==='int'?((v*(d.scale||1)).toFixed(d.type==='int'?0:(d.precision??2))+(d.unit?d.unit:'')):String(v);
+function parseP(d,t){t=t.trim();const m=/^(-?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?)\s*(\S*)$/i.exec(t);if(!m)return{ok:false,error:'not a number'};
+ let n=+m[1],u=m[2],s=d.scale||1;if(u){if(u===d.unit)s=d.scale||1;else if(d.altUnits&&u in d.altUnits)s=d.altUnits[u];else return{ok:false,error:'unknown unit '+u};}
+ return{ok:true,value:clampP(d,n/s)};}
+/* ---- layout tree ---- */
+const KINDS={viewport:{title:'Viewport',icon:'▣',max:1,min:1},properties:{title:'Properties',icon:'☰'},history:{title:'History',icon:'↶'},keymap:{title:'Keymap',icon:'⌨'},operators:{title:'Operators',icon:'ƒ'},gallery:{title:'Widgets',icon:'◧'}};
+const defLayout=()=>({t:'split',axis:'h',ratio:.62,a:{t:'area',tabs:['viewport','gallery'],active:0},b:{t:'split',axis:'v',ratio:.5,a:{t:'area',tabs:['properties'],active:0},b:{t:'area',tabs:['history','keymap','operators'],active:0}}});
+let layout=defLayout(),activeArea=null,maxArea=null;
+const areas=[];function collect(n,out){if(n.t==='area')out.push(n);else{collect(n.a,out);collect(n.b,out);}return out;}
+function parentOf(n,t,p=null){if(n===t)return p;if(n.t==='split')return parentOf(n.a,t,n)||parentOf(n.b,t,n);return null;}
+const cloneL=()=>JSON.parse(JSON.stringify(layout));
+/* ---- history (operators.md §3) ---- */
+function pushH(label,group,snap){if(group&&H.cur>0&&H.steps[H.cur-1].group===group&&H.cur===H.steps.length){H.steps[H.cur-1]={label,group,snap};log('history','grouped replace',{label,group});}
+ else{H.steps.length=H.cur;H.steps.push({label,group,snap});if(H.steps.length>H.cap)H.steps.shift();H.cur=H.steps.length;log('history','push',{label,len:H.steps.length,cursor:H.cur});}}
+const snapshot=()=>JSON.stringify({objs,sel,nextObj,P,ctxm:ctx.sceneMode});
+let baseSnap=snapshot();
+function restore(s){const o=JSON.parse(s);objs.length=0;objs.push(...o.objs);sel=o.sel;nextObj=o.nextObj;Object.assign(P,o.P);ctx.sceneMode=o.ctxm;ctx.hasSelection=sel>=0;}
+/* ---- operator registry (operators.md §1) ---- */
+const OPS={};function reg(o){OPS[o.id]=o;}
+reg({id:'layout.area.split',label:'Split area',group:'Layout',flags:{undo:false},args:[{name:'axis',type:'enum',items:['h','v'],default:'h'}],
+ exec(a){const ar=activeArea||areas[0];const p=parentOf(layout,ar);const n={t:'area',tabs:[...ar.tabs.filter(k=>!KINDS[k].max)],active:0};if(!n.tabs.length)n.tabs=['properties'];
+  const s={t:'split',axis:a.axis||'h',ratio:.5,a:{...ar},b:n};Object.keys(ar).forEach(k=>delete ar[k]);Object.assign(ar,s);log('layout','split',{axis:s.axis});return 'finished';}});
+reg({id:'layout.area.close',label:'Close area',group:'Layout',flags:{undo:false},poll:'multiArea',exec(){const ar=activeArea;const p=parentOf(layout,ar);if(!p)return 'cancelled';
+  const other=p.a===ar?p.b:p.a;const kept=collect(other,[]);if(!collect(layout,[]).some(x=>x!==ar&&x.tabs.includes('viewport'))&&ar.tabs.includes('viewport')){log('error','viewport (min 1) cannot be closed');return 'cancelled';}
+  Object.keys(p).forEach(k=>delete p[k]);Object.assign(p,other);activeArea=kept[0];return 'finished';}});
+reg({id:'layout.area.maximize',label:'Maximize area (toggle)',group:'Layout',flags:{undo:false},exec(){maxArea=maxArea?null:activeArea;return 'finished';}});
+reg({id:'layout.tab.add',label:'Add tab',group:'Layout',flags:{undo:false},args:[{name:'kind',type:'enum',items:Object.keys(KINDS),default:'properties'}],
+ exec(a){const ar=activeArea||areas[0];const k=a.kind;const cnt=collect(layout,[]).reduce((s,x)=>s+x.tabs.filter(t=>t===k).length,0);
+  if(KINDS[k].max&&cnt>=KINDS[k].max){log('error','maxInstances reached',{kind:k});return 'cancelled';}ar.tabs.push(k);ar.active=ar.tabs.length-1;return 'finished';}});
+reg({id:'layout.tab.close',label:'Close tab',group:'Layout',flags:{undo:false},args:[{name:'index',type:'int',default:0}],
+ exec(a){const ar=activeArea;if(ar.tabs.length<2||ar.tabs[a.index]==='viewport')return 'cancelled';ar.tabs.splice(a.index,1);ar.active=Math.min(ar.active,ar.tabs.length-1);return 'finished';}});
+reg({id:'layout.tab.activate',label:'Activate tab',group:'Layout',flags:{undo:false,internal:true},args:[{name:'index',type:'int'}],exec(a){activeArea.active=a.index;return 'finished';}});
+reg({id:'layout.workspace.reset',label:'Reset layout',group:'Layout',flags:{undo:false},exec(){layout=defLayout();activeArea=null;maxArea=null;return 'finished';}});
+reg({id:'edit.undo',label:'Undo',group:'Edit',flags:{undo:false},poll:'canUndo',exec(){H.cur--;restore(H.cur>0?H.steps[H.cur-1].snap:baseSnap);log('history','undo',{cursor:H.cur});return 'finished';}});
+reg({id:'edit.redo',label:'Redo',group:'Edit',flags:{undo:false},poll:'canRedo',exec(){restore(H.steps[H.cur].snap);H.cur++;log('history','redo',{cursor:H.cur});return 'finished';}});
+reg({id:'edit.history.clear',label:'Clear history',group:'Edit',flags:{undo:false},exec(){H.steps=[];H.cur=0;baseSnap=snapshot();log('history','clear');return 'finished';}});
+reg({id:'scene.object.add',label:'Add object',group:'Scene',flags:{undo:true},poll:{not:'encoding'},exec(){const o={id:nextObj++,x:20+Math.random()*60|0,y:20+Math.random()*60|0};objs.push(o);sel=objs.length-1;ctx.hasSelection=true;return 'finished';}});
+reg({id:'scene.object.delete',label:'Delete selected',group:'Scene',flags:{undo:true},poll:'hasSelection',exec(){objs.splice(sel,1);sel=-1;ctx.hasSelection=false;return 'finished';}});
+reg({id:'scene.object.select',label:'Select object',group:'Scene',flags:{undo:false,internal:true},args:[{name:'index',type:'int'}],exec(a){sel=a.index;ctx.hasSelection=sel>=0;return 'finished';}});
+reg({id:'scene.mode.set',label:'Set mode',group:'Scene',flags:{undo:true},args:[{name:'mode',type:'enum',items:['build','sculpt','paint']}],exec(a){ctx.sceneMode=a.mode;P.mode=a.mode;return 'finished';}});
+reg({id:'prop.set',label:'Set property',group:'Property',flags:{undo:true,grouped:true,internal:true},args:[{name:'name',type:'string'},{name:'value',type:'any'}],exec(a){P[a.name]=a.value;if(a.name==='mode')ctx.sceneMode=a.value;return 'finished';}});
+reg({id:'prop.reset',label:'Reset property to default',group:'Property',flags:{undo:true,internal:true},args:[{name:'name',type:'string'}],exec(a){P[a.name]=JSON.parse(JSON.stringify(PDm[a.name].default));return 'finished';}});
+reg({id:'view.encoding.toggle',label:'Toggle “encoding” flag (poll demo)',group:'View',flags:{undo:false},exec(){ctx.encoding=!ctx.encoding;log('flag','encoding',ctx.encoding);return 'finished';}});
+reg({id:'debug.modal.demo',label:'Modal operator demo (drag in Viewport)',group:'Debug',flags:{undo:true,blocking:true},exec(){return 'running_modal';}});
+reg({id:'debug.ping',label:'Ping (always available)',group:'Debug',flags:{undo:false},exec(){return 'finished';}});
+reg({id:'debug.ping.kind',label:'Ping – only in Viewport',group:'Debug',flags:{undo:false},exec(){return 'finished';}});
+reg({id:'debug.ping.global',label:'Ping – global (same key as above)',group:'Debug',flags:{undo:false},exec(){return 'finished';}});
+let modal=null;
+function run(id,args={},src='ui'){const o=OPS[id];if(!o){log('error','unknown operator '+id);return 'cancelled';}
+ const c=pollCtx();if(!ev(o.poll,c)){log('operator',`${id} poll=false → cancelled`,{src});return 'cancelled';}
+ if(modal&&id!==modal.id){log('operator',`${id} rejected (blocking modal ${modal.id} running)`);return 'cancelled';}
+ const r=o.exec(args)||'finished';log('operator',`${id} → ${r}`,{args,src});
+ if(r==='finished'&&o.flags.undo)pushH(o.label+(args.name?' '+args.name:''),o.flags.grouped?id+':'+args.name:null,snapshot());
+ if(r==='running_modal'){modal={id,n:0};}
+ if(!noRender)render();return r;}
+const pollCtx=()=>({...ctx,canUndo:H.cur>0,canRedo:H.cur<H.steps.length,multiArea:collect(layout,[]).length>1});
+/* ---- keymap (keymap.md) ---- */
+const PRESET={'edit.undo':[{code:'KeyZ',ctrl:true,shift:false,alt:false}],'edit.redo':[{code:'KeyZ',ctrl:true,shift:true,alt:false},{code:'KeyY',ctrl:true,shift:false,alt:false}],
+ 'scene.object.add':[{code:'KeyN',ctrl:false,shift:true,alt:false}],'scene.object.delete':[{code:'Delete',ctrl:false,shift:false,alt:false}],
+ 'layout.area.maximize':[{code:'Space',ctrl:true,shift:false,alt:false}],'view.encoding.toggle':[{code:'KeyE',ctrl:false,shift:true,alt:false}],
+ 'debug.ping':[{code:'KeyP',ctrl:false,shift:false,alt:false}],'debug.ping.kind':[{code:'KeyK',ctrl:false,shift:false,alt:false}],'debug.ping.global':[{code:'KeyK',ctrl:false,shift:false,alt:false}]};
+const SURF={'debug.ping.kind':'viewport'};const SURF_DEFAULT='global';
+const USER={set:{},clear:[]};
+function bindings(){const b=JSON.parse(JSON.stringify(PRESET));for(const id of USER.clear)delete b[id];for(const[id,v]of Object.entries(USER.set))b[id]=v;return b;}
+const same=(a,e)=>a.code===e.code&&!!a.ctrl===!!(e.ctrlKey||e.metaKey)&&!!a.shift===e.shiftKey&&!!a.alt===e.altKey;
+function resolve(e,editable){const b=bindings(),c=pollCtx(),kind=activeArea?activeArea.tabs[activeArea.active]:null;const surfaces=[kind,'global'].filter(Boolean);
+ for(const s of surfaces){const cand=Object.entries(b).filter(([id,v])=>(SURF[id]||SURF_DEFAULT)===s&&v.some(x=>same(x,e))&&ev(OPS[id]&&OPS[id].poll,c)&&!(editable&&!OPS[id].allowInEditable)).map(x=>x[0]);
+  if(cand.length===1)return{action:cand[0],conflict:[],surface:s};if(cand.length>1)return{action:null,conflict:cand,surface:s};}
+ return{action:null,conflict:[],surface:null};}
+document.addEventListener('keydown',e=>{if(['ControlLeft','ControlRight','ShiftLeft','ShiftRight','AltLeft','AltRight','MetaLeft','MetaRight'].includes(e.code))return;
+ const ed=/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)&&e.target.type!=='range';const k=(e.ctrlKey||e.metaKey?'Ctrl+':'')+(e.shiftKey?'Shift+':'')+(e.altKey?'Alt+':'')+e.code;
+ if(modal&&e.code==='Escape'){log('key',k+' → modal cancel');modalEnd(false);return;}
+ if(modal&&e.code==='Enter'){log('key',k+' → modal confirm');modalEnd(true);return;}
+ const r=resolve(e,ed);log('key',k+(ed?' (in input)':''),r);if(r.action){e.preventDefault();run(r.action,{},'key');}else if(r.conflict.length)e.preventDefault();});
+/* ---- modal demo ---- */
+function modalEnd(ok){if(!modal)return;const m=modal;modal=null;const o=OPS[m.id];log('operator',`${m.id} modal ${ok?'finished':'cancelled'} (moves=${m.n})`);if(ok&&o.flags.undo)pushH('Modal demo',null,snapshot());render();}
+/* ---- press logging for every UI element ---- */
+let noRender=false;
+document.addEventListener('click',e=>{const t=e.target.closest('[data-ui]');if(t)log('press',t.dataset.ui,{tag:t.tagName.toLowerCase()});},true);
+document.addEventListener('dblclick',e=>{const t=e.target.closest('[data-ui]');if(t)log('press',t.dataset.ui+' (double-click)');},true);
+/* ---- rendering ---- */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function keyLabel(id){const b=bindings()[id];return b?b.map(x=>(x.ctrl?'Ctrl+':'')+(x.shift?'Shift+':'')+(x.alt?'Alt+':'')+x.code.replace('Key','')).join(' / '):'';}
+function opBtn(id,args,label,extra=''){const o=OPS[id],ok=ev(o.poll,pollCtx());return `<button data-ui="op:${id}${args?':'+Object.values(args).join(','):''}" data-op="${id}" data-args='${esc(JSON.stringify(args||{}))}' ${ok?'':'disabled'} ${extra} title="${esc(o.label)} ${keyLabel(id)}">${label}</button>`;}
+function renderMenus(){const M={File:[['layout.workspace.reset',{}],['debug.ping',{}]],Edit:[['edit.undo',{}],['edit.redo',{}],['edit.history.clear',{}]],
+ Scene:[['scene.object.add',{}],['scene.object.delete',{}],['scene.mode.set',{mode:'build'}],['scene.mode.set',{mode:'sculpt'}],['scene.mode.set',{mode:'paint'}]],
+ View:[['layout.area.split',{axis:'h'}],['layout.area.split',{axis:'v'}],['layout.area.close',{}],['layout.area.maximize',{}],['view.encoding.toggle',{}]],
+ Debug:[['debug.modal.demo',{}],['debug.ping',{}],['debug.ping.kind',{}],['debug.ping.global',{}]]};
+ $('#menubar').innerHTML=Object.entries(M).map(([n,items])=>`<div class="menu"><button data-ui="menu:${n}" class="mb">${n}</button><div>${items.map(([id,a])=>{const o=OPS[id],ok=ev(o.poll,pollCtx());return `<button data-ui="menuitem:${id}${a.axis||a.mode?':'+(a.axis||a.mode):''}" data-op="${id}" data-args='${esc(JSON.stringify(a))}' ${ok?'':'disabled'}><span>${o.label}${a.axis?' ('+a.axis+')':''}${a.mode?': '+a.mode:''}</span><kbd>${keyLabel(id)}</kbd></button>`}).join('')}</div></div>`).join('')+
+ `<span class="kbd" style="margin-left:auto">ui-core test app · every press is logged / 全 UI の操作は下のログへ</span><button data-ui="theme:toggle" id="themeBtn" title="Light / Dark">${document.documentElement.dataset.theme==='dark'?'☀':'☾'}</button>`;}
+function renderToolbar(){const c=pollCtx();$('#toolbar').innerHTML=
+ opBtn('edit.undo',null,'↶')+opBtn('edit.redo',null,'↷')+' | '+opBtn('scene.object.add',null,'＋ obj')+opBtn('scene.object.delete',null,'🗑')+' | '+opBtn('layout.area.split',{axis:'h'},'⬌ split')+opBtn('layout.area.split',{axis:'v'},'⬍ split')+opBtn('layout.area.close',null,'✕ area')+opBtn('layout.area.maximize',null,'⛶',maxArea?'class="on"':'')+' | '+
+ `<label>mode <select data-ui="toolbar:mode" id="tbMode">${['build','sculpt','paint'].map(m=>`<option ${ctx.sceneMode===m?'selected':''}>${m}</option>`).join('')}</select></label>`+
+ `<label><input type="checkbox" data-ui="toolbar:encoding" id="tbEnc" ${ctx.encoding?'checked':''}> encoding (poll demo: disables “＋ obj”)</label>`+
+ `<button data-ui="toolbar:conflict" id="tbConf" class="${USER.set['debug.ping']?'on':''}" title="Bind P also to debug.ping.global → conflict">衝突を作る / make conflict</button>`+
+ `<button data-ui="toolbar:bindreset" id="tbBR">割り当てを戻す / reset bindings</button>`;}
+function kindBody(k){
+ if(k==='viewport')return `<div id="vp" data-ui="viewport">${objs.map((o,i)=>`<div class="obj ${i===sel?'sel':''}" data-ui="viewport:object:${o.id}" data-sel="${i}" style="left:${o.x}%;top:${o.y}%"></div>`).join('')}<div class="kbd" style="position:absolute;right:6px;bottom:4px">${modal?'MODAL: drag, Enter=OK, Esc=cancel':'Shift+N add · Delete remove · click select'}</div></div>`;
+ if(k==='history')return `<div data-hist><div class="kbd">cursor ${H.cur} / ${H.steps.length}</div><div class="hl ${H.cur===0?'cur':''}">(initial)</div>${H.steps.map((s,i)=>`<div class="hl ${H.cur===i+1?'cur':''} ${i>=H.cur?'fut':''}" data-ui="history:step:${i+1}" data-hstep="${i+1}">${i+1}. ${esc(s.label)}${s.group?' ['+esc(s.group)+']':''}</div>`).join('')}</div>`;
+ if(k==='keymap'){const b=bindings();return `<table><tr><th>operator</th><th>key</th><th>surface</th></tr>${Object.entries(b).map(([id,v])=>`<tr data-ui="keymap:row:${id}"><td>${id}</td><td>${keyLabel(id)}</td><td>${SURF[id]||'global'}</td></tr>`).join('')}</table><p class="kbd">Press keys anywhere: the resolve() result (action / conflict / surface) is written to the log. K is bound to two operators on different surfaces (Viewport tab active → Viewport wins).</p>`;}
+ if(k==='operators')return `<table><tr><th>id</th><th>flags</th><th></th></tr>${Object.values(OPS).map(o=>`<tr><td>${o.id}<br><span class="kbd">${o.label}</span></td><td class="kbd">${Object.entries(o.flags).filter(x=>x[1]).map(x=>x[0]).join(',')}</td><td>${o.args?'<span class="kbd">needs args</span>':opBtn(o.id,null,'run')}</td></tr>`).join('')}</table>`;
+ if(k==='properties'||k==='gallery')return propsBody(k==='gallery');
+ return '';}
+function numRow(d,gal){const v=P[d.name];return `<div class="row"><label>${d.name}</label><div class="ctl"><input type="range" data-ui="prop:${d.name}:slider" data-p="${d.name}" min="${d.min}" max="${d.max}" step="${d.step||.01}" value="${v}" title="double-click = reset"><input type="text" data-ui="prop:${d.name}:text" data-pt="${d.name}" value="${esc(fmtP(d,v))}" title="click to type, Enter to apply (e.g. 50%, 2s, 120ms)"><button data-ui="prop:${d.name}:reset" data-reset="${d.name}">⟲</button></div></div>`;}
+function propsBody(gal){let h=`<h4>Properties (${gal?'widget gallery':'descriptors'})</h4>`;
+ h+=numRow(PDm.opacity)+numRow(PDm.rotation)+numRow(PDm.delay)+numRow(PDm.count);
+ h+=`<div class="row"><label>name</label><div class="ctl"><input type="text" style="text-align:left;width:140px" data-ui="prop:name:text" data-ps="name" value="${esc(P.name)}"></div></div>`;
+ h+=`<div class="row"><label>mode</label><div class="ctl">${PDm.mode.items.map(m=>`<label><input type="radio" name="md" data-ui="prop:mode:${m}" data-pr="${m}" ${P.mode===m?'checked':''}>${m}</label>`).join('')}</div></div>`;
+ h+=`<div class="row"><label>visible</label><div class="ctl"><input type="checkbox" data-ui="prop:visible" data-pb="visible" ${P.visible?'checked':''}></div></div>`;
+ h+=`<div class="row"><label>color</label><div class="ctl"><input type="color" data-ui="prop:color" data-pc="color" value="${P.color}"></div></div>`;
+ h+=`<div class="row"><label>pos (vec3)</label><div class="ctl">${[0,1,2].map(i=>`<input type="text" style="width:56px" data-ui="prop:pos:${'XYZ'[i]}" data-pv="${i}" value="${P.pos[i].toFixed(2)}">`).join('')}</div></div>`;
+ if(gal){h+=`<h4>Buttons</h4><div class="ctl" style="display:flex;gap:6px;flex-wrap:wrap"><button data-ui="gal:button">Button</button><button data-ui="gal:button-disabled" disabled>Disabled</button><button data-ui="gal:toggle" id="galT">Toggle</button><select data-ui="gal:select"><option>A</option><option>B</option></select><input type="text" data-ui="gal:textinput" placeholder="text input"><button data-ui="gal:err" id="galErr">Log an error</button><button data-ui="op:debug.modal.demo" data-op="debug.modal.demo" data-args="{}">Modal demo</button></div>`;}
+ return h;}
+function renderArea(a,idx){const k=a.tabs[a.active];return `<div class="area ${a===activeArea?'act':''}" data-aidx="${idx}"><div class="ah" data-ui="area:header:${idx}">${a.tabs.map((t,i)=>`<button class="tab ${i===a.active?'on':''}" data-ui="tab:${t}" data-tab="${i}" title="${KINDS[t].title}">${KINDS[t].icon} ${KINDS[t].title}</button>`).join('')}
+ <select data-ui="area:addtab" data-addtab="${idx}" title="Add tab"><option value="">＋</option>${Object.keys(KINDS).map(t=>`<option>${t}</option>`).join('')}</select>
+ <span class="ab"><button data-ui="area:close-tab" data-closetab="${a.active}" title="close current tab">×tab</button></span></div><div class="body">${kindBody(k)}</div></div>`;}
+function renderNode(n,path){if(n.t==='area'){const i=areas.indexOf(n);return renderArea(n,i);}
+ return `<div class="split ${n.axis}" data-path="${path}"><div class="cell" style="flex:${n.ratio}">${renderNode(n.a,path+'a')}</div><div class="d" data-ui="divider:${path||'root'}" data-div="${path}"></div><div class="cell" style="flex:${1-n.ratio}">${renderNode(n.b,path+'b')}</div></div>`;}
+function nodeAt(path){let n=layout;for(const c of path)n=n[c];return n;}
+function render(){areas.length=0;collect(layout,areas);if(!activeArea||!areas.includes(activeArea))activeArea=areas[0];if(maxArea&&!areas.includes(maxArea))maxArea=null;
+ renderMenus();renderToolbar();$('#layout').innerHTML=maxArea?renderArea(maxArea,areas.indexOf(maxArea)):renderNode(layout,'');}
+/* ---- event wiring (delegation) ---- */
+const L=$('#layout'),root=document.body;
+root.addEventListener('click',e=>{const t=e.target;
+ const mb=t.closest('.mb');if(mb){const m=mb.parentElement;const was=m.classList.contains('open');document.querySelectorAll('.menu').forEach(x=>x.classList.remove('open'));if(!was)m.classList.add('open');return;}
+ document.querySelectorAll('.menu').forEach(x=>x.classList.remove('open'));
+ const ob=t.closest('[data-op]');if(ob&&!ob.disabled){run(ob.dataset.op,JSON.parse(ob.dataset.args||'{}'),'ui');return;}
+ const ar=t.closest('.area');if(ar){const a=areas[+ar.dataset.aidx];if(a&&a!==activeArea){activeArea=a;log('layout','active area',{idx:+ar.dataset.aidx});}}
+ const tab=t.closest('[data-tab]');if(tab){activeArea=areas[+t.closest('.area').dataset.aidx];run('layout.tab.activate',{index:+tab.dataset.tab});return;}
+ const ct=t.closest('[data-closetab]');if(ct){activeArea=areas[+t.closest('.area').dataset.aidx];run('layout.tab.close',{index:+ct.dataset.closetab});return;}
+ const so=t.closest('[data-sel]');if(so&&!modal){run('scene.object.select',{index:+so.dataset.sel});return;}
+ const rs=t.closest('[data-reset]');if(rs){run('prop.reset',{name:rs.dataset.reset});return;}
+ const hs=t.closest('[data-hstep]');if(hs){const target=+hs.dataset.hstep;let g=0;while(H.cur>target&&g++<99)run('edit.undo');while(H.cur<target&&g++<99)run('edit.redo');return;}
+ if(t.id==='themeBtn'){const d=document.documentElement;d.dataset.theme=d.dataset.theme==='dark'?'light':'dark';log('flag','theme',d.dataset.theme);render();return;}
+ if(t.id==='tbConf'){if(USER.set['debug.ping']){delete USER.set['debug.ping'];delete USER.set['debug.ping.global'];}else{USER.set['debug.ping']=[{code:'KeyP',ctrl:false,shift:false,alt:false}];USER.set['debug.ping.global']=[{code:'KeyP',ctrl:false,shift:false,alt:false}];}log('flag','user keymap diff',USER);render();return;}
+ if(t.id==='tbBR'){USER.set={};USER.clear=[];log('flag','user keymap diff cleared');render();return;}
+ if(t.id==='galT'){t.classList.toggle('on');log('flag','toggle',t.classList.contains('on'));return;}
+ if(t.id==='galErr'){log('error','sample error entry');return;}
+ if(t.id==='bClear'){LOG.length=0;$('#log').innerHTML='';$('#cnt').textContent='(0)';return;}
+ if(t.id==='bCopy'){const txt=LOG.map(e=>`#${e.n} ${e.t} [${e.type}] ${e.msg}${e.data!==undefined?' '+JSON.stringify(e.data):''}`).join('\n');(navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>log('flag','log copied to clipboard'),()=>{const ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');log('flag','log copied')}catch(x){log('error','copy failed')}ta.remove();});return;}
+});
+root.addEventListener('change',e=>{const t=e.target;
+ if(t.id==='tbMode'){run('scene.mode.set',{mode:t.value});return;}
+ if(t.id==='tbEnc'){run('view.encoding.toggle');return;}
+ if(t.dataset.addtab!==undefined&&t.value){activeArea=areas[+t.dataset.addtab];run('layout.tab.add',{kind:t.value});return;}
+ if(t.dataset.pr){run('prop.set',{name:'mode',value:t.dataset.pr});return;}
+ if(t.dataset.pb){run('prop.set',{name:t.dataset.pb,value:t.checked});return;}
+ if(t.dataset.pc){run('prop.set',{name:t.dataset.pc,value:t.value});return;}
+ if(t.dataset.ps){run('prop.set',{name:t.dataset.ps,value:t.value});return;}
+ if(t.dataset.pv!==undefined){const v=parseFloat(t.value);if(isNaN(v)){log('error','vec parse failed',{text:t.value});render();return;}const p=P.pos.slice();p[+t.dataset.pv]=v;run('prop.set',{name:'pos',value:p});return;}
+ if(t.dataset.pt){const d=PDm[t.dataset.pt];const r=parseP(d,t.value);log('prop','parse',{text:t.value,result:r});if(!r.ok){t.classList.add('err');return;}t.classList.remove('err');run('prop.set',{name:d.name,value:r.value});return;}
+ if(t.dataset.p){return;}
+ if(t.dataset.ui==='gal:select'||t.dataset.ui==='gal:textinput')log('flag',t.dataset.ui+' = '+t.value);
+});
+root.addEventListener('input',e=>{const t=e.target;if(t.dataset.p){const d=PDm[t.dataset.p];const v=clampP(d,+t.value);noRender=true;run('prop.set',{name:d.name,value:v});noRender=false;
+ const tx=document.querySelector(`[data-pt="${d.name}"]`);if(tx)tx.value=fmtP(d,v);document.querySelectorAll('[data-hist]').forEach(h=>h.parentElement.innerHTML=kindBody('history'));}});
+root.addEventListener('dblclick',e=>{const t=e.target;if(t.dataset.p)run('prop.reset',{name:t.dataset.p});});
+/* dividers + viewport drag */
+let drag=null;
+root.addEventListener('pointerdown',e=>{const d=e.target.closest('[data-div]');if(d){const n=nodeAt(d.dataset.div);drag={n,el:d.parentElement,axis:n.axis};d.setPointerCapture(e.pointerId);e.preventDefault();return;}
+ if(modal&&e.target.closest('#vp')){drag={modalVp:true,x:e.clientX,y:e.clientY};}});
+root.addEventListener('pointermove',e=>{if(!drag)return;if(drag.modalVp){if(modal){modal.n++;if(modal.n%10===1)log('operator','modal move',{dx:e.clientX-drag.x,dy:e.clientY-drag.y});}return;}
+ const r=drag.el.getBoundingClientRect();const v=drag.axis==='h'?(e.clientX-r.left)/r.width:(e.clientY-r.top)/r.height;drag.n.ratio=Math.min(.95,Math.max(.05,v));
+ const c=drag.el.children;c[0].style.flex=drag.n.ratio;c[2].style.flex=1-drag.n.ratio;});
+root.addEventListener('pointerup',()=>{if(drag&&drag.n){log('layout','resize (ratio clamped to 0.05–0.95)',{ratio:+drag.n.ratio.toFixed(3)});}drag=null;});
+/* filters */
+$('#filters').innerHTML=logTypes.map(t=>`<label class="t-${t}"><input type="checkbox" data-ui="filter:${t}" data-ft="${t}" checked>${t}</label>`).join(' ');
+$('#filters').addEventListener('change',e=>{showT[e.target.dataset.ft]=e.target.checked;document.querySelectorAll('#log div').forEach(d=>d.style.display=showT[d.dataset.type]?'':'none');});
+render();log('flag','ui-core test app ready. Press anything; keys: Ctrl+Z / Ctrl+Shift+Z / Shift+N / Delete / Ctrl+Space / Shift+E / P / K');
+window.__test={run,resolve,OPS,P,H,LOG,parseP,PDm,get layout(){return layout}};
+</script></body></html>

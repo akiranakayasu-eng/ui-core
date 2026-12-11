@@ -13,11 +13,11 @@
 | `property-vectors.json` | プロパティ（properties.md 2 節） | `descriptors` の名前を `desc` で指し、`op`（`parse`／`format`／`clamp`／`reset`）と `input` → `expect` |
 | `panel-vectors.json` | パネルの検証（panels.md 2 節） | `registry` と `standard`、`input`（配置）と `context` → 直した `layout` と `issues`（理由の語） |
 
-配置の木の操作（split／join など）の試験データは、SyncPlayer の `docs/design/layout-vectors.json` をそのまま使う（取り込み方は決まり次第ここに書く）。`issues` の語は `ratio-clamped`、`active-clamped`、`reset:<理由>`。
+配置の木の操作（split／join など）の試験データ `layout-vectors.json` は SyncPlayer の `docs/design/layout-vectors.json` の写し（`op` の 36 件を Rust が通す）。`text` の読み込み 23 件は、範囲外の `ratio` を直さず既定の配置に戻す厳しい読み込みの試験で、パネル仕様（`ratio` は丸める）と違うため、まだ流していない。元の資料が先。`issues` の語は `ratio-clamped`、`active-clamped`、`reset:<理由>`。
 
 ## English
 Every implementation (the Rust core, and any interim Swift/TypeScript port) must read the same JSON and produce the same results, with no screen involved. `schema` is the version; values compare as JSON (numbers within 1e-9).
 
 Files: `expr-vectors.json` (expression → boolean), `keymap-vectors.json` (`registry`, `event` with `editable`, `context`, `surfaces` narrowest first, optional `diff` → `{action, conflict}` with conflict ids in registry order), `history-vectors.json` (`capacity`, `ops` → `steps` and `cursor`), `property-vectors.json` (`desc` names a descriptor; `op` is `parse`/`format`/`clamp`/`reset`), `panel-vectors.json` (`registry`, `standard`, `input` layout and `context` → repaired `layout` and `issues`).
 
-Layout-tree operation vectors (split/join, ...) are SyncPlayer's `docs/design/layout-vectors.json`, adopted as-is. Issue words: `ratio-clamped`, `active-clamped`, `reset:<reason>`.
+Layout-tree operation vectors (split/join, ...) are `layout-vectors.json`, a copy of SyncPlayer's `docs/design/layout-vectors.json` (the 36 `op` cases run in Rust). The 23 `text` loading cases test a strict loader that resets to the default for an out-of-range `ratio`, which differs from the panel spec (ratio is clamped), so they are not run yet; SyncPlayer's document wins. Issue words: `ratio-clamped`, `active-clamped`, `reset:<reason>`.

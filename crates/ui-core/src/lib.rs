@@ -3,6 +3,7 @@
 pub mod expr;
 pub mod history;
 pub mod json;
+pub mod layout;
 pub mod keymap;
 pub mod panel;
 pub mod property;

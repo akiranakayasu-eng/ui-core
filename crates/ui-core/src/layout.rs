@@ -1,0 +1,167 @@
+//! Layout-tree operations (docs/spec/panels.md, SyncPlayer layout-schema.md version 1).
+//! A node is addressed by its path from the root: "" is the root, then one 'a' or 'b' per split.
+//! Every operation returns a new layout, or `None` when it is not allowed.
+//! "Single" kinds (registry min = max = 1, e.g. SyncPlayer's `preview`) can neither be added a
+//! second time nor have their area closed.
+use crate::panel::{Layout, Node, PanelDef, MAX_DEPTH, RATIO_MAX, RATIO_MIN};
+
+pub fn is_single(registry: &[PanelDef], kind: &str) -> bool {
+    registry.iter().any(|d| d.kind == kind && d.min_instances == 1 && d.max_instances == Some(1))
+}
+
+fn clamp(r: f64) -> f64 {
+    r.clamp(RATIO_MIN, RATIO_MAX)
+}
+
+fn split_node(axis: &str, ratio: f64, a: Node, b: Node) -> Node {
+    Node::Split { axis: axis.to_string(), ratio, a: Box::new(a), b: Box::new(b) }
+}
+
+impl Layout {
+    pub fn node(&self, path: &str) -> Option<&Node> {
+        let mut node = &self.root;
+        for step in path.chars() {
+            node = match (node, step) {
+                (Node::Split { a, .. }, 'a') => a,
+                (Node::Split { b, .. }, 'b') => b,
+                _ => return None,
+            };
+        }
+        Some(node)
+    }
+
+    pub fn area(&self, path: &str) -> Option<(&Vec<String>, usize, bool)> {
+        match self.node(path)? {
+            Node::Area { tabs, active, collapsed } => Some((tabs, *active, *collapsed)),
+            Node::Split { .. } => None,
+        }
+    }
+
+    /// Every area path in drawing order ("a" before "b").
+    pub fn area_paths(&self) -> Vec<String> {
+        fn walk(n: &Node, p: String, out: &mut Vec<String>) {
+            match n {
+                Node::Area { .. } => out.push(p),
+                Node::Split { a, b, .. } => {
+                    walk(a, format!("{p}a"), out);
+                    walk(b, format!("{p}b"), out);
+                }
+            }
+        }
+        let mut out = vec![];
+        walk(&self.root, String::new(), &mut out);
+        out
+    }
+
+    fn replacing(&self, path: &str, new: Node) -> Option<Layout> {
+        let mut out = self.clone();
+        let mut node = &mut out.root;
+        for step in path.chars() {
+            node = match (node, step) {
+                (Node::Split { a, .. }, 'a') => a,
+                (Node::Split { b, .. }, 'b') => b,
+                _ => return None,
+            };
+        }
+        *node = new;
+        Some(out)
+    }
+
+    fn removing(&self, path: &str) -> Option<Layout> {
+        let last = path.chars().last()?;
+        let parent = &path[..path.len() - 1];
+        match self.node(parent)? {
+            Node::Split { a, b, .. } => {
+                let other = if last == 'a' { b } else { a };
+                self.replacing(parent, (**other).clone())
+            }
+            Node::Area { .. } => None,
+        }
+    }
+
+    /// The area becomes a split: the area first, a new area with `kind` second.
+    pub fn split(&self, reg: &[PanelDef], path: &str, axis: &str, ratio: f64, kind: &str) -> Option<Layout> {
+        if (axis != "h" && axis != "v") || !ratio.is_finite() || path.len() >= MAX_DEPTH || is_single(reg, kind) {
+            return None;
+        }
+        let (tabs, active, collapsed) = self.area(path)?;
+        let old = Node::Area { tabs: tabs.clone(), active, collapsed };
+        let new = Node::Area { tabs: vec![kind.to_string()], active: 0, collapsed: false };
+        self.replacing(path, split_node(axis, clamp(ratio), old, new))
+    }
+
+    /// Two areas of the same split become one: `keep` takes over `remove`'s tabs.
+    pub fn join(&self, keep: &str, remove: &str) -> Option<Layout> {
+        if keep == remove || keep.is_empty() || remove.is_empty() || keep[..keep.len() - 1] != remove[..remove.len() - 1] {
+            return None;
+        }
+        let (kt, ka, kc) = self.area(keep)?;
+        let (gt, _, _) = self.area(remove)?;
+        let mut tabs = kt.clone();
+        tabs.extend(gt.iter().cloned());
+        self.replacing(&keep[..keep.len() - 1], Node::Area { tabs, active: ka, collapsed: kc })
+    }
+
+    pub fn swap(&self, first: &str, second: &str) -> Option<Layout> {
+        if first == second {
+            return None;
+        }
+        let x = self.node(first).filter(|n| matches!(n, Node::Area { .. }))?.clone();
+        let y = self.node(second).filter(|n| matches!(n, Node::Area { .. }))?.clone();
+        self.replacing(first, y)?.replacing(second, x)
+    }
+
+    /// One tab goes to place `index` of area `to` and is shown there. Within one area, `index`
+    /// counts after the tab has been taken out. An area left with no tab goes away.
+    pub fn move_tab(&self, from: &str, tab: usize, to: &str, index: usize) -> Option<Layout> {
+        let (st, sa, sc) = self.area(from)?;
+        let (tt, _, tc) = self.area(to)?;
+        let mut stabs = st.clone();
+        let mut sactive = sa;
+        if tab >= stabs.len() {
+            return None;
+        }
+        let kind = stabs.remove(tab);
+        if tab < sactive {
+            sactive -= 1;
+        }
+        sactive = sactive.min(stabs.len().saturating_sub(1));
+        let (mut ttabs, tcoll) = if from == to { (stabs.clone(), sc) } else { (tt.clone(), tc) };
+        if index > ttabs.len() {
+            return None;
+        }
+        ttabs.insert(index, kind);
+        let moved = self.replacing(to, Node::Area { tabs: ttabs, active: index, collapsed: tcoll })?;
+        if from == to {
+            Some(moved)
+        } else if stabs.is_empty() {
+            moved.removing(from)
+        } else {
+            moved.replacing(from, Node::Area { tabs: stabs, active: sactive, collapsed: sc })
+        }
+    }
+
+    pub fn resize(&self, path: &str, ratio: f64) -> Option<Layout> {
+        if !ratio.is_finite() {
+            return None;
+        }
+        match self.node(path)? {
+            Node::Split { axis, a, b, .. } => self.replacing(path, Node::Split { axis: axis.clone(), ratio: clamp(ratio), a: a.clone(), b: b.clone() }),
+            Node::Area { .. } => None,
+        }
+    }
+
+    pub fn set_collapsed(&self, path: &str, collapsed: bool) -> Option<Layout> {
+        let (tabs, active, _) = self.area(path)?;
+        self.replacing(path, Node::Area { tabs: tabs.clone(), active, collapsed })
+    }
+
+    /// The area goes away and its neighbour takes its room. Not the last area, not a single kind's.
+    pub fn close(&self, reg: &[PanelDef], path: &str) -> Option<Layout> {
+        let (tabs, _, _) = self.area(path)?;
+        if tabs.iter().any(|k| is_single(reg, k)) {
+            return None;
+        }
+        self.removing(path)
+    }
+}

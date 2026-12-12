@@ -37,7 +37,7 @@ for (const c of pv.cases) {
 }
 let nv = rd('panel-vectors.json');
 for (const c of nv.validate) { const r = call('ui_validate', { input: c.input, registry: nv.registry, standard: nv.standard }); check('panel', c.name, { ok: r.ok, r: { layout: r.layout, issues: r.issues } }, c.expect); }
-for (const c of nv.validateCtx) { const r = call('ui_validate', { input: c.input, registry: nv.registry, standard: nv.standard, context: c.context }); check('panel-ctx', c.name, { ok: r.ok, r: { layout: r.layout, issues: r.issues } }, c.expect); }
+for (const c of nv.validateCtx) { const r = call('ui_validate', { input: c.input, registry: nv.registry, standard: nv.standardV2, context: c.context }); check('panel-ctx', c.name, { ok: r.ok, r: { layout: r.layout, issues: r.issues } }, c.expect); }
 const xv = rd('layout-extra-vectors.json');
 for (const c of xv.cases) { const r = call('ui_layout_op', { layout: c.input, registry: xv.registry, op: c.op }); check('layout-extra', c.name, { ok: r.ok, r: r.layout }, c.expect); }
 for (const c of xv.migrate) { const r = call('ui_migrate', { input: c.input }); check('migrate', c.name, { ok: true, r: r.ok ? { ok: true, layout: r.layout } : { ok: false, error: r.error } }, c.expect); }
@@ -53,7 +53,7 @@ for (const c of ov.cases) {
   const hid = call('ui_history_new', { capacity: c.capacity }).id;
   for (const k of c.calls) {
     const req = JSON.parse(JSON.stringify(k.req), (_, x) => x === '$h' ? hid : x);
-    req.id = hid; if (c.registry) req.registry = c.registry;
+    if (k.fn !== 'operator_finish') req.id = hid; if (c.registry) req.registry = c.registry;
     const r = call(k.fn === 'operator_finish' ? 'ui_operator_finish' : 'ui_history_' + k.fn, req);
     n++; if (!subset(r, k.expect)) { bad++; console.log('FAIL history-owner', c.name, k.fn, JSON.stringify(r).slice(0, 200)); }
   }

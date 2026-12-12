@@ -703,5 +703,32 @@
     ]
    }
   }
- ]
+ ],
+ "standardV2": {
+  "version": 2,
+  "root": {
+   "axis": "h",
+   "ratio": 0.3,
+   "a": {
+    "tabs": [
+     {
+      "id": "t1",
+      "kind": "stack"
+     }
+    ],
+    "active": 0,
+    "collapsed": false
+   },
+   "b": {
+    "tabs": [
+     {
+      "id": "t2",
+      "kind": "viewer"
+     }
+    ],
+    "active": 0,
+    "collapsed": false
+   }
+  }
+ }
 }

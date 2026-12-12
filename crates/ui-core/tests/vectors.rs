@@ -134,7 +134,7 @@ fn panels_with_context() {
     use ui_core::panel::validate_ctx;
     let v = load("panel-vectors.json");
     let registry: Vec<PanelDef> = cases(&v, "registry").iter().map(|d| PanelDef::from_json(d).unwrap()).collect();
-    let standard = Layout::from_json(v.get("standard").unwrap()).unwrap();
+    let standard = Layout::from_json(v.get("standardV2").unwrap()).unwrap();
     for c in cases(&v, "validateCtx") {
         let ctx: ui_core::expr::Context = match c.get("context") {
             Some(Value::Obj(o)) => o.iter().cloned().collect(),

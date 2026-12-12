@@ -486,7 +486,9 @@ mod owner_vector_tests {
                     Value::Obj(o) => o,
                     _ => unreachable!(),
                 };
-                req.push(("id".into(), Value::Num(hid)));
+                if f != "operator_finish" {
+                    req.push(("id".into(), Value::Num(hid)));
+                }
                 if let Some(r) = c.get("registry") {
                     req.push(("registry".into(), r.clone()));
                 }

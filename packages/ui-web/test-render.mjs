@@ -4,6 +4,10 @@ import { createRenderer, nodeAt } from './render.js';
 
 function fakeDoc() {
   const doc = {};
+  const docListeners = new Map();
+  doc.addEventListener = (type, fn) => docListeners.set(type, fn);
+  doc.removeEventListener = (type) => docListeners.delete(type);
+  doc.emit = (type, event) => docListeners.get(type)?.(event);
   doc.createElement = (tag) => {
     const listeners = new Map();
     return {
@@ -54,9 +58,11 @@ const core = {
   },
 };
 
+const extraCalls = [];
 const r = createRenderer({
   core, registry: [...panels.keys()].map((kind) => ({ kind })), panels, root, layout: l0,
   onChange: (layout, op) => changes.push({ layout, op }),
+  extraItems: [{ id: 'reset', icon: '\u21ba', ja: '配置を最初に戻す', en: 'Reset layout', onSelect: (path) => { extraCalls.push(path); } }],
 });
 const find = (node, predicate) => {
   if (predicate(node)) return node;
@@ -186,11 +192,15 @@ assert.equal(control('a', 'uw-body').children.length, 1, 'duplicate kinds share 
 assert.equal(control('a', 'uw-body').children[0].style.display, '', 'the active duplicate stays visible');
 
 const add = control('a', 'uw-add');
-assert.deepEqual(add.children.slice(1).map((group) => group.label), ['Split right', 'Split below']);
-assert.deepEqual(add.children[1].children.map((entry) => entry.value), ['hmain', 'hlog', 'htools']);
+assert.equal(add.hidden, true, 'the panel list appears only after a direction is chosen');
+assert.deepEqual(add.children.slice(1).map((entry) => entry.value), ['main', 'log', 'tools']);
+assert.match(control('a', 'uw-split-h').title, /右にパネルを追加 \/ Add panel right/);
+assert.match(control('a', 'uw-close').title, /このパネルを閉じる \/ Close this panel/);
+control('a', 'uw-split-h').onclick();
+assert.equal(add.hidden, false);
 const beforeReject = r.layout, changeCount = changes.length;
 respond = () => null;
-assert.equal(select('a', 'uw-add', 'hlog').value, '');
+assert.equal(select('a', 'uw-add', 'log').value, '');
 assert.deepEqual(calls.at(-1), { type: 'split', area: 'a', axis: 'h', ratio: 0.5, kind: 'log' });
 assert.equal(r.layout, beforeReject);
 assert.equal(changes.length, changeCount, 'a rejected operation neither draws nor notifies');
@@ -200,7 +210,8 @@ respond = (next) => {
   next.root.a = split(next.root.a, area(['tools']), 'v');
   return next;
 };
-select('a', 'uw-add', 'vtools');
+control('a', 'uw-split-v').onclick();
+select('a', 'uw-add', 'tools');
 lastOp({ type: 'split', area: 'a', axis: 'v', ratio: 0.5, kind: 'tools' });
 assert.equal(control('b', 'uw-join'), undefined, 'join is offered only for sibling areas');
 
@@ -218,6 +229,21 @@ respond = (next) => {
 control('aa', 'uw-join').onclick();
 lastOp({ type: 'join', keep: 'aa', remove: 'ab' });
 
+{
+  const menuA = byClass(pane('a'), 'uw-more'), menuB = byClass(pane('b'), 'uw-more');
+  menuA.open = true; menuA.ontoggle();
+  menuB.open = true; menuB.ontoggle();
+  assert.equal(menuA.open, false, 'opening another menu closes the first');
+  doc.emit('pointerdown', { target: { closest: () => null } });
+  assert.equal(menuB.open, false, 'a click outside closes the menu');
+  menuB.open = true;
+  doc.emit('pointerdown', { target: { closest: () => menuB } });
+  assert.equal(menuB.open, true, 'a click inside keeps it open');
+  doc.emit('keydown', { key: 'Escape' });
+  assert.equal(menuB.open, false, 'Esc closes the menu');
+}
+control('a', 'uw-extra-reset').onclick();
+assert.deepEqual(extraCalls, ['a'], 'a host item gets the area path');
 const beforeClose = disposes;
 respond = (next) => ({ ...next, root: next.root.a });
 control('b', 'uw-close').onclick();

@@ -4,6 +4,9 @@
 
 ## 日本語
 ### 未リリース
+- Swift: `UNIVERSAL=1 ./build.sh` と CI（`ui-swift.yml`）で Apple Silicon + Intel のユニバース版 xcframework（zip とチェックサム）を作る。
+- `PanelDef` が任意の `title`・`icon`・`minSize` を読んで持つ（核は使わず、描画側が読む）。不正な `minSize` は拒否。
+- 共通の試験データ `layout-vectors.json` の `text` 23 件を核の `validate` で流す。元の期待と核の規則が違う 5 件は `CORE_RULE` に核の答えを記録。
 - Swift の束縛に持ち主つき履歴（`ui_history_*`）と操作（`ui_operator_*`）の 10 呼び出しを追加し、0.3.0 の試験データを通す。
 - 履歴の置き場をスレッドごとから全スレッド共有に変更（Swift の別スレッドから呼んでも id が使える）。
 
@@ -41,6 +44,9 @@
 
 ## English
 ### Unreleased
+- Swift: `UNIVERSAL=1 ./build.sh` and CI (`ui-swift.yml`) build a universal xcframework (Apple Silicon + Intel), zipped with a checksum.
+- `PanelDef` reads optional `title`, `icon`, `minSize` (the core only carries them; a renderer reads them); a bad `minSize` is refused.
+- The 23 `text` loading cases of the shared `layout-vectors.json` now run through the core's `validate`; the 5 cases where the original expectation differs from the core's rule are recorded in `CORE_RULE`.
 - The Swift binding gained the ten `ui_history_*` / `ui_operator_*` calls and runs the 0.3.0 vectors.
 - Histories are now shared by all threads instead of per thread, so ids stay valid for native hosts.
 

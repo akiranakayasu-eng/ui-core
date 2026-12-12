@@ -75,10 +75,10 @@ for (const i of [0, 1]) {
 const steps = () => page.evaluate(() => window.__test.H.steps?.length ?? 0);
 // 6. objects: add, move by dragging (one undo step), undo; properties: type a value, reset
 await page.evaluate(() => window.__test.run('scene.object.add', {}));
-await page.waitForSelector('#vp .obj');
-const pos = () => page.$eval('#vp .obj.sel, #vp .obj', (e) => [parseFloat(e.style.left), parseFloat(e.style.top)]);
+await page.waitForSelector('.vp .obj');
+const pos = () => page.$eval('.vp .obj.sel, .vp .obj', (e) => [parseFloat(e.style.left), parseFloat(e.style.top)]);
 const p0 = await pos();
-const ob = await (await page.$('#vp .obj')).boundingBox();
+const ob = await (await page.$('.vp .obj')).boundingBox();
 const hs0 = await steps();
 await page.mouse.move(ob.x + ob.width / 2, ob.y + ob.height / 2); await page.mouse.down();
 await page.mouse.move(ob.x + ob.width / 2 + 120, ob.y + ob.height / 2 + 40, { steps: 8 }); await page.mouse.up();
@@ -102,10 +102,18 @@ assert.equal(await objOp(), 1, 'double-click resets opacity');
 // live update: dragging the slider / changing the colour moves the rectangle while you change it (no commit needed)
 {
   await page.evaluate(() => { const r = document.querySelector('[data-p="opacity"][data-sc="o"]'); r.value = 0.3; r.dispatchEvent(new Event('input', { bubbles: true })); });
-  assert.equal(await page.$eval('#vp .obj.sel', (e) => e.style.opacity), '0.3', 'slider updates the rectangle while dragging');
+  assert.equal(await page.$eval('.vp .obj.sel', (e) => e.style.opacity), '0.3', 'slider updates the rectangle while dragging');
   await page.evaluate(() => { const c = document.querySelector('[data-pc="color"][data-sc="o"]'); c.value = '#ff0000'; c.dispatchEvent(new Event('input', { bubbles: true })); });
-  assert.match(await page.$eval('#vp .obj.sel', (e) => e.style.background), /rgb\(255, 0, 0\)|#ff0000/, 'colour updates the rectangle while choosing');
+  assert.match(await page.$eval('.vp .obj.sel', (e) => e.style.background), /rgb\(255, 0, 0\)|#ff0000/, 'colour updates the rectangle while choosing');
   await page.locator('[data-p="opacity"][data-sc="o"]').first().dblclick();
+}
+// more than one Viewport is allowed (minimum 1); Keymap is limited to 1 and so is refused by the core
+{
+  await page.evaluate(() => window.__test.run('layout.area.split', { axis: 'h', kind: 'viewport' }));
+  assert.equal(await page.$$eval('.vp', (v) => v.length), 2, 'a second Viewport can be opened');
+  await page.evaluate(() => window.__test.run('layout.area.split', { axis: 'h', kind: 'keymap' }));
+  assert.equal(await page.$$eval('.tab', (t) => t.filter((x) => /Keymap/.test(x.textContent)).length), 1, 'Keymap stays at one (core refuses a second)');
+  await page.evaluate(() => window.__test.run('layout.workspace.reset', {}));
 }
 // kind switching: the Properties panel becomes History in place (same tab id)
 {

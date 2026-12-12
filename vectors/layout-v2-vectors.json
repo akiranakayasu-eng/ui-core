@@ -975,6 +975,48 @@
     "kind": "solo"
    },
    "expect": null
+  },
+  {
+   "name": "split refuses a kind already at maxInstances",
+   "input": {
+    "version": 2,
+    "root": {
+     "axis": "h",
+     "ratio": 0.5,
+     "a": {
+      "tabs": [
+       {
+        "id": "t1",
+        "kind": "viewer"
+       }
+      ],
+      "active": 0,
+      "collapsed": false
+     },
+     "b": {
+      "tabs": [
+       {
+        "id": "t2",
+        "kind": "solo"
+       },
+       {
+        "id": "t3",
+        "kind": "debug"
+       }
+      ],
+      "active": 1,
+      "collapsed": false
+     }
+    }
+   },
+   "op": {
+    "type": "split",
+    "area": "a",
+    "axis": "h",
+    "ratio": 0.5,
+    "kind": "solo"
+   },
+   "expect": null
   }
  ],
  "validate": [

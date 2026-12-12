@@ -10,6 +10,10 @@
 - Swift の束縛に持ち主つき履歴（`ui_history_*`）と操作（`ui_operator_*`）の 10 呼び出しを追加し、0.3.0 の試験データを通す。
 - 履歴の置き場をスレッドごとから全スレッド共有に変更（Swift の別スレッドから呼んでも id が使える）。
 
+### 0.4.1（修正）
+- `close` が、領域を閉じると `minInstances` を下回る種類を持つときは拒否する（これまでは「最小 1・最大 1」の種類だけ）。
+- `split` が、登録の `maxInstances` に達した種類の追加も拒否する（これまでは「最小 1・最大 1」の種類だけ拒否し、`setKind` と食い違っていた）。
+
 ### 0.4.0（追加のみ）
 - 配置の操作 `setKind`: 開いたパネルの種類を、タブ id を保ったまま入れ替える（Blender のエディタ種類の切り替え）。単一の種類・未登録の種類・最大数に達した種類は拒否（null）。
 
@@ -49,6 +53,10 @@
 - The 23 `text` loading cases of the shared `layout-vectors.json` now run through the core's `validate`; the 5 cases where the original expectation differs from the core's rule are recorded in `CORE_RULE`.
 - The Swift binding gained the ten `ui_history_*` / `ui_operator_*` calls and runs the 0.3.0 vectors.
 - Histories are now shared by all threads instead of per thread, so ids stay valid for native hosts.
+
+### 0.4.1 (fix)
+- `close` now refuses an area whose kinds would fall below their `minInstances` (before, only "min 1 / max 1" kinds were protected).
+- `split` now also refuses a kind that is already at its registered `maxInstances` (before, only "min 1 / max 1" kinds were refused, which disagreed with `setKind`).
 
 ### 0.4.0 (additive)
 - Layout op `setKind`: switches an open panel's kind in place, keeping the tab id (Blender-style editor-type switch). Refused (null) for single-instance kinds, unregistered kinds, and kinds already at their maximum.

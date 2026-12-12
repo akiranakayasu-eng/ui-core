@@ -89,6 +89,12 @@ impl Layout {
         if (axis != "h" && axis != "v") || !ratio.is_finite() || path.len() >= MAX_DEPTH || is_single(reg, kind) || !reg.iter().any(|d| d.kind == kind) {
             return None;
         }
+        if let Some(max) = reg.iter().find(|d| d.kind == kind).and_then(|d| d.max_instances) {
+            let have = self.area_paths().iter().filter_map(|p| self.area(p)).flat_map(|(t, _, _)| t.iter()).filter(|t| t.kind == kind).count();
+            if have >= max {
+                return None;
+            }
+        }
         let (tabs, active, collapsed) = self.area(path)?;
         let old = Node::Area { tabs: tabs.clone(), active, collapsed };
         let id = match id {
@@ -204,6 +210,14 @@ impl Layout {
         let (tabs, _, _) = self.area(path)?;
         if tabs.iter().any(|t| is_single(reg, &t.kind)) {
             return None;
+        }
+        // Closing the area must not leave fewer than `minInstances` of any kind it holds.
+        let all: Vec<&Tab> = self.area_paths().iter().filter_map(|p| self.area(p)).flat_map(|(t, _, _)| t.iter()).collect();
+        for d in reg.iter().filter(|d| d.min_instances > 0) {
+            let here = tabs.iter().filter(|t| t.kind == d.kind).count();
+            if here > 0 && all.iter().filter(|t| t.kind == d.kind).count() - here < d.min_instances {
+                return None;
+            }
         }
         self.removing(path)
     }

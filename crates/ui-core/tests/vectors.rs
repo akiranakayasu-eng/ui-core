@@ -307,3 +307,22 @@ fn panel_def_display_data() {
         assert!(PanelDef::from_json(&ui_core::json::parse(bad).unwrap()).is_err(), "{bad}");
     }
 }
+
+/// `close` keeps `minInstances` (also for kinds that are not "min 1 / max 1").
+#[test]
+fn close_keeps_min_instances() {
+    let reg = vec![PanelDef::plain("pair", 2, None), PanelDef::plain("other", 0, None)];
+    let area = |ids: &[(&str, &str)]| {
+        let tabs: Vec<String> = ids.iter().map(|(i, k)| format!(r#"{{"id":"{i}","kind":"{k}"}}"#)).collect();
+        format!(r#"{{"tabs":[{}],"active":0,"collapsed":false}}"#, tabs.join(","))
+    };
+    let two = format!(r#"{{"version":2,"root":{{"axis":"h","ratio":0.5,"a":{},"b":{}}}}}"#, area(&[("t1", "pair"), ("t4", "other")]), area(&[("t2", "pair")]));
+    let l = Layout::from_json(&ui_core::json::parse(&two).unwrap()).unwrap();
+    assert!(l.close(&reg, "b").is_none(), "closing would leave one `pair`");
+    let three = format!(
+        r#"{{"version":2,"root":{{"axis":"h","ratio":0.5,"a":{},"b":{{"axis":"v","ratio":0.5,"a":{},"b":{}}}}}}}"#,
+        area(&[("t1", "other"), ("t2", "pair")]), area(&[("t3", "pair")]), area(&[("t4", "pair")])
+    );
+    let l = Layout::from_json(&ui_core::json::parse(&three).unwrap()).unwrap();
+    assert!(l.close(&reg, "bb").is_some(), "three `pair` left two");
+}

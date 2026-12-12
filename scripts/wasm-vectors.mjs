@@ -22,7 +22,7 @@ for (const c of v.cases) {
   if (!r.ok || !same(r.layout, c.expect)) { bad++; console.log('FAIL', c.name, JSON.stringify(r).slice(0, 200)); }
 }
 const rd = (f) => JSON.parse(readFileSync(new URL('../vectors/' + f, import.meta.url)));
-const check = (label, name, got, want) => { n++; if (!got.ok || !same(got.r ?? got, want)) { bad++; console.log('FAIL', label, name, JSON.stringify(got).slice(0, 200)); } };
+const check = (label, name, got, want) => { n++; if (!got.ok || !same('r' in got ? got.r : got, want)) { bad++; console.log('FAIL', label, name, JSON.stringify(got).slice(0, 200)); } };
 let ev = rd('expr-vectors.json');
 for (const c of ev.cases) { const r = call('ui_expr', { expr: c.expr, context: c.context }); check('expr', c.name, { ok: r.ok, r: r.result }, c.expect); }
 let kv = rd('keymap-vectors.json');

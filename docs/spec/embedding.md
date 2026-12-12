@@ -16,7 +16,7 @@
 1. nodebase の各 `PanelDef` を ui-core の登録（panels.md 1 節）に写す: `kind = PanelDef.id`、`title = PanelDef.title`、`regions = ["body"]`（必要なら `header`）。`slot` は初期配置の目安で、配置の木の標準配置を作るときにだけ使う。`minSize`・`min/maxInstances`・`poll` は橋が決める（ノードキャンバスは `maxInstances` を決めてから）。
 2. Area が表示するタブの `kind` が変わるたびに、橋が前の `mount` の戻り値 `dispose` を呼び、新しい kind の `mount(container, api)` を呼ぶ。`container` は Area の `body` 領域。同じ kind が複数あるときは別の `container`・別の `api` を渡す。
 3. パネルの状態（折りたたみ、スクロール、選択）は**アプリが種類ごとに持つ**（panels.md 3 節）。`dispose` で捨てられても、グラフ側の状態は nodebase のグラフ JSON にある。
-4. 配置の木は**アプリの保存欄**に入れる。nodebase のグラフ JSON の最上位 `app: { "<appId>": { "layout": <ui-core の配置 JSON>, ... } }`。nodebase は `app` の中身を解釈せず往復する（nodebase の `docs/integration-spec-v0.md` 3 節）。ui-core は配置の `version` を持ち、読み込み時の検証（panels.md 2 節）で壊れた配置を標準配置に戻す。
+4. 配置の木は**アプリの保存欄**に入れる。nodebase のグラフ JSON の最上位 `app: { "<appId>": { "layout": <ui-core の配置 JSON>, ... } }`。nodebase は `app` の中身を解釈せず往復する（nodebase の `docs/integration-spec-v0.md` 3 節）。読み込みは必ず `loadLayout`（wasm の `ui_migrate` → `ui_validate`）を通す。新しすぎる版は `tooNew` になり、アプリは**標準配置を表示するだけで、保存した配置を上書きしない**。壊れた配置は検証が標準配置に戻す（panels.md 2 節）。
 5. 操作・キーマップ・Undo は ui-core の登録表に登録する。nodebase 内部の Undo（グラフ編集）と**別の履歴**で、橋が「どちらに送るか」をフォーカスで決める（フォーカス中のパネルの `kind` が登録した操作を優先）。
 
 ### 3. 版と互換
@@ -46,7 +46,7 @@ The bridge lives in the app (or a separate bridge package), never in the core or
 1. Map each nodebase `PanelDef` to a ui-core registration (panels.md §1): `kind = PanelDef.id`, `title = PanelDef.title`, `regions = ["body"]` (add `header` if needed). `slot` is only a hint for building the standard layout. The bridge decides `minSize`, `min/maxInstances`, `poll` (decide the node canvas's `maxInstances` explicitly).
 2. When an Area's visible tab changes kind, the bridge calls the previous `dispose`, then the new kind's `mount(container, api)` with that Area's body as `container`. Several instances of one kind get separate containers and separate `api` objects.
 3. Per-kind panel state (folds, scroll, selection) is **kept by the app** (panels.md §3). Graph state lives in nodebase's graph JSON, so `dispose` loses nothing.
-4. The layout tree is stored in the **app's own field**: top-level `app: { "<appId>": { "layout": <ui-core layout JSON>, ... } }` of the nodebase graph JSON. nodebase round-trips `app` without interpreting it (nodebase `docs/integration-spec-v0.md` §3). ui-core versions the layout and, on load, validation (panels.md §2) resets a broken layout to the standard one.
+4. The layout tree is stored in the **app's own field**: top-level `app: { "<appId>": { "layout": <ui-core layout JSON>, ... } }` of the nodebase graph JSON. nodebase round-trips `app` without interpreting it (nodebase `docs/integration-spec-v0.md` §3). Always load through `loadLayout` (wasm `ui_migrate` → `ui_validate`). A layout from a newer version comes back as `tooNew`: the app shows the standard layout but **must not overwrite the stored one**. A broken layout is reset to the standard one by validation (panels.md §2).
 5. Operators, keymap and undo are registered in ui-core's registry. This history is **separate from nodebase's internal graph undo**; the bridge routes by focus (the focused panel's kind decides which one receives it).
 
 ### 3. Versions and compatibility
@@ -60,4 +60,4 @@ The bridge lives in the app (or a separate bridge package), never in the core or
 
 ### 5. Not yet / next
 - A working bridge example (put one nodebase canvas into the Electron + wasm `ui-test`) belongs in an app or a separate package, not in the core.
-- Operators, keymap and undo are not yet exposed through wasm (only `ui_layout_op` and `ui_prop`).
+- wasm entries: `ui_layout_op` `ui_prop` `ui_expr` `ui_keymap` `ui_history` `ui_validate` `ui_migrate` `ui_kinds`. The reference renderer (ui-web) keeps panel contents per (area path, kind) and does not remount them on divider drags or tab switches (only areas whose path changes by split/join/move are rebuilt).

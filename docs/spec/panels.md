@@ -19,7 +19,7 @@
   "poll": null
 }
 ```
-- `kind`: 種類の id（小文字の英数字とハイフン）。アプリが登録する。核は種類の中身を知らない。
+- `kind`: 種類の id（小文字の英数字で始まり、小文字・数字・ハイフン・ドット・下線。読み込みで検査する）。アプリが登録する。核は種類の中身を知らない。
 - `title`・`icon`: 表示用。画面ではアイコンを先に出し、文字はツールチップ（Akira さんの決まり）。
 - `minSize`: これ以下に小さくしない。`minInstances`・`maxInstances`: 木の中に置く数の下限・上限（重い描画は最大 1。無制限は null）。
 - `regions`: パネルの区画。`header`（上の細い帯）、`toolbar`（縦の道具列）、`body`（本体）、`sidebar`（右の補助）。どのパネルも同じ並びで作る約束。
@@ -39,7 +39,7 @@
 
 The layout tree (Layout/Workspace shape and operations) comes from SyncPlayer's `docs/design/layout-schema.md` and `layout-vectors.json` (#454); this spec adopts it as-is (version 1) and adds the missing **panel registry**. If they differ, the SyncPlayer document wins until synchronised.
 
-**1. Registration** (JSON above): `kind` id (lowercase alphanumerics and hyphens) supplied by the app, the core knows nothing about contents; `title`/`icon` for display (icon first, text as tooltip); `minSize`; `minInstances`/`maxInstances` (e.g. at most 1 for heavy renderers; null = unlimited); `regions` among `header`, `toolbar`, `body`, `sidebar` (every panel is built from the same ordered region convention); `poll` condition (false hides it from the kind menu).
+**1. Registration** (JSON above): `kind` id (starts with a lowercase letter or digit, then lowercase letters, digits, `-`, `.`, `_`; checked on load) supplied by the app, the core knows nothing about contents; `title`/`icon` for display (icon first, text as tooltip); `minSize`; `minInstances`/`maxInstances` (e.g. at most 1 for heavy renderers; null = unlimited); `regions` among `header`, `toolbar`, `body`, `sidebar` (every panel is built from the same ordered region convention); `poll` condition (false hides it from the kind menu).
 
 **2. Validation.** `validate(layout, registry, context) → {layout, issues[]}`. Following SyncPlayer's load rules, a broken layout is **not repaired piecemeal; it resets to the registry's standard layout** (with an issue): wrong JSON shape, unknown version/axis, an unregistered kind, depth over 32, an area with no tabs, or a kind exceeding `maxInstances` / below `minInstances` (SyncPlayer's `preview` is min 1, max 1). Repaired in place: out-of-range `ratio` is clamped to 0.05–0.95; out-of-range `active` is clamped; a kind whose `poll` is false is only hidden (kept in the tree); splits that violate `minSize` are adjusted by the renderer (the core reports a warning issue).
 

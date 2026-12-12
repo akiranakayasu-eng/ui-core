@@ -18,8 +18,15 @@ pub struct PanelDef {
 impl PanelDef {
     pub fn from_json(v: &Value) -> Result<PanelDef, String> {
         let count = |k: &str| v.get(k).and_then(Value::as_f64).map(|n| n.max(0.0) as usize);
+        let kind = v.get("kind").and_then(Value::as_str).ok_or("panel needs kind")?.to_string();
+        let mut chars = kind.chars();
+        let ok = chars.next().is_some_and(|c| c.is_ascii_lowercase() || c.is_ascii_digit())
+            && chars.all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-' || c == '.' || c == '_');
+        if !ok {
+            return Err(format!("bad kind id: {kind}"));
+        }
         Ok(PanelDef {
-            kind: v.get("kind").and_then(Value::as_str).ok_or("panel needs kind")?.to_string(),
+            kind,
             min_instances: count("minInstances").unwrap_or(0),
             max_instances: count("maxInstances"),
             poll: Expr::from_json(v.get("poll"))?,

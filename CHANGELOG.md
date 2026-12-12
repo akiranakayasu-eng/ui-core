@@ -3,6 +3,13 @@
 [日本語](#日本語) | [English](#english)
 
 ## 日本語
+### 0.1.1（確認の指摘を反映）
+- 新しすぎる版の配置を黙って上書きしない: `ui_migrate` を wasm と ui-web（`loadLayout`、`tooNew`）に出した。
+- `split` は未登録の kind を拒否。`join` は a/b 以外の path を拒否（panic の修正）。wasm の入口は数値・文字の欠け・型違い・負数・小数を拒否する。
+- 核の操作に `activate`（タブの切り替え）を追加。`ui_kinds`（poll が真の種類）を追加。kind の id を検査する。
+- ui-web は分割線・タブ切り替えでパネルの中身を作り直さない。試験データに `layout-extra-vectors.json`（activate、拒否、migrate、入力の誤り）。試験データのパネル名を中立の語に。禁止語検査を packages・scripts にも。
+- 未対応（0.2 以降）: `minSize` 違反の警告、`validate` の context、`maximize`、`text` 読み込み 23 件の厳しい読み込み、分割・結合・移動・swap の画面。
+
 ### 0.1.0
 - 核: 配置の木の操作、パネル登録と検証、キーマップ、条件式、プロパティ記述、Undo 履歴。共通の試験データ 6 種を Rust と wasm の両方で通す。
 - wasm 入口: `ui_layout_op` `ui_prop` `ui_expr` `ui_keymap` `ui_history` `ui_validate` `ui_version`。
@@ -11,6 +18,13 @@
 - アプリは版を固定して取り込む。互換が切れる変更は major を上げ、ここに移行手順を書く。
 
 ## English
+### 0.1.1 (review findings)
+- A layout from a newer version is never silently overwritten: `ui_migrate` is exposed through wasm and ui-web (`loadLayout`, `tooNew`).
+- `split` refuses unregistered kinds; `join` refuses paths other than a/b (panic fix). wasm entries reject missing, wrongly typed, negative or fractional fields.
+- New core operation `activate` (tab switch) and `ui_kinds` (kinds whose poll is true); kind ids are checked.
+- ui-web no longer remounts panel contents on divider drags or tab switches. New vectors `layout-extra-vectors.json`. Neutral panel names in vectors. The forbidden-word check now covers packages and scripts.
+- Not yet (0.2+): `minSize` warnings, `validate` context, `maximize`, the strict loader for the 23 `text` cases, UI for split/join/move/swap.
+
 ### 0.1.0
 - Core: layout-tree operations, panel registry and validation, keymap, expressions, property descriptors, undo history. All six shared vector files pass in both Rust and wasm.
 - wasm entries: `ui_layout_op` `ui_prop` `ui_expr` `ui_keymap` `ui_history` `ui_validate` `ui_version`.

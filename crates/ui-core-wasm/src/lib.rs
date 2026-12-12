@@ -10,13 +10,15 @@
 //! - ui_keymap     {"registry":[Action],"diff"?:Diff,"surfaces":[..],"context":{..},"event":Event} -> {"ok":true,"action":str|null,"conflict":[..]}
 //! - ui_history    {"capacity":n,"ops":[{"op":"push"|"undo"|"redo"|"clear",..}]} -> {"ok":true,"steps":[..],"cursor":n}  (stateless replay; the app keeps the ops)
 //! - ui_validate   {"input":Layout,"registry":[PanelDef],"standard":Layout} -> {"ok":true,"layout":Layout,"issues":[..]}
+//! - ui_migrate    {"input":Layout JSON} -> {"ok":true,"layout":..} or {"ok":false,"error":"too-new"|"unknown-version"}; call it before ui_validate on stored layouts
+//! - ui_kinds      {"registry":[PanelDef],"context":{..}} -> {"ok":true,"kinds":[..]} (kinds whose `poll` is true)
 //! - ui_version    "" -> {"ok":true,"version":"..."}
 use ui_core::expr::{Context, Expr};
 use ui_core::history::History;
 use ui_core::json::{parse, Value};
 use ui_core::keymap::{resolve, Action, Diff, Event};
 use ui_core::layout::is_single;
-use ui_core::panel::{validate, Layout, PanelDef};
+use ui_core::panel::{available_kinds, migrate, validate, Layout, PanelDef};
 use ui_core::property::Descriptor;
 
 #[no_mangle]
@@ -179,6 +181,22 @@ pub fn validate_layout(req: Result<Value, String>) -> Result<Value, String> {
     ]))
 }
 
+fn need_str<'a>(op: &'a Value, k: &str) -> Result<&'a str, String> {
+    op.get(k).and_then(Value::as_str).ok_or_else(|| format!("op.{k} must be text"))
+}
+
+fn need_num(op: &Value, k: &str) -> Result<f64, String> {
+    op.get(k).and_then(Value::as_f64).filter(|n| n.is_finite()).ok_or_else(|| format!("op.{k} must be a number"))
+}
+
+fn need_index(op: &Value, k: &str) -> Result<usize, String> {
+    let n = need_num(op, k)?;
+    if n < 0.0 || n.fract() != 0.0 {
+        return Err(format!("op.{k} must be a whole number >= 0"));
+    }
+    Ok(n as usize)
+}
+
 pub fn layout_op(req: Result<Value, String>) -> Result<Value, String> {
     let req = req?;
     let layout = Layout::from_json(req.get("layout").ok_or("layout")?)?;
@@ -190,20 +208,47 @@ pub fn layout_op(req: Result<Value, String>) -> Result<Value, String> {
         .map(PanelDef::from_json)
         .collect::<Result<_, _>>()?;
     let op = req.get("op").ok_or("op")?;
-    let s = |k: &str| op.get(k).and_then(Value::as_str).unwrap_or("").to_string();
-    let f = |k: &str| op.get(k).and_then(Value::as_f64).unwrap_or(0.0);
-    let got = match op.get("type").and_then(Value::as_str).ok_or("op.type")? {
-        "split" => layout.split(&reg, &s("area"), &s("axis"), f("ratio"), &s("kind")),
-        "join" => layout.join(&s("keep"), &s("remove")),
-        "swap" => layout.swap(&s("a"), &s("b")),
-        "moveTab" => layout.move_tab(&s("from"), f("tab") as usize, &s("to"), f("index") as usize),
-        "resize" => layout.resize(&s("split"), f("ratio")),
-        "setCollapsed" => layout.set_collapsed(&s("area"), op.get("collapsed").and_then(Value::as_bool).unwrap_or(false)),
-        "close" => layout.close(&reg, &s("area")),
-        "isSingle" => return Ok(ok(vec![("result".into(), Value::Bool(is_single(&reg, &s("kind"))))])),
+    let got = match need_str(op, "type")? {
+        "split" => layout.split(&reg, need_str(op, "area")?, need_str(op, "axis")?, need_num(op, "ratio")?, need_str(op, "kind")?),
+        "join" => layout.join(need_str(op, "keep")?, need_str(op, "remove")?),
+        "swap" => layout.swap(need_str(op, "a")?, need_str(op, "b")?),
+        "moveTab" => layout.move_tab(need_str(op, "from")?, need_index(op, "tab")?, need_str(op, "to")?, need_index(op, "index")?),
+        "resize" => layout.resize(need_str(op, "split")?, need_num(op, "ratio")?),
+        "setCollapsed" => layout.set_collapsed(need_str(op, "area")?, op.get("collapsed").and_then(Value::as_bool).ok_or("op.collapsed must be true/false")?),
+        "activate" => layout.activate(need_str(op, "area")?, need_index(op, "index")?),
+        "close" => layout.close(&reg, need_str(op, "area")?),
+        "isSingle" => return Ok(ok(vec![("result".into(), Value::Bool(is_single(&reg, need_str(op, "kind")?)))])),
         other => return Err(format!("unknown op {other}")),
     };
     Ok(ok(vec![("layout".into(), got.map(|l| l.to_json()).unwrap_or(Value::Null))]))
+}
+
+/// Brings a stored layout up to the current version. A newer version is an error ("too-new"): the app keeps the file as it is.
+pub fn migrate_layout(req: Result<Value, String>) -> Result<Value, String> {
+    let req = req?;
+    Ok(ok(vec![("layout".into(), migrate(req.get("input").ok_or("input")?)?)]))
+}
+
+/// Kinds that may be offered now (`poll` true), in registry order.
+pub fn kinds(req: Result<Value, String>) -> Result<Value, String> {
+    let req = req?;
+    let registry: Vec<PanelDef> = list(&req, "registry")?.iter().map(PanelDef::from_json).collect::<Result<_, _>>()?;
+    let k = available_kinds(&registry, &ctx_from(req.get("context")));
+    Ok(ok(vec![("kinds".into(), Value::Arr(k.into_iter().map(|s| Value::Str(s.to_string())).collect()))]))
+}
+
+/// # Safety
+/// See `ui_version`.
+#[no_mangle]
+pub unsafe extern "C" fn ui_migrate(ptr: *const u8, len: usize) -> *mut u8 {
+    respond(migrate_layout(input(ptr, len)).unwrap_or_else(|e| err(&e)))
+}
+
+/// # Safety
+/// See `ui_version`.
+#[no_mangle]
+pub unsafe extern "C" fn ui_kinds(ptr: *const u8, len: usize) -> *mut u8 {
+    respond(kinds(input(ptr, len)).unwrap_or_else(|e| err(&e)))
 }
 
 pub fn prop(req: Result<Value, String>) -> Result<Value, String> {

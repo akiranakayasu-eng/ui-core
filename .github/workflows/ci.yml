@@ -8,6 +8,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: tools/check-core-neutral.sh
+      - run: node packages/ui-web/test-render.mjs
       - run: cargo test --workspace
       - run: cargo clippy --workspace --all-targets -- -D warnings
   wasm:

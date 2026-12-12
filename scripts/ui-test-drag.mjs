@@ -62,12 +62,45 @@ const areasBefore = await page.$$eval('.area', (a) => a.length);
 await menu(-1).click();
 await page.click('.more[open] button.close');
 assert.equal(await page.$$eval('.area', (a) => a.length), areasBefore - 1, 'Close this panel closes the area');
+// 4b. the area menu is never clipped by its (narrow) area: fully inside the window, wider than the area is fine
+for (const i of [0, 1]) {
+  await menu(i).click();
+  await page.waitForFunction(() => document.querySelector('.more[open] .mrows')?.style.left);
+  const r = await page.$eval('.more[open] .mrows', (e) => { const b = e.getBoundingClientRect(); return { x: b.x, y: b.y, r: b.right, b: b.bottom }; });
+  assert.ok(r.x >= 0 && r.y >= 0 && r.r <= 1280 && r.b <= 800, `area ${i}: menu inside the window ${JSON.stringify(r)}`);
+  const clipped = await page.$eval('.more[open] .mrows', (e) => { const b = e.getBoundingClientRect(); const t = document.elementFromPoint(b.x + 10, b.y + 10); return !e.contains(t); });
+  assert.equal(clipped, false, `area ${i}: menu is on top, not clipped`);
+  await page.keyboard.press('Escape');
+}
+const steps = () => page.evaluate(() => window.__test.H.steps?.length ?? 0);
+// 6. objects: add, move by dragging (one undo step), undo; properties: type a value, reset
+await page.evaluate(() => window.__test.run('scene.object.add', {}));
+await page.waitForSelector('#vp .obj');
+const pos = () => page.$eval('#vp .obj.sel, #vp .obj', (e) => [parseFloat(e.style.left), parseFloat(e.style.top)]);
+const p0 = await pos();
+const ob = await (await page.$('#vp .obj')).boundingBox();
+const hs0 = await steps();
+await page.mouse.move(ob.x + ob.width / 2, ob.y + ob.height / 2); await page.mouse.down();
+await page.mouse.move(ob.x + ob.width / 2 + 120, ob.y + ob.height / 2 + 40, { steps: 8 }); await page.mouse.up();
+const p1 = await pos();
+assert.ok(p1[0] > p0[0] + 5 && p1[1] > p0[1] - 1, `the object moved (${p0} -> ${p1})`);
+assert.equal(await steps(), hs0 + 1, 'one drag = one undo step');
+await page.keyboard.press('Control+z');
+const p2 = await pos();
+assert.ok(Math.abs(p2[0] - p0[0]) < 0.2 && Math.abs(p2[1] - p0[1]) < 0.2, `undo puts it back (${p2} vs ${p0})`);
+const op = page.locator('[data-pt="opacity"]');
+if (await op.count()) {
+  await op.fill('50%'); await op.press('Enter');
+  assert.equal(await page.evaluate(() => window.__test.P.opacity), 0.5, 'typed 50% sets opacity 0.5');
+  await page.locator('[data-p="opacity"]').first().dblclick();
+  assert.equal(await page.evaluate(() => window.__test.P.opacity), 1, 'double-click resets opacity');
+}
 // 5. the File menu closes with Esc; deleting with nothing selected leaves no history step
 await page.click('.mb');
 assert.equal(await page.$$eval('.menu.open', (m) => m.length), 1, 'menu bar menu opens');
 await page.keyboard.press('Escape');
 assert.equal(await page.$$eval('.menu.open', (m) => m.length), 0, 'Esc closes the menu bar menu');
-const steps = () => page.evaluate(() => window.__test.H.steps?.length ?? 0);
+await page.evaluate(() => window.__test.run('scene.object.select', { index: -1 }));
 const s0 = await steps();
 await page.evaluate(() => window.__test.run('scene.object.delete', {}));
 await page.keyboard.press('Delete');
@@ -75,4 +108,4 @@ assert.equal(await steps(), s0, 'nothing selected: no history step');
 assert.match(await page.$eval('#toolbar', (e) => e.textContent), /追加.*削除.*横に分割/s, 'toolbar labels carry Japanese');
 assert.deepEqual(errors, [], 'no page errors');
 await browser.close();
-console.log('ui-test drag: ok (vertical divider, horizontal divider, log height)');
+console.log('ui-test drag: ok (dividers, log height, menus, object move + undo, property typing)');

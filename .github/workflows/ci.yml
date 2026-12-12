@@ -47,3 +47,4 @@ jobs:
       - run: node scripts/ui-web-menu-fit.mjs
       - run: node scripts/ui-test-drag.mjs
       - run: node scripts/ui-test-core-coverage.mjs
+      - run: node scripts/ui-test-menu-audit.mjs

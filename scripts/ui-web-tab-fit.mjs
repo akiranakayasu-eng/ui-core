@@ -6,7 +6,7 @@ catch { try { chromium = createRequire('/opt/node-tools/x.js')('playwright').chr
 const url = new URL('../apps/ui-test/index.html', import.meta.url).href;
 const b = await chromium.launch();
 const bad = [];
-for (const w of [900, 1024]) for (const aw of [175, 120]) {
+for (const w of [900, 1024]) for (const aw of [175, 120, 90, 70]) {
   const p = await b.newPage({ viewport: { width: w, height: 600 } });
   await p.goto(url);
   await p.waitForFunction(() => window.__test && window.__test.layout);

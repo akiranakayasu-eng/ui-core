@@ -1,0 +1,27 @@
+[package]
+name = "ui-core-uniffi"
+version = "0.1.1"
+edition = "2021"
+description = "UniFFI (Swift) entry points for ui-core: the same JSON in / JSON out calls as ui-core-wasm"
+license = "UNLICENSED"
+publish = false
+
+# Its own workspace: this is the only part that needs crates from crates.io, so the root
+# workspace keeps building and testing offline.
+[workspace]
+
+[lib]
+crate-type = ["lib", "staticlib"]
+
+[[bin]]
+name = "uniffi-bindgen"
+path = "src/bin/uniffi-bindgen.rs"
+
+[dependencies]
+ui-core = { path = "../ui-core" }
+ui-core-wasm = { path = "../ui-core-wasm" }
+uniffi = { version = "=0.33.0", features = ["cli"] }
+
+# Stripped proc-macro dylibs fail to load on recent macOS (E0463) with rustc 1.90.
+[profile.release.build-override]
+strip = false

@@ -3,7 +3,7 @@
 # docs/ と README は出典・利用例として書いてよい（検査しない）。
 cd "$(dirname "$0")/.." || exit 1
 BAD='actuator|soft-actuator|lighting|syncplayer|sync-player|syncmapper|paperforge|typeset|miseru|DMX|sACN|GDTF|tentacle|nodebase|seatmap|footage|hasseats'
-if grep -rniE "$BAD" crates vectors packages scripts --include='*.rs' --include='*.json' --include='*.toml' --include='*.js' --include='*.mjs'; then
+if grep -rniE "$BAD" crates vectors packages scripts --include='*.rs' --include='*.json' --include='*.toml' --include='*.js' --include='*.mjs' --include='*.swift'; then
   echo "NG: app-specific words in the core (put them in a plugin/app, see AGENTS.md)"; exit 1
 fi
 # 核が app 側のパッケージを取り込んでいないこと

@@ -3,6 +3,9 @@
 [日本語](#日本語) | [English](#english)
 
 ## 日本語
+### 未リリース
+- Swift 用の UniFFI 束縛（`crates/ui-core-uniffi`）と Swift パッケージ（`packages/ui-swift`）を追加。wasm と同じ 9 つの呼び出し（JSON 入出力）。
+
 ### 0.1.1（確認の指摘を反映）
 - 新しすぎる版の配置を黙って上書きしない: `ui_migrate` を wasm と ui-web（`loadLayout`、`tooNew`）に出した。
 - `split` は未登録の kind を拒否。`join` は a/b 以外の path を拒否（panic の修正）。wasm の入口は数値・文字の欠け・型違い・負数・小数を拒否する。
@@ -18,6 +21,9 @@
 - アプリは版を固定して取り込む。互換が切れる変更は major を上げ、ここに移行手順を書く。
 
 ## English
+### Unreleased
+- Added a UniFFI binding for Swift (`crates/ui-core-uniffi`) and a Swift package (`packages/ui-swift`): the same nine JSON calls as wasm.
+
 ### 0.1.1 (review findings)
 - A layout from a newer version is never silently overwritten: `ui_migrate` is exposed through wasm and ui-web (`loadLayout`, `tooNew`).
 - `split` refuses unregistered kinds; `join` refuses paths other than a/b (panic fix). wasm entries reject missing, wrongly typed, negative or fractional fields.

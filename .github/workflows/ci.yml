@@ -11,6 +11,8 @@ jobs:
       - run: node packages/ui-web/test-render.mjs
       - run: cargo test --workspace
       - run: cargo clippy --workspace --all-targets -- -D warnings
+      # outside the workspace (needs crates.io); the Swift package itself is tested on a Mac
+      - run: cargo clippy --manifest-path crates/ui-core-uniffi/Cargo.toml --locked --all-targets -- -D warnings
   wasm:
     runs-on: ubuntu-latest
     steps:

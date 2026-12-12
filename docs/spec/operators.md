@@ -34,6 +34,15 @@ UI のすべての操作（メニュー、ボタン、キー、自動試験）�
 - `undo`: 位置を 1 つ戻す（位置 0 なら何もしない）。`redo`: 1 つ進める（末尾なら何もしない）。
 - `clear`: 空にする（ファイルを開いた直後など）。保存しない操作（見た目だけの切り替え）は積まない。
 
+### 4. 1 本の Undo と持ち主（0.3.0）
+- Undo の並びは**アプリ全体で 1 本**。段は `owner`（持ち主。ドキュメントなどのホスト側 id）を持つ。核は持ち主を運ぶだけで、元に戻す処理は持ち主が行う。
+- `undo` / `redo` は取り出した段（`label`・`owner`）を返す。ホストはその持ち主に実行を頼む。持ち主ができなかったら `fail`（`dir: undo|redo`）でその段を履歴から外す。持ち主が閉じられたら `remove_owner`。
+- `push` は、Redo できた段を捨てたとき・グループで置き換えたとき・容量であふれたときに、**捨てた段の一覧（dropped）**を返す。ホストは各持ち主に「その段の保持をやめてよい」と伝える。`grouped` でまとめるのは、`group` と `owner` が両方同じときだけ。
+- 状態を持つ入口: `ui_history_new / push / undo / redo / fail / remove_owner / state / free`（`id` で履歴を指す）。従来の `ui_history`（操作列の再生）はそのまま使える。
+- `ui_operator_available`（登録・文脈 → 今呼べる id の一覧。`menus: true` で `internal` を除く）、`ui_operator_finish`（結果が `finished` で `undo` 付きの操作だけ段を積む。`cancelled` / `running_modal` / `pass_through` は積まない）。
+- 文脈の共通名は `contract/schema/context.schema.json`（`activeArea`、`activeTab`、`activeDocument`、`time`、`playback`）。`time` と `playback` は**ホストが唯一の時計**として書く。画面はそれを読むだけで、核は時計を持たない。
+- タブへのキー振り分け: `surfaces` に `tab:<タブ id>`、`kind:<種類>`、`global` のような文字列を狭い順に渡す（核は文字列の意味を知らない）。
+
 ## English
 
 Every UI action (menu, button, key, automated test) calls a registered **operator**, so keymap, menus, undo and tests all come from one registry. (Design inspired by Blender's operators and ArtCraft's ActionDef; no code is copied.)
@@ -43,3 +52,5 @@ Every UI action (menu, button, key, automated test) calls a registered **operato
 **2. Phases.** `poll` → `invoke` (gathers missing args; drags enter `modal`) → `exec`. Results: `finished` (pushes history if `undo`), `cancelled` (no change), `running_modal`, `pass_through` (not handled, try the next candidate). An operator whose `poll` is false cannot run (`cancelled`, no state change).
 
 **3. Undo history.** A list of steps plus a cursor; each step has a `label` and an optional `group`. The core owns only order and cursor; the app owns the undo data. `push` drops redoable steps, then appends; with `grouped`, if the previous step has the same `group`, it is replaced instead of adding a step. Capacity (default 64) evicts the oldest. `undo` moves the cursor back by one (no-op at 0); `redo` forward by one (no-op at end); `clear` empties it. Non-persistent actions (view-only toggles) push nothing.
+
+**4. One Undo and owners (0.3.0).** There is ONE undo sequence for the whole app. A step carries an `owner` (a host-side id such as a document). The core only carries it; the owner performs the undo. `undo`/`redo` return the step (`label`, `owner`) and the host asks that owner to act; if the owner cannot, call `fail` (`dir: undo|redo`) to forget the step; when an owner closes, call `remove_owner`. `push` returns the steps it **dropped** (cut-off redo steps, a replaced grouped step, capacity overflow) so the host can tell each owner to release them; grouped steps merge only when both `group` and `owner` match. Stateful entries: `ui_history_new/push/undo/redo/fail/remove_owner/state/free` (a history is addressed by `id`); the old replay `ui_history` still works. `ui_operator_available` (registry + context → ids that may run now; `menus: true` hides `internal`) and `ui_operator_finish` (leaves a step only for `finished` + `undo`-flagged operators). Common context names are in `contract/schema/context.schema.json` (`activeArea`, `activeTab`, `activeDocument`, `time`, `playback`); `time` and `playback` are written by the host, which owns the single clock; the core has none. Key routing to a tab: pass surfaces such as `tab:<tabId>`, `kind:<kind>`, `global`, narrowest first (the core does not interpret the strings).

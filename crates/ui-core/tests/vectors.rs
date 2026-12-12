@@ -129,6 +129,25 @@ fn panels() {
     }
 }
 
+#[test]
+fn panels_with_context() {
+    use ui_core::panel::validate_ctx;
+    let v = load("panel-vectors.json");
+    let registry: Vec<PanelDef> = cases(&v, "registry").iter().map(|d| PanelDef::from_json(d).unwrap()).collect();
+    let standard = Layout::from_json(v.get("standard").unwrap()).unwrap();
+    for c in cases(&v, "validateCtx") {
+        let ctx: ui_core::expr::Context = match c.get("context") {
+            Some(Value::Obj(o)) => o.iter().cloned().collect(),
+            _ => Default::default(),
+        };
+        let (layout, issues) = validate_ctx(c.get("input").unwrap(), &registry, &standard, &ctx);
+        let want = c.get("expect").unwrap();
+        assert!(json_eq(&layout.to_json(), want.get("layout").unwrap()), "{}: {}", name(c), layout.to_json().to_json_string());
+        let want_issues: Vec<&str> = cases(want, "issues").iter().map(|s| s.as_str().unwrap()).collect();
+        assert_eq!(issues.iter().map(String::as_str).collect::<Vec<_>>(), want_issues, "{}", name(c));
+    }
+}
+
 /// Layout-tree operations: the shared layout-vectors.json (op cases only; the `text` loading
 /// cases belong to the strict loader, which resets instead of clamping — see vectors/README.md).
 #[test]

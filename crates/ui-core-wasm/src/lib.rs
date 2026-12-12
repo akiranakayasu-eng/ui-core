@@ -9,16 +9,22 @@
 //! - ui_expr       {"expr":Expr,"context":{..}} -> {"ok":true,"result":bool}
 //! - ui_keymap     {"registry":[Action],"diff"?:Diff,"surfaces":[..],"context":{..},"event":Event} -> {"ok":true,"action":str|null,"conflict":[..]}
 //! - ui_history    {"capacity":n,"ops":[{"op":"push"|"undo"|"redo"|"clear",..}]} -> {"ok":true,"steps":[..],"cursor":n}  (stateless replay; the app keeps the ops)
-//! - ui_validate   {"input":Layout,"registry":[PanelDef],"standard":Layout} -> {"ok":true,"layout":Layout,"issues":[..]}
+//! - ui_validate   {"input":Layout,"registry":[PanelDef],"standard":Layout,"context"?:{..}} -> {"ok":true,"layout":Layout,"issues":[..]}
 //! - ui_migrate    {"input":Layout JSON} -> {"ok":true,"layout":..} or {"ok":false,"error":"too-new"|"unknown-version"}; call it before ui_validate on stored layouts
 //! - ui_kinds      {"registry":[PanelDef],"context":{..}} -> {"ok":true,"kinds":[..]} (kinds whose `poll` is true)
+//! - ui_history_new/push/undo/redo/fail/remove_owner/state/free: stateful history (one Undo sequence, steps carry `owner`; see docs/spec/operators.md section 3)
+//! - ui_operator_available {"registry":[Operator],"context":{..},"menus"?:bool} -> {"ok":true,"ids":[..]}
+//! - ui_operator_finish    {"registry":[Operator],"id":str,"result":"finished"|..,"historyId":n,"owner"?:str,"label"?:str} -> {"ok":true,"step":bool,"dropped":[..]}
 //! - ui_version    "" -> {"ok":true,"version":"..."}
 use ui_core::expr::{Context, Expr};
-use ui_core::history::History;
+use std::cell::RefCell;
+use std::collections::HashMap;
+use ui_core::history::{History, Step};
+use ui_core::operator::{available, Operator, Outcome};
 use ui_core::json::{parse, Value};
 use ui_core::keymap::{resolve, Action, Diff, Event};
 use ui_core::layout::is_single;
-use ui_core::panel::{available_kinds, migrate, validate, Layout, PanelDef};
+use ui_core::panel::{available_kinds, migrate, validate, validate_ctx, Layout, PanelDef};
 use ui_core::property::Descriptor;
 
 #[no_mangle]
@@ -175,7 +181,10 @@ pub fn validate_layout(req: Result<Value, String>) -> Result<Value, String> {
     let registry: Vec<PanelDef> = list(&req, "registry")?.iter().map(PanelDef::from_json).collect::<Result<_, _>>()?;
     let standard = Layout::from_json(req.get("standard").ok_or("standard")?)?;
     let input = req.get("input").ok_or("input")?;
-    let (layout, issues) = validate(input, &registry, &standard);
+    let (layout, issues) = match req.get("context") {
+        Some(c) => validate_ctx(input, &registry, &standard, &ctx_from(Some(c))),
+        None => validate(input, &registry, &standard),
+    };
     // Answer in version 1 when the caller speaks version 1 (its input or its standard layout is version 1).
     let v1 = input.get("version").and_then(Value::as_f64) == Some(1.0)
         || req.get("standard").and_then(|l| l.get("version")).and_then(Value::as_f64) == Some(1.0);
@@ -284,5 +293,229 @@ mod tests {
         assert!(r.contains(r#""ok":true"#) && r.contains(r#""axis":"v""#) && r.contains("debug"), "{r}");
         let req = parse(r#"{"desc":{"name":"opacity","type":"number","default":1,"min":0,"max":1,"unit":"%","scale":100},"op":"parse","input":"50%"}"#);
         assert_eq!(prop(req).unwrap().to_json_string(), r#"{"ok":true,"result":0.5}"#);
+    }
+}
+
+thread_local! {
+    static HISTORIES: RefCell<(u32, HashMap<u32, History>)> = RefCell::new((0, HashMap::new()));
+}
+
+fn step_json(s: &Step) -> Value {
+    Value::Obj(vec![
+        ("label".into(), Value::Str(s.label.clone())),
+        ("owner".into(), s.owner.clone().map(Value::Str).unwrap_or(Value::Null)),
+    ])
+}
+
+fn steps_json(v: &[Step]) -> Value {
+    Value::Arr(v.iter().map(step_json).collect())
+}
+
+fn hist_id(req: &Value) -> Result<u32, String> {
+    Ok(req.get("id").and_then(Value::as_f64).ok_or("id")? as u32)
+}
+
+fn with_hist<T>(req: &Value, f: impl FnOnce(&mut History) -> Result<T, String>) -> Result<T, String> {
+    let id = hist_id(req)?;
+    HISTORIES.with(|h| f(h.borrow_mut().1.get_mut(&id).ok_or("unknown history id")?))
+}
+
+fn state_of(h: &History) -> Vec<(String, Value)> {
+    vec![
+        ("steps".into(), steps_json(h.steps())),
+        ("cursor".into(), Value::Num(h.cursor() as f64)),
+        ("canUndo".into(), Value::Bool(h.can_undo())),
+        ("canRedo".into(), Value::Bool(h.can_redo())),
+    ]
+}
+
+pub fn history_new(req: Result<Value, String>) -> Result<Value, String> {
+    let req = req?;
+    let cap = req.get("capacity").and_then(Value::as_f64).ok_or("capacity")? as usize;
+    let id = HISTORIES.with(|h| {
+        let mut h = h.borrow_mut();
+        h.0 += 1;
+        let id = h.0;
+        h.1.insert(id, History::new(cap));
+        id
+    });
+    Ok(ok(vec![("id".into(), Value::Num(id as f64))]))
+}
+
+pub fn history_push(req: Result<Value, String>) -> Result<Value, String> {
+    let req = req?;
+    let label = req.get("label").and_then(Value::as_str).ok_or("label")?.to_string();
+    let dropped = with_hist(&req, |h| {
+        Ok(h.push_owned(
+            req.get("owner").and_then(Value::as_str),
+            &label,
+            req.get("group").and_then(Value::as_str),
+            req.get("grouped").and_then(Value::as_bool).unwrap_or(false),
+        ))
+    })?;
+    Ok(ok(vec![("dropped".into(), steps_json(&dropped))]))
+}
+
+/// Undo/redo hand back the step: the host asks that step's owner to carry it out, then tells us if it failed.
+pub fn history_move(req: Result<Value, String>, undo: bool) -> Result<Value, String> {
+    let req = req?;
+    with_hist(&req, |h| {
+        let step = if undo { h.undo().cloned() } else { h.redo().cloned() };
+        let mut o = vec![("step".to_string(), step.as_ref().map(step_json).unwrap_or(Value::Null))];
+        o.extend(state_of(h));
+        Ok(ok(o))
+    })
+}
+
+pub fn history_fail(req: Result<Value, String>) -> Result<Value, String> {
+    let req = req?;
+    let dir = req.get("dir").and_then(Value::as_str).ok_or("dir")?.to_string();
+    with_hist(&req, |h| {
+        match dir.as_str() {
+            "undo" => h.fail_undo(),
+            "redo" => h.fail_redo(),
+            _ => return Err("dir".to_string()),
+        };
+        Ok(ok(state_of(h)))
+    })
+}
+
+pub fn history_remove_owner(req: Result<Value, String>) -> Result<Value, String> {
+    let req = req?;
+    let owner = req.get("owner").and_then(Value::as_str).ok_or("owner")?.to_string();
+    with_hist(&req, |h| {
+        let dropped = h.remove_owner(&owner);
+        let mut o = vec![("dropped".to_string(), steps_json(&dropped))];
+        o.extend(state_of(h));
+        Ok(ok(o))
+    })
+}
+
+pub fn history_state(req: Result<Value, String>) -> Result<Value, String> {
+    let req = req?;
+    with_hist(&req, |h| Ok(ok(state_of(h))))
+}
+
+pub fn history_free(req: Result<Value, String>) -> Result<Value, String> {
+    let id = hist_id(&req?)?;
+    HISTORIES.with(|h| h.borrow_mut().1.remove(&id));
+    Ok(ok(vec![]))
+}
+
+fn operators(req: &Value) -> Result<Vec<Operator>, String> {
+    list(req, "registry")?.iter().map(Operator::from_json).collect()
+}
+
+pub fn operator_available(req: Result<Value, String>) -> Result<Value, String> {
+    let req = req?;
+    let reg = operators(&req)?;
+    let menus = req.get("menus").and_then(Value::as_bool).unwrap_or(false);
+    let ids = available(&reg, &ctx_from(req.get("context")), menus);
+    Ok(ok(vec![("ids".into(), Value::Arr(ids.into_iter().map(|s| Value::Str(s.into())).collect()))]))
+}
+
+pub fn operator_finish(req: Result<Value, String>) -> Result<Value, String> {
+    let req = req?;
+    let reg = operators(&req)?;
+    let id = req.get("id").and_then(Value::as_str).ok_or("id")?;
+    let op = reg.iter().find(|o| o.id == id).ok_or("unknown operator")?;
+    let outcome = Outcome::parse(req.get("result").and_then(Value::as_str).ok_or("result")?).ok_or("result")?;
+    let leaves = op.leaves_step(outcome);
+    let mut dropped = Vec::new();
+    if leaves {
+        let label = req.get("label").and_then(Value::as_str).unwrap_or(id).to_string();
+        dropped = with_hist(&req.get("historyId").map(|v| Value::Obj(vec![("id".into(), v.clone())])).ok_or("historyId")?, |h| {
+            Ok(h.push_owned(req.get("owner").and_then(Value::as_str), &label, if op.grouped { Some(id) } else { None }, op.grouped))
+        })?;
+    }
+    Ok(ok(vec![("step".into(), Value::Bool(leaves)), ("dropped".into(), steps_json(&dropped))]))
+}
+
+macro_rules! entry {
+    ($name:ident, $f:expr) => {
+        /// # Safety
+        /// See `ui_version`.
+        #[no_mangle]
+        pub unsafe extern "C" fn $name(ptr: *const u8, len: usize) -> *mut u8 {
+            respond($f(input(ptr, len)).unwrap_or_else(|e| err(&e)))
+        }
+    };
+}
+entry!(ui_history_new, history_new);
+entry!(ui_history_push, history_push);
+entry!(ui_history_undo, |r| history_move(r, true));
+entry!(ui_history_redo, |r| history_move(r, false));
+entry!(ui_history_fail, history_fail);
+entry!(ui_history_remove_owner, history_remove_owner);
+entry!(ui_history_state, history_state);
+entry!(ui_history_free, history_free);
+entry!(ui_operator_available, operator_available);
+entry!(ui_operator_finish, operator_finish);
+
+#[cfg(test)]
+mod owner_vector_tests {
+    use super::*;
+
+    /// every key of `want` must be in `got` and equal (arrays: same length, element-wise subset)
+    fn subset(got: &Value, want: &Value) -> bool {
+        match (got, want) {
+            (Value::Obj(_), Value::Obj(w)) => w.iter().all(|(k, wv)| got.get(k).is_some_and(|gv| subset(gv, wv))),
+            (Value::Arr(g), Value::Arr(w)) => g.len() == w.len() && g.iter().zip(w).all(|(a, b)| subset(a, b)),
+            _ => ui_core::json::json_eq(got, want),
+        }
+    }
+
+    fn with_id(req: &Value, hid: f64) -> Value {
+        match req {
+            Value::Obj(o) => Value::Obj(o.iter().map(|(k, v)| (k.clone(), if v.as_str() == Some("$h") { Value::Num(hid) } else { v.clone() })).collect()),
+            v => v.clone(),
+        }
+    }
+
+    #[test]
+    fn history_owner_vectors() {
+        let v = parse(include_str!("../../../vectors/history-owner-vectors.json")).unwrap();
+        for c in list(&v, "cases").unwrap() {
+            let name = c.get("name").and_then(Value::as_str).unwrap();
+            let cap = c.get("capacity").unwrap().clone();
+            let made = history_new(Ok(Value::Obj(vec![("capacity".into(), cap)]))).unwrap();
+            let hid = made.get("id").and_then(Value::as_f64).unwrap();
+            for call in list(c, "calls").unwrap() {
+                let f = call.get("fn").and_then(Value::as_str).unwrap();
+                let mut req = match with_id(call.get("req").unwrap(), hid) {
+                    Value::Obj(o) => o,
+                    _ => unreachable!(),
+                };
+                req.push(("id".into(), Value::Num(hid)));
+                if let Some(r) = c.get("registry") {
+                    req.push(("registry".into(), r.clone()));
+                }
+                let req = Ok(Value::Obj(req));
+                let got = match f {
+                    "push" => history_push(req),
+                    "undo" => history_move(req, true),
+                    "redo" => history_move(req, false),
+                    "fail" => history_fail(req),
+                    "remove_owner" => history_remove_owner(req),
+                    "state" => history_state(req),
+                    "operator_finish" => operator_finish(req),
+                    other => panic!("{name}: unknown fn {other}"),
+                }
+                .unwrap_or_else(|e| err(&e));
+                assert!(subset(&got, call.get("expect").unwrap()), "{name} / {f}: got {}", got.to_json_string());
+            }
+        }
+        for a in list(&v, "available").unwrap() {
+            for k in list(a, "cases").unwrap() {
+                let req = Value::Obj(vec![
+                    ("registry".into(), a.get("registry").unwrap().clone()),
+                    ("context".into(), a.get("context").unwrap().clone()),
+                    ("menus".into(), k.get("menus").unwrap().clone()),
+                ]);
+                let got = operator_available(Ok(req)).unwrap();
+                let want = Value::Obj(vec![("ids".into(), k.get("ids").unwrap().clone())]);
+                assert!(subset(&got, &want), "{:?}: {}", a.get("name"), got.to_json_string());
+            }
+        }
     }
 }

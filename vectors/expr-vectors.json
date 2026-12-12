@@ -142,6 +142,34 @@
     "sceneMode": "record"
    },
    "expect": true
+  },
+  {
+   "name": "playback equals playing",
+   "expr": {
+    "eq": [
+     "playback",
+     "playing"
+    ]
+   },
+   "context": {
+    "playback": "playing",
+    "time": 12.5
+   },
+   "expect": true
+  },
+  {
+   "name": "playback stopped is not playing",
+   "expr": {
+    "eq": [
+     "playback",
+     "playing"
+    ]
+   },
+   "context": {
+    "playback": "stopped",
+    "time": 0
+   },
+   "expect": false
   }
  ]
 }

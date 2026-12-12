@@ -1,0 +1,79 @@
+{
+  "note": "Stateful history (one Undo sequence; each step carries an owner) and the operator registry. Each case runs its calls in order against a fresh history; \"$h\" in id/historyId is that history's id. expect = subset match (every key listed must equal).",
+  "cases": [
+    { "name": "owner is carried by undo and redo", "capacity": 10, "calls": [
+      { "fn": "push", "req": { "label": "a", "owner": "doc1" }, "expect": { "ok": true, "dropped": [] } },
+      { "fn": "push", "req": { "label": "b", "owner": "doc2" }, "expect": { "dropped": [] } },
+      { "fn": "undo", "req": {}, "expect": { "step": { "label": "b", "owner": "doc2" }, "cursor": 1, "canUndo": true, "canRedo": true } },
+      { "fn": "undo", "req": {}, "expect": { "step": { "label": "a", "owner": "doc1" }, "cursor": 0, "canUndo": false } },
+      { "fn": "redo", "req": {}, "expect": { "step": { "label": "a", "owner": "doc1" }, "cursor": 1 } },
+      { "fn": "undo", "req": {}, "expect": { "step": { "label": "a", "owner": "doc1" }, "cursor": 0 } },
+      { "fn": "undo", "req": {}, "expect": { "step": null, "cursor": 0 } }
+    ] },
+    { "name": "push after undo reports the cut-off redo steps as dropped", "capacity": 10, "calls": [
+      { "fn": "push", "req": { "label": "a", "owner": "d1" }, "expect": {} },
+      { "fn": "push", "req": { "label": "b", "owner": "d2" }, "expect": {} },
+      { "fn": "undo", "req": {}, "expect": { "cursor": 1 } },
+      { "fn": "push", "req": { "label": "c", "owner": "d1" }, "expect": { "dropped": [{ "label": "b", "owner": "d2" }] } },
+      { "fn": "state", "req": {}, "expect": { "steps": [{ "label": "a", "owner": "d1" }, { "label": "c", "owner": "d1" }], "cursor": 2 } }
+    ] },
+    { "name": "capacity drops the oldest and reports it", "capacity": 2, "calls": [
+      { "fn": "push", "req": { "label": "a", "owner": "d1" }, "expect": { "dropped": [] } },
+      { "fn": "push", "req": { "label": "b", "owner": "d1" }, "expect": { "dropped": [] } },
+      { "fn": "push", "req": { "label": "c", "owner": "d2" }, "expect": { "dropped": [{ "label": "a", "owner": "d1" }], "ok": true } },
+      { "fn": "state", "req": {}, "expect": { "cursor": 2 } }
+    ] },
+    { "name": "grouped steps merge only for the same owner", "capacity": 10, "calls": [
+      { "fn": "push", "req": { "label": "drag", "owner": "d1", "group": "g", "grouped": true }, "expect": {} },
+      { "fn": "push", "req": { "label": "drag", "owner": "d1", "group": "g", "grouped": true }, "expect": {} },
+      { "fn": "push", "req": { "label": "drag", "owner": "d2", "group": "g", "grouped": true }, "expect": {} },
+      { "fn": "state", "req": {}, "expect": { "cursor": 2 } }
+    ] },
+    { "name": "owner failed to undo: the step is forgotten", "capacity": 10, "calls": [
+      { "fn": "push", "req": { "label": "a", "owner": "d1" }, "expect": {} },
+      { "fn": "push", "req": { "label": "b", "owner": "d2" }, "expect": {} },
+      { "fn": "undo", "req": {}, "expect": { "step": { "label": "b", "owner": "d2" } } },
+      { "fn": "fail", "req": { "dir": "undo" }, "expect": { "steps": [{ "label": "a", "owner": "d1" }], "cursor": 1, "canRedo": false } }
+    ] },
+    { "name": "owner failed to redo: the step is forgotten", "capacity": 10, "calls": [
+      { "fn": "push", "req": { "label": "a", "owner": "d1" }, "expect": {} },
+      { "fn": "push", "req": { "label": "b", "owner": "d2" }, "expect": {} },
+      { "fn": "undo", "req": {}, "expect": {} },
+      { "fn": "redo", "req": {}, "expect": { "step": { "label": "b", "owner": "d2" }, "cursor": 2 } },
+      { "fn": "fail", "req": { "dir": "redo" }, "expect": { "steps": [{ "label": "a", "owner": "d1" }], "cursor": 1 } }
+    ] },
+    { "name": "removing an owner drops its steps and keeps the cursor on the rest", "capacity": 10, "calls": [
+      { "fn": "push", "req": { "label": "a", "owner": "d1" }, "expect": {} },
+      { "fn": "push", "req": { "label": "b", "owner": "d2" }, "expect": {} },
+      { "fn": "push", "req": { "label": "c", "owner": "d1" }, "expect": {} },
+      { "fn": "undo", "req": {}, "expect": { "cursor": 2 } },
+      { "fn": "remove_owner", "req": { "owner": "d1" }, "expect": { "dropped": [{ "label": "a", "owner": "d1" }, { "label": "c", "owner": "d1" }], "steps": [{ "label": "b", "owner": "d2" }], "cursor": 1 } }
+    ] },
+    { "name": "operator finish leaves a step only when finished and undo-flagged", "capacity": 10, "registry": [
+        { "id": "node.move", "flags": { "undo": true } },
+        { "id": "view.zoom", "flags": {} },
+        { "id": "layout.split", "flags": { "undo": true, "grouped": true } } ], "calls": [
+      { "fn": "operator_finish", "req": { "id": "node.move", "result": "finished", "historyId": "$h", "owner": "d1", "label": "Move" }, "expect": { "ok": true, "step": true, "dropped": [] } },
+      { "fn": "operator_finish", "req": { "id": "node.move", "result": "cancelled", "historyId": "$h", "owner": "d1" }, "expect": { "step": false } },
+      { "fn": "operator_finish", "req": { "id": "view.zoom", "result": "finished", "historyId": "$h" }, "expect": { "step": false } },
+      { "fn": "operator_finish", "req": { "id": "node.move", "result": "running_modal", "historyId": "$h" }, "expect": { "step": false } },
+      { "fn": "operator_finish", "req": { "id": "layout.split", "result": "finished", "historyId": "$h", "owner": "d1" }, "expect": { "step": true } },
+      { "fn": "operator_finish", "req": { "id": "layout.split", "result": "finished", "historyId": "$h", "owner": "d1" }, "expect": { "step": true } },
+      { "fn": "state", "req": {}, "expect": { "steps": [{ "label": "Move", "owner": "d1" }, { "label": "layout.split", "owner": "d1" }], "cursor": 2 } },
+      { "fn": "operator_finish", "req": { "id": "nope", "result": "finished", "historyId": "$h" }, "expect": { "ok": false } }
+    ] }
+  ],
+  "available": [
+    { "name": "poll decides, menus hide internal operators",
+      "registry": [
+        { "id": "node.add", "poll": "hasGraph" },
+        { "id": "node.delete", "poll": { "all": ["hasGraph", "hasSelection"] } },
+        { "id": "view.reset", "flags": { "internal": true } } ],
+      "context": { "hasGraph": true, "hasSelection": false },
+      "cases": [ { "menus": false, "ids": ["node.add", "view.reset"] }, { "menus": true, "ids": ["node.add"] } ] },
+    { "name": "selection makes node.delete available",
+      "registry": [ { "id": "node.add", "poll": "hasGraph" }, { "id": "node.delete", "poll": { "all": ["hasGraph", "hasSelection"] } } ],
+      "context": { "hasGraph": true, "hasSelection": true },
+      "cases": [ { "menus": true, "ids": ["node.add", "node.delete"] } ] }
+  ]
+}

@@ -1,5 +1,5 @@
 //! Panel registry and layout validation (docs/spec/panels.md).
-//! The layout shape is SyncPlayer's layout-schema version 1.
+//! The layout shape is layout schema version 1 (see docs/spec/panels.md).
 use crate::expr::{Context, Expr};
 use crate::json::Value;
 

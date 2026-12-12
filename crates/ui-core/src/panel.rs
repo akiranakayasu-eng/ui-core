@@ -13,9 +13,19 @@ pub struct PanelDef {
     pub min_instances: usize,
     pub max_instances: Option<usize>,
     pub poll: Expr,
+    /// Optional display data the host registered; the core only carries it (a renderer reads it).
+    pub title: Option<String>,
+    pub icon: Option<String>,
+    /// Smallest useful size `(w, h)` in the host's units (for example points or pixels).
+    pub min_size: Option<(f64, f64)>,
 }
 
 impl PanelDef {
+    /// A definition with no display data.
+    pub fn plain(kind: &str, min_instances: usize, max_instances: Option<usize>) -> PanelDef {
+        PanelDef { kind: kind.to_string(), min_instances, max_instances, poll: Expr::from_json(None).unwrap_or_else(|_| unreachable!()), title: None, icon: None, min_size: None }
+    }
+
     pub fn from_json(v: &Value) -> Result<PanelDef, String> {
         let count = |k: &str| v.get(k).and_then(Value::as_f64).map(|n| n.max(0.0) as usize);
         let kind = v.get("kind").and_then(Value::as_str).ok_or("panel needs kind")?.to_string();
@@ -30,6 +40,15 @@ impl PanelDef {
             min_instances: count("minInstances").unwrap_or(0),
             max_instances: count("maxInstances"),
             poll: Expr::from_json(v.get("poll"))?,
+            title: v.get("title").and_then(Value::as_str).map(str::to_string),
+            icon: v.get("icon").and_then(Value::as_str).map(str::to_string),
+            min_size: match v.get("minSize") {
+                Some(m) => {
+                    let side = |k: &str| m.get(k).and_then(Value::as_f64).filter(|n| *n >= 0.0);
+                    Some((side("w").ok_or("minSize.w must be a number >= 0")?, side("h").ok_or("minSize.h must be a number >= 0")?))
+                }
+                None => None,
+            },
         })
     }
 }

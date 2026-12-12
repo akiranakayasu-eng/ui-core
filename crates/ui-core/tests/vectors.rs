@@ -152,18 +152,12 @@ fn panels_with_context() {
 /// cases belong to the strict loader, which resets instead of clamping — see vectors/README.md).
 #[test]
 fn layout_ops() {
-    use ui_core::expr::Expr;
     let v = load("layout-vectors.json");
     let reg: Vec<PanelDef> = ["viewer", "stack", "outputs", "assets", "properties", "region", "minimap", "audio", "debug", "setup", "guide"]
         .iter()
         .map(|k| {
             let single = *k == "viewer";
-            PanelDef {
-                kind: k.to_string(),
-                min_instances: usize::from(single),
-                max_instances: if single { Some(1) } else { None },
-                poll: Expr::from_json(None).unwrap(),
-            }
+            PanelDef::plain(k, usize::from(single), if single { Some(1) } else { None })
         })
         .collect();
     let mut n = 0;
@@ -191,6 +185,46 @@ fn layout_ops() {
         }
     }
     assert!(n >= 36, "only {n} op cases");
+}
+
+/// The 23 `text` loading cases of layout-vectors.json, read through `validate` (the core's rule: a bad
+/// `ratio` is clamped and an unregistered kind is kept; everything else resets to the standard layout).
+/// Cases where the core's rule differs from a strict loader are listed in `CORE_RULE` with the core's answer.
+#[test]
+fn layout_text_cases() {
+    use ui_core::panel::validate;
+    let v = load("layout-vectors.json");
+    let standard = Layout::from_json(v.get("default").unwrap()).unwrap();
+    let reg: Vec<PanelDef> = ["viewer", "stack", "outputs", "assets", "properties", "region", "minimap", "audio", "debug", "setup", "guide"]
+        .iter()
+        .map(|k| {
+            let single = *k == "viewer";
+            PanelDef::plain(k, usize::from(single), if single { Some(1) } else { None })
+        })
+        .collect();
+    // (case name, what the core does instead of resetting)
+    const CORE_RULE: [(&str, &str); 5] = [("active is not a whole number", "active-clamped (brought back to 0)"), ("another version", "version 2 is now layout v2 and is read; a too-new layout is version 3"), ("ratio too small", "ratio-clamped"), ("ratio too large", "ratio-clamped"), ("unknown panel", "kept")];
+    let mut n = 0;
+    let mut bad: Vec<String> = Vec::new();
+    for c in cases(&v, "cases") {
+        let Some(text) = c.get("text").and_then(Value::as_str) else { continue };
+        n += 1;
+        let want = c.get("expect").unwrap();
+        let (layout, issues) = match ui_core::json::parse(text) {
+            Ok(input) => validate(&input, &reg, &standard),
+            Err(_) => (standard.clone(), vec!["reset:parse".to_string()]),
+        };
+        if let Some((_, how)) = CORE_RULE.iter().find(|(nm, _)| *nm == name(c)) {
+            assert!(!json_eq(&layout.to_json_v1(), &standard.to_json_v1()), "{}: the core should not reset ({how})", name(c));
+            continue;
+        }
+        let want_layout = if want.as_str() == Some("default") { standard.to_json_v1() } else { want.clone() };
+        if !json_eq(&layout.to_json_v1(), &want_layout) {
+            bad.push(format!("{}: got {} issues {:?}", name(c), layout.to_json_v1().to_json_string(), issues));
+        }
+    }
+    assert!(bad.is_empty(), "{}", bad.join("\n"));
+    assert_eq!(n, 23, "text cases");
 }
 
 /// Extra layout cases (activate, refused inputs) and the layout migration.
@@ -258,5 +292,18 @@ fn layout_v2() {
         assert!(json_eq(&l.to_json(), want.get("layout").unwrap()), "{}: {:?}", name(c), l.to_json());
         let wi: Vec<&str> = cases(want, "issues").iter().map(|s| s.as_str().unwrap()).collect();
         assert_eq!(issues.iter().map(String::as_str).collect::<Vec<_>>(), wi, "{}", name(c));
+    }
+}
+
+/// PanelDef reads the optional display data (title, icon, minSize) and refuses a bad minSize.
+#[test]
+fn panel_def_display_data() {
+    let ok = ui_core::json::parse(r#"{"kind":"timeline","title":"Timeline","icon":"film","minSize":{"w":240,"h":120}}"#).unwrap();
+    let d = PanelDef::from_json(&ok).unwrap();
+    assert_eq!((d.title.as_deref(), d.icon.as_deref(), d.min_size), (Some("Timeline"), Some("film"), Some((240.0, 120.0))));
+    let plain = PanelDef::from_json(&ui_core::json::parse(r#"{"kind":"a"}"#).unwrap()).unwrap();
+    assert_eq!((plain.title, plain.icon, plain.min_size), (None, None, None));
+    for bad in [r#"{"kind":"a","minSize":{"w":-1,"h":5}}"#, r#"{"kind":"a","minSize":{"w":5}}"#] {
+        assert!(PanelDef::from_json(&ui_core::json::parse(bad).unwrap()).is_err(), "{bad}");
     }
 }

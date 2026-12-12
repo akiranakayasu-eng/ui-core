@@ -1,0 +1,34 @@
+name: ui-swift
+# Builds the Swift package's universal xcframework (Apple Silicon + Intel) so an app can pin one file.
+on:
+  push:
+    branches: [main]
+    paths: ['crates/**', 'packages/ui-swift/**', '.github/workflows/ui-swift.yml']
+  pull_request:
+    paths: ['crates/**', 'packages/ui-swift/**', '.github/workflows/ui-swift.yml']
+  workflow_dispatch:
+jobs:
+  xcframework:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: UNIVERSAL=1 packages/ui-swift/build.sh
+      - name: both architectures are inside
+        run: |
+          for lib in packages/ui-swift/UiCoreFFI.xcframework/*/libui_core_uniffi.a; do
+            info=$(lipo -info "$lib"); echo "$info"
+            echo "$info" | grep -q arm64 && echo "$info" | grep -q x86_64
+          done
+      - run: cd packages/ui-swift && swift test
+      - name: zip + checksum (for pinning)
+        run: |
+          cd packages/ui-swift
+          zip -qry UiCoreFFI.xcframework.zip UiCoreFFI.xcframework
+          swift package compute-checksum UiCoreFFI.xcframework.zip | tee UiCoreFFI.xcframework.zip.checksum
+      - uses: actions/upload-artifact@v4
+        with:
+          name: UiCoreFFI-universal-xcframework
+          path: |
+            packages/ui-swift/UiCoreFFI.xcframework.zip
+            packages/ui-swift/UiCoreFFI.xcframework.zip.checksum

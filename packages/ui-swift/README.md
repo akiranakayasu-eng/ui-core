@@ -24,3 +24,8 @@ Run `./build.sh` (after a clone and after Rust changes), then `swift test --scra
 - macOS 13+, host architecture only.
 - Generated files are not committed: apps check this repository out at a pinned version, run `./build.sh` and depend on it **by path** (a git-URL dependency does not work yet).
 - `crates/ui-core-uniffi` is outside the root workspace, so `cargo test --workspace` at the root still works offline.
+
+
+## Universal xcframework / ユニバーサル版
+`UNIVERSAL=1 ./build.sh` builds Apple Silicon + Intel into one `UiCoreFFI.xcframework`. CI (`.github/workflows/ui-swift.yml`) does this on every change, checks both architectures with `lipo -info`, and uploads `UiCoreFFI.xcframework.zip` with its checksum (`swift package compute-checksum`) as an artifact, so an app can pin one file.
+`UNIVERSAL=1 ./build.sh` で Apple Silicon と Intel を 1 つの xcframework にまとめます。CI が変更のたびに作り、両方の命令セットを確かめ、zip とチェックサムを成果物に出します（アプリは 1 つのファイルを固定して使えます）。

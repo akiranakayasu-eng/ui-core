@@ -3,6 +3,12 @@
 [日本語](#日本語) | [English](#english)
 
 ## 日本語
+### 0.2.0（破壊的: 配置の版 2）
+- タブに安定 id（`{id, kind}`）。配置の版を 2 に。`migrate` が版 1 を版 2 にする（id は描画順に t1, t2 …）。すべての操作が id を保つ。`split` は `id` を受け取れる（無ければ核が振る。重複は拒否）。
+- 登録に無い kind のタブを捨てずに残す（`unknown-kind:<kind>` を記す）。これまでは配置全体を標準に戻していた。
+- 版 1 で呼ぶ wasm の入口は版 1 で答える。`contract/schema/` に JSON Schema（配置 v2・パネル定義・プロパティ記述・context）を置いた。
+- 取り込み側: 配置を版 2 として保存する。タブごとの状態は `app.<appId>.spaces[タブ id]` に。
+
 ### 未リリース
 - Swift 用の UniFFI 束縛（`crates/ui-core-uniffi`）と Swift パッケージ（`packages/ui-swift`）を追加。wasm と同じ 9 つの呼び出し（JSON 入出力）。
 
@@ -21,6 +27,12 @@
 - アプリは版を固定して取り込む。互換が切れる変更は major を上げ、ここに移行手順を書く。
 
 ## English
+### 0.2.0 (breaking: layout version 2)
+- Tabs have stable ids (`{id, kind}`); layout version is 2. `migrate` converts version 1 (ids `t1`, `t2`, ... in drawing order). Every operation keeps ids; `split` accepts an `id` (otherwise the core assigns one; duplicates are refused).
+- Tabs of unregistered kinds are kept (`unknown-kind:<kind>` is recorded) instead of resetting the whole layout.
+- wasm entries called with version 1 answer in version 1. `contract/schema/` holds JSON Schemas (layout v2, panel def, property descriptor, context).
+- For adopters: store the layout as version 2; keep per-tab state under `app.<appId>.spaces[tabId]`.
+
 ### Unreleased
 - Added a UniFFI binding for Swift (`crates/ui-core-uniffi`) and a Swift package (`packages/ui-swift`): the same nine JSON calls as wasm.
 

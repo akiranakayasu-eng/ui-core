@@ -123,7 +123,7 @@ fn panels() {
     for c in cases(&v, "validate") {
         let (layout, issues) = validate(c.get("input").unwrap(), &registry, &standard);
         let want = c.get("expect").unwrap();
-        assert!(json_eq(&layout.to_json(), want.get("layout").unwrap()), "{}: {:?}", name(c), layout.to_json());
+        assert!(json_eq(&layout.to_json_v1(), want.get("layout").unwrap()), "{}: {:?}", name(c), layout.to_json_v1());
         let want_issues: Vec<&str> = cases(want, "issues").iter().map(|s| s.as_str().unwrap()).collect();
         assert_eq!(issues.iter().map(String::as_str).collect::<Vec<_>>(), want_issues, "{}", name(c));
     }
@@ -155,7 +155,7 @@ fn layout_ops() {
         let s = |k: &str| op.get(k).and_then(Value::as_str).unwrap_or("").to_string();
         let f = |k: &str| op.get(k).and_then(Value::as_f64).unwrap_or(0.0);
         let got = match op.get("type").and_then(Value::as_str).unwrap() {
-            "split" => layout.split(&reg, &s("area"), &s("axis"), f("ratio"), &s("kind")),
+            "split" => layout.split(&reg, &s("area"), &s("axis"), f("ratio"), &s("kind"), op.get("id").and_then(Value::as_str)),
             "join" => layout.join(&s("keep"), &s("remove")),
             "swap" => layout.swap(&s("a"), &s("b")),
             "moveTab" => layout.move_tab(&s("from"), f("tab") as usize, &s("to"), f("index") as usize),
@@ -167,7 +167,7 @@ fn layout_ops() {
         };
         let want = c.get("expect").unwrap();
         match got {
-            Some(l) => assert!(json_eq(&l.to_json(), want), "{}: {:?}", name(c), l.to_json()),
+            Some(l) => assert!(json_eq(&l.to_json_v1(), want), "{}: {:?}", name(c), l.to_json()),
             None => assert!(want.is_null(), "{}: expected a result, got None", name(c)),
         }
     }
@@ -187,13 +187,13 @@ fn layout_extra() {
         let f = |k: &str| op.get(k).and_then(Value::as_f64).unwrap_or(0.0);
         let got = match op.get("type").and_then(Value::as_str).unwrap() {
             "activate" => layout.activate(&s("area"), f("index") as usize),
-            "split" => layout.split(&reg, &s("area"), &s("axis"), f("ratio"), &s("kind")),
+            "split" => layout.split(&reg, &s("area"), &s("axis"), f("ratio"), &s("kind"), op.get("id").and_then(Value::as_str)),
             "join" => layout.join(&s("keep"), &s("remove")),
             other => panic!("unknown op {other}"),
         };
         let want = c.get("expect").unwrap();
         match got {
-            Some(l) => assert!(json_eq(&l.to_json(), want), "{}: {:?}", name(c), l.to_json()),
+            Some(l) => assert!(json_eq(&l.to_json_v1(), want), "{}: {:?}", name(c), l.to_json()),
             None => assert!(want.is_null(), "{}: expected a result, got None", name(c)),
         }
     }
@@ -203,5 +203,40 @@ fn layout_extra() {
             Ok(l) => assert!(want.get("ok").and_then(Value::as_bool) == Some(true) && json_eq(&l, want.get("layout").unwrap()), "{}", name(c)),
             Err(e) => assert_eq!(Some(e.as_str()), want.get("error").and_then(Value::as_str), "{}", name(c)),
         }
+    }
+}
+
+/// Version 2: tab ids survive every operation; unknown kinds stay; duplicate ids are refused.
+#[test]
+fn layout_v2() {
+    let v = load("layout-v2-vectors.json");
+    let reg: Vec<PanelDef> = cases(&v, "registry").iter().map(|d| PanelDef::from_json(d).unwrap()).collect();
+    for c in cases(&v, "cases") {
+        let op = c.get("op").unwrap();
+        let layout = Layout::from_json(c.get("input").unwrap()).unwrap();
+        let s = |k: &str| op.get(k).and_then(Value::as_str).unwrap_or("").to_string();
+        let f = |k: &str| op.get(k).and_then(Value::as_f64).unwrap_or(0.0);
+        let got = match op.get("type").and_then(Value::as_str).unwrap() {
+            "split" => layout.split(&reg, &s("area"), &s("axis"), f("ratio"), &s("kind"), op.get("id").and_then(Value::as_str)),
+            "moveTab" => layout.move_tab(&s("from"), f("tab") as usize, &s("to"), f("index") as usize),
+            "join" => layout.join(&s("keep"), &s("remove")),
+            "swap" => layout.swap(&s("a"), &s("b")),
+            "activate" => layout.activate(&s("area"), f("index") as usize),
+            "close" => layout.close(&reg, &s("area")),
+            other => panic!("unknown op {other}"),
+        };
+        let want = c.get("expect").unwrap();
+        match got {
+            Some(l) => assert!(json_eq(&l.to_json(), want), "{}: {:?}", name(c), l.to_json()),
+            None => assert!(want.is_null(), "{}: expected a result, got None", name(c)),
+        }
+    }
+    for c in cases(&v, "validate") {
+        let standard = Layout::from_json(c.get("standard").unwrap()).unwrap();
+        let (l, issues) = validate(c.get("input").unwrap(), &reg, &standard);
+        let want = c.get("expect").unwrap();
+        assert!(json_eq(&l.to_json(), want.get("layout").unwrap()), "{}: {:?}", name(c), l.to_json());
+        let wi: Vec<&str> = cases(want, "issues").iter().map(|s| s.as_str().unwrap()).collect();
+        assert_eq!(issues.iter().map(String::as_str).collect::<Vec<_>>(), wi, "{}", name(c));
     }
 }

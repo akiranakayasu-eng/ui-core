@@ -35,6 +35,12 @@
 ### 3. 種類の入れ替えと状態
 パネルの種類を切り替えても、種類ごとの状態（折りたたみ、スクロール）は**捨てない**。状態はアプリが持ち、核は種類 id と並びだけを扱う。ノードキャンバスなど、ほかのライブラリ（nodebase）が出すパネルも、同じ登録で差し込める。
 
+### 4. 配置の版 2（タブの id と未知の kind）
+- 配置の `version` は 2。タブは `{ "id": "t1", "kind": "layers" }` で、`id` は配置の中で一意、**どの操作でも変わらない**（split・join・moveTab・swap・close・activate）。アプリはタブごとの状態（視点・選択・折りたたみなど）を `app.<appId>.spaces[タブ id]` に持つ。核はその中身を読まない。
+- 版 1（タブが kind の文字列だけ）は読み込み時に `t1`、`t2` … を描画順に振って版 2 にする（`migrate`）。`split` の新しいタブの id は、呼び出しが `id` で渡せる。無ければ空いている `t<数>` を核が振る。同じ id は拒否する（`split` は不可、読み込みは標準配置に戻す）。
+- 登録に無い kind のタブは**捨てず残す**（アプリやプラグインが無いだけかもしれない）。`validate` は `unknown-kind:<kind>` を `issues` に 1 回記す。数える対象（`min/maxInstances`）は登録済みの kind だけ。
+- 版 1 で呼ぶ wasm の入口は版 1 で答える（ID は付かない）。
+
 ## English
 
 The layout tree (Layout/Workspace shape and operations) comes from SyncPlayer's `docs/design/layout-schema.md` and `layout-vectors.json` (#454); this spec adopts it as-is (version 1) and adds the missing **panel registry**. If they differ, the SyncPlayer document wins until synchronised.
@@ -44,3 +50,5 @@ The layout tree (Layout/Workspace shape and operations) comes from SyncPlayer's 
 **2. Validation.** `validate(layout, registry, context) → {layout, issues[]}`. Following SyncPlayer's load rules, a broken layout is **not repaired piecemeal; it resets to the registry's standard layout** (with an issue): wrong JSON shape, unknown version/axis, an unregistered kind, depth over 32, an area with no tabs, or a kind exceeding `maxInstances` / below `minInstances` (SyncPlayer's `preview` is min 1, max 1). Repaired in place: out-of-range `ratio` is clamped to 0.05–0.95; out-of-range `active` is clamped; a kind whose `poll` is false is only hidden (kept in the tree); splits that violate `minSize` are adjusted by the renderer (the core reports a warning issue).
 
 **3. Switching kinds** keeps per-kind state (folds, scroll); the app owns the state, the core owns only kinds and order. Panels supplied by other libraries (e.g. nodebase's node canvas) plug in through the same registry.
+
+**4. Layout version 2 (tab ids and unknown kinds).** `version` is 2; a tab is `{ "id", "kind" }`. The id is unique in the layout and **no operation changes it** (split, join, moveTab, swap, close, activate). Apps keep per-tab state under `app.<appId>.spaces[tabId]`; the core never reads it. Version 1 (plain kind names) is converted on load by `migrate`, ids `t1`, `t2`, ... in drawing order. A `split` call may pass the new tab's `id`; otherwise the core picks a free `t<number>`; duplicate ids are refused (split) or reset to the standard layout (load). A tab whose kind is not registered is **kept** (an app or plugin may just be missing); `validate` records `unknown-kind:<kind>` once; instance limits count registered kinds only. wasm entries called with version 1 answer in version 1 (without ids).

@@ -26,7 +26,7 @@ export function ratioFromDrag(pos, start, size) {
 export function createRenderer({ core, registry, panels, root, onChange = () => {}, layout: initial, context = {} }) {
   const doc = root.ownerDocument;
   let layout = initial;
-  // Panel contents stay mounted while their (area path, kind) stays in the layout: dividers, tab
+  // Panel contents stay mounted while their tab stays in the layout (tab id in version 2): dividers, tab
   // switches and menus never remount them, so a panel keeps its own view state (zoom, scroll).
   const live = new Map(); // key -> { body, dispose }
   const tabButtons = new Map(); // area path -> buttons from the current draw
@@ -40,8 +40,14 @@ export function createRenderer({ core, registry, panels, root, onChange = () => 
     layout = next; draw(); onChange(layout, op); return true;
   }
 
-  function content(path, kind) {
-    const key = path + '|' + kind;
+  // Version 2 tabs are { id, kind }: contents are keyed by the tab id, so they survive splits and moves.
+  // Plain kind names (version 1) still work: contents are then keyed by (area path, kind).
+  const kindOf = (t) => (typeof t === 'string' ? t : t.kind);
+  const keyOf = (t, path) => (typeof t === 'string' ? path + '|' + t : t.id);
+
+  function content(path, tab) {
+    const kind = kindOf(tab);
+    const key = keyOf(tab, path);
     let m = live.get(key);
     if (!m) {
       const body = el('div', 'uw-content');
@@ -96,7 +102,8 @@ export function createRenderer({ core, registry, panels, root, onChange = () => 
     const tabs = el('div', 'uw-tab-list');
     tabs.setAttribute('role', 'tablist');
     tabs.setAttribute('aria-label', 'Panel tabs');
-    const buttons = a.tabs.map((kind, i) => {
+    const buttons = a.tabs.map((tab, i) => {
+      const kind = kindOf(tab);
       const active = i === a.active;
       const t = el('button', 'uw-tab' + (active ? ' active' : ''), title(kind));
       t.type = 'button';
@@ -186,7 +193,7 @@ export function createRenderer({ core, registry, panels, root, onChange = () => 
       paths.forEach((other, i) => {
         if (other === path) return;
         const area = nodeAt(layout.root, other);
-        swap.append(option(`Area ${i + 1} — ${title(area.tabs[area.active])}`, other));
+        swap.append(option(`Area ${i + 1} — ${title(kindOf(area.tabs[area.active]))}`, other));
       });
       controls.append(swap);
     }
@@ -202,14 +209,18 @@ export function createRenderer({ core, registry, panels, root, onChange = () => 
     bar.append(drawTabs(a, path), drawControls(a, path, paths, kinds));
     const body = el('div', 'uw-body');
     const active = a.tabs[a.active];
+    const activeKey = active === undefined ? null : keyOf(active, path);
     body.hidden = a.collapsed;
     body.setAttribute('role', 'tabpanel');
-    body.setAttribute('aria-label', title(active));
-    for (const kind of new Set(a.tabs)) {
-      const key = path + '|' + kind;
+    body.setAttribute('aria-label', title(kindOf(active)));
+    const seen = new Set();
+    for (const tab of a.tabs) {
+      const key = keyOf(tab, path);
+      if (seen.has(key)) continue;
+      seen.add(key);
       wanted.add(key);
-      const visible = kind === active && !a.collapsed;
-      const mounted = visible ? content(path, kind) : live.get(key);
+      const visible = key === activeKey && !a.collapsed;
+      const mounted = visible ? content(path, tab) : live.get(key);
       if (!mounted) continue;
       mounted.body.style.display = visible ? '' : 'none';
       body.append(mounted.body);

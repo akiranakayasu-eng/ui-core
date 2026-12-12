@@ -3,7 +3,7 @@
 //! Every operation returns a new layout, or `None` when it is not allowed.
 //! "Single" kinds (registry min = max = 1, e.g. a main viewer panel) can neither be added a
 //! second time nor have their area closed.
-use crate::panel::{Layout, Node, PanelDef, MAX_DEPTH, RATIO_MAX, RATIO_MIN};
+use crate::panel::{Layout, Node, PanelDef, Tab, MAX_DEPTH, RATIO_MAX, RATIO_MIN};
 
 pub fn is_single(registry: &[PanelDef], kind: &str) -> bool {
     registry.iter().any(|d| d.kind == kind && d.min_instances == 1 && d.max_instances == Some(1))
@@ -35,7 +35,7 @@ impl Layout {
         Some(node)
     }
 
-    pub fn area(&self, path: &str) -> Option<(&Vec<String>, usize, bool)> {
+    pub fn area(&self, path: &str) -> Option<(&Vec<Tab>, usize, bool)> {
         match self.node(path)? {
             Node::Area { tabs, active, collapsed } => Some((tabs, *active, *collapsed)),
             Node::Split { .. } => None,
@@ -85,13 +85,18 @@ impl Layout {
     }
 
     /// The area becomes a split: the area first, a new area with `kind` second.
-    pub fn split(&self, reg: &[PanelDef], path: &str, axis: &str, ratio: f64, kind: &str) -> Option<Layout> {
+    pub fn split(&self, reg: &[PanelDef], path: &str, axis: &str, ratio: f64, kind: &str, id: Option<&str>) -> Option<Layout> {
         if (axis != "h" && axis != "v") || !ratio.is_finite() || path.len() >= MAX_DEPTH || is_single(reg, kind) || !reg.iter().any(|d| d.kind == kind) {
             return None;
         }
         let (tabs, active, collapsed) = self.area(path)?;
         let old = Node::Area { tabs: tabs.clone(), active, collapsed };
-        let new = Node::Area { tabs: vec![kind.to_string()], active: 0, collapsed: false };
+        let id = match id {
+            Some(i) if !i.is_empty() && !self.tab_ids().iter().any(|x| x == i) => i.to_string(),
+            Some(_) => return None,
+            None => self.fresh_id(),
+        };
+        let new = Node::Area { tabs: vec![Tab { id, kind: kind.to_string() }], active: 0, collapsed: false };
         self.replacing(path, split_node(axis, clamp(ratio), old, new))
     }
 
@@ -173,7 +178,7 @@ impl Layout {
     /// The area goes away and its neighbour takes its room. Not the last area, not a single kind's.
     pub fn close(&self, reg: &[PanelDef], path: &str) -> Option<Layout> {
         let (tabs, _, _) = self.area(path)?;
-        if tabs.iter().any(|k| is_single(reg, k)) {
+        if tabs.iter().any(|t| is_single(reg, &t.kind)) {
             return None;
         }
         self.removing(path)

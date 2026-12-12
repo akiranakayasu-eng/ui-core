@@ -1,0 +1,105 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ui-core/layout-v2",
+  "title": "Layout",
+  "description": "Layout tree, version 2. Tabs carry stable ids; the kind may be one the registry does not know (kept, never dropped).",
+  "type": "object",
+  "required": [
+    "version",
+    "root"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "const": 2
+    },
+    "root": {
+      "$ref": "#/$defs/node"
+    }
+  },
+  "$defs": {
+    "node": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/split"
+        },
+        {
+          "$ref": "#/$defs/area"
+        }
+      ]
+    },
+    "split": {
+      "type": "object",
+      "required": [
+        "axis",
+        "ratio",
+        "a",
+        "b"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "axis": {
+          "enum": [
+            "h",
+            "v"
+          ]
+        },
+        "ratio": {
+          "type": "number",
+          "minimum": 0.05,
+          "maximum": 0.95
+        },
+        "a": {
+          "$ref": "#/$defs/node"
+        },
+        "b": {
+          "$ref": "#/$defs/node"
+        }
+      }
+    },
+    "area": {
+      "type": "object",
+      "required": [
+        "tabs",
+        "active",
+        "collapsed"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "tabs": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/tab"
+          }
+        },
+        "active": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "collapsed": {
+          "type": "boolean"
+        }
+      }
+    },
+    "tab": {
+      "type": "object",
+      "required": [
+        "id",
+        "kind"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Unique in the layout; kept by every operation. The app keys per-tab state by it."
+        },
+        "kind": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

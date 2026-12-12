@@ -228,6 +228,74 @@
   {
    "name": "current version stays",
    "input": {
+    "version": 2,
+    "root": {
+     "axis": "h",
+     "ratio": 0.5,
+     "a": {
+      "tabs": [
+       {
+        "id": "t1",
+        "kind": "viewer"
+       }
+      ],
+      "active": 0,
+      "collapsed": false
+     },
+     "b": {
+      "tabs": [
+       {
+        "id": "t2",
+        "kind": "stack"
+       },
+       {
+        "id": "t3",
+        "kind": "debug"
+       }
+      ],
+      "active": 0,
+      "collapsed": false
+     }
+    }
+   },
+   "expect": {
+    "ok": true,
+    "layout": {
+     "version": 2,
+     "root": {
+      "axis": "h",
+      "ratio": 0.5,
+      "a": {
+       "tabs": [
+        {
+         "id": "t1",
+         "kind": "viewer"
+        }
+       ],
+       "active": 0,
+       "collapsed": false
+      },
+      "b": {
+       "tabs": [
+        {
+         "id": "t2",
+         "kind": "stack"
+        },
+        {
+         "id": "t3",
+         "kind": "debug"
+        }
+       ],
+       "active": 0,
+       "collapsed": false
+      }
+     }
+    }
+   }
+  },
+  {
+   "name": "version 1 gets tab ids in drawing order",
+   "input": {
     "version": 1,
     "root": {
      "axis": "h",
@@ -252,21 +320,30 @@
    "expect": {
     "ok": true,
     "layout": {
-     "version": 1,
+     "version": 2,
      "root": {
       "axis": "h",
       "ratio": 0.5,
       "a": {
        "tabs": [
-        "viewer"
+        {
+         "id": "t1",
+         "kind": "viewer"
+        }
        ],
        "active": 0,
        "collapsed": false
       },
       "b": {
        "tabs": [
-        "stack",
-        "debug"
+        {
+         "id": "t2",
+         "kind": "stack"
+        },
+        {
+         "id": "t3",
+         "kind": "debug"
+        }
        ],
        "active": 0,
        "collapsed": false
@@ -278,7 +355,7 @@
   {
    "name": "newer version is refused",
    "input": {
-    "version": 2,
+    "version": 3,
     "root": {}
    },
    "expect": {

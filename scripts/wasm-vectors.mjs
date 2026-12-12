@@ -41,6 +41,9 @@ const xv = rd('layout-extra-vectors.json');
 for (const c of xv.cases) { const r = call('ui_layout_op', { layout: c.input, registry: xv.registry, op: c.op }); check('layout-extra', c.name, { ok: r.ok, r: r.layout }, c.expect); }
 for (const c of xv.migrate) { const r = call('ui_migrate', { input: c.input }); check('migrate', c.name, { ok: true, r: r.ok ? { ok: true, layout: r.layout } : { ok: false, error: r.error } }, c.expect); }
 for (const c of xv.errors) { const r = call('ui_layout_op', { layout: xv.cases[0].input, registry: xv.registry, op: c.op }); n++; if (r.ok) { bad++; console.log('FAIL errors', c.name, JSON.stringify(r).slice(0, 200)); } }
+const v2v = rd('layout-v2-vectors.json');
+for (const c of v2v.cases) { const r = call('ui_layout_op', { layout: c.input, registry: v2v.registry, op: c.op }); check('layout-v2', c.name, { ok: r.ok, r: r.layout }, c.expect); }
+for (const c of v2v.validate) { const r = call('ui_validate', { input: c.input, registry: v2v.registry, standard: c.standard }); check('validate-v2', c.name, { ok: r.ok, r: { layout: r.layout, issues: r.issues } }, c.expect); }
 const kd = call('ui_kinds', { registry: [{ kind: 'a' }, { kind: 'b', poll: 'off' }], context: { off: false } }); n++; if (JSON.stringify(kd.kinds) !== '["a"]') { bad++; console.log('FAIL kinds', JSON.stringify(kd)); }
 console.log(`${n - bad}/${n} vector cases pass through wasm (layout op, expr, keymap, history, property, panel)`);
 process.exit(bad ? 1 : 0);

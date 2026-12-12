@@ -1,0 +1,21 @@
+// Usage: node packages/ui-web/test.mjs <ui_core_wasm.wasm>   (no DOM needed)
+import { readFileSync } from 'node:fs';
+import { loadCore } from './core.js';
+import { areaPaths, nodeAt, ratioFromDrag } from './render.js';
+import assert from 'node:assert/strict';
+const core = await loadCore(readFileSync(process.argv[2]));
+assert.equal(core.version(), '0.1.0');
+const layout = { version: 1, root: { axis: 'h', ratio: 0.5, a: { tabs: ['main'], active: 0, collapsed: false }, b: { tabs: ['side', 'log'], active: 1, collapsed: false } } };
+const registry = [{ kind: 'main', minInstances: 1, maxInstances: 1 }, { kind: 'side' }, { kind: 'log' }];
+assert.deepEqual(areaPaths(layout.root), ['a', 'b']);
+assert.equal(nodeAt(layout.root, 'b').tabs[1], 'log');
+assert.equal(ratioFromDrag(50, 0, 100), 0.5);
+assert.equal(ratioFromDrag(-10, 0, 100), 0.05);
+assert.equal(ratioFromDrag(500, 0, 100), 0.95);
+const split = core.layoutOp({ layout, registry, op: { type: 'split', area: 'b', axis: 'v', ratio: 0.3, kind: 'log' } });
+assert.deepEqual(areaPaths(split.root), ['a', 'ba', 'bb']);
+assert.equal(core.layoutOp({ layout, registry, op: { type: 'close', area: 'a' } }), null, 'a single-instance panel cannot be closed');
+assert.equal(core.isSingle(registry, 'main'), true);
+const v = core.validate({ input: { version: 1, root: { tabs: ['nope'], active: 0, collapsed: false } }, registry, standard: layout });
+assert.ok(v.issues.length > 0 && areaPaths(v.layout.root).length === 2, 'unregistered kind resets to the standard layout');
+console.log('ui-web: ok');

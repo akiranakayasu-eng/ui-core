@@ -3,7 +3,7 @@
 [日本語](#日本語) | [English](#english)
 
 ## 日本語
-ui-core の Swift パッケージ `UiCore`。wasm と同じ 9 つの呼び出し（`uiLayoutOp` `uiProp` `uiExpr` `uiKeymap` `uiHistory` `uiValidate` `uiMigrate` `uiKinds` `uiVersion`）で、JSON の文字列を渡すと JSON の文字列が返る。要求の形は `crates/ui-core-wasm/src/lib.rs` の先頭を参照。
+ui-core の Swift パッケージ `UiCore`。wasm と同じ呼び出し（`uiLayoutOp` `uiProp` `uiExpr` `uiKeymap` `uiHistory` `uiValidate` `uiMigrate` `uiKinds` `uiVersion`、持ち主つき履歴の `uiHistoryNew` `Push` `Undo` `Redo` `Fail` `RemoveOwner` `State` `Free`、`uiOperatorAvailable` `uiOperatorFinish`）で、JSON の文字列を渡すと JSON の文字列が返る。要求の形は `crates/ui-core-wasm/src/lib.rs` の先頭を参照。
 
 ```sh
 ./build.sh                                      # 静的ライブラリと Swift の束縛を作る（clone 後と Rust を直した後）
@@ -16,7 +16,7 @@ swift test --scratch-path ../../target/swift    # vectors/ の全ファイルを
 - `crates/ui-core-uniffi` はルートのワークスペース外。ルートの `cargo test --workspace` はオフラインのまま動く。
 
 ## English
-The `UiCore` Swift package for ui-core. It has the same nine calls as the wasm build; each takes a JSON string and returns one. Request shapes are listed at the top of `crates/ui-core-wasm/src/lib.rs`.
+The `UiCore` Swift package for ui-core. It has the same calls as the wasm build (including the stateful history and operator calls; ids are shared by all threads); each takes a JSON string and returns one. Request shapes are listed at the top of `crates/ui-core-wasm/src/lib.rs`.
 
 Run `./build.sh` (after a clone and after Rust changes), then `swift test --scratch-path ../../target/swift`.
 

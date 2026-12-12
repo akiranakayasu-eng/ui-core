@@ -1,6 +1,8 @@
 // Tab labels must stay inside narrow areas (they shrink with an ellipsis): node scripts/ui-web-tab-fit.mjs
 import { createRequire } from 'node:module';
-const { chromium } = createRequire('/opt/node-tools/x.js')('playwright');
+let chromium;
+try { chromium = createRequire(import.meta.url)('playwright').chromium; }
+catch { try { chromium = createRequire('/opt/node-tools/x.js')('playwright').chromium; } catch { console.log('ui-web tab fit: skipped (no playwright)'); process.exit(0); } }
 const url = new URL('../apps/ui-test/index.html', import.meta.url).href;
 const b = await chromium.launch();
 const bad = [];

@@ -215,6 +215,22 @@ select('a', 'uw-add', 'tools');
 lastOp({ type: 'split', area: 'a', axis: 'v', ratio: 0.5, kind: 'tools' });
 assert.equal(control('b', 'uw-join'), undefined, 'join is offered only for sibling areas');
 
+{ // vertical divider: the pointer's Y decides the ratio, the same way X does for a horizontal one
+  const vbar = find(root, (n) => n.className.split(' ').includes('uw-divider') && n.className.split(' ').includes('v'));
+  assert.ok(vbar, 'the new vertical split has a vertical divider');
+  const wrap = [...root.children].length && find(root, (n) => n.children.includes(vbar));
+  const [top, bottom] = [wrap.children[0], wrap.children[2]];
+  vbar.onpointerdown({ pointerId: 2 });
+  vbar.emit('pointermove', { clientX: 0, clientY: 70 });
+  assert.equal(top.style.flex, '0.7 1 0', 'dragging down gives the upper area more height');
+  assert.equal(bottom.style.flex, '0.30000000000000004 1 0'.replace('0.30000000000000004', String(1 - 0.7)));
+  vbar.emit('pointermove', { clientX: 90, clientY: 20 });
+  assert.equal(top.style.flex, '0.2 1 0', 'only Y matters for a vertical divider');
+  respond = (next) => next;
+  vbar.emit('pointerup');
+  lastOp({ type: 'resize', split: 'a', ratio: 0.2 });
+}
+
 respond = (next) => {
   [next.root.a.a, next.root.b] = [next.root.b, next.root.a.a];
   return next;

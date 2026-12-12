@@ -10,6 +10,7 @@
 - 取り込み側: 配置を版 2 として保存する。タブごとの状態は `app.<appId>.spaces[タブ id]` に。
 
 ### 未リリース
+- ライセンスを MIT または Apache-2.0 に決め、LICENSE-MIT・LICENSE-APACHE を追加（Cargo.toml の `UNLICENSED` を置き換え）。
 - Swift 用の UniFFI 束縛（`crates/ui-core-uniffi`）と Swift パッケージ（`packages/ui-swift`）を追加。wasm と同じ 9 つの呼び出し（JSON 入出力）。
 
 ### 0.1.1（確認の指摘を反映）
@@ -34,6 +35,7 @@
 - For adopters: store the layout as version 2; keep per-tab state under `app.<appId>.spaces[tabId]`.
 
 ### Unreleased
+- Licensed under MIT or Apache-2.0: added LICENSE-MIT and LICENSE-APACHE (replaces `UNLICENSED` in Cargo.toml).
 - Added a UniFFI binding for Swift (`crates/ui-core-uniffi`) and a Swift package (`packages/ui-swift`): the same nine JSON calls as wasm.
 
 ### 0.1.1 (review findings)

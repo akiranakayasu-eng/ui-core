@@ -3,7 +3,7 @@ name = "ui-core-uniffi"
 version = "0.2.0"
 edition = "2021"
 description = "UniFFI (Swift) entry points for ui-core: the same JSON in / JSON out calls as ui-core-wasm"
-license = "UNLICENSED"
+license = "MIT OR Apache-2.0"
 publish = false
 
 # Its own workspace: this is the only part that needs crates from crates.io, so the root

@@ -350,7 +350,7 @@ export function createRenderer({ core, registry, panels, root, onChange = () => 
 
   function drawNode(n, path, wanted, paths, kinds) {
     if (!n.axis) return drawArea(n, path, wanted, paths, kinds);
-    const wrap = el('div', 'uw-split ' + (n.axis === 'h' ? 'row' : 'col'));
+    const wrap = el('div', 'uw-split ' + (n.axis === 'h' ? 'uw-flow-h' : 'uw-flow-v'));
     wrap.style.display = 'flex'; wrap.style.flexDirection = n.axis === 'h' ? 'row' : 'column';
     const a = drawNode(n.a, path + 'a', wanted, paths, kinds);
     const b = drawNode(n.b, path + 'b', wanted, paths, kinds);

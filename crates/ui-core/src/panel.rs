@@ -125,6 +125,19 @@ fn collect<'a>(n: &'a Node, out: &mut Vec<&'a Node>) {
 }
 
 /// A broken layout resets to `standard`; ratio and active are repaired in place.
+/// Current layout schema version. Apps store the layout JSON in their own field (docs/spec/embedding.md).
+pub const LAYOUT_VERSION: u32 = 1;
+
+/// Brings a stored layout JSON up to `LAYOUT_VERSION`. Old versions are converted step by step
+/// (none exist yet); a newer version is refused with `too-new` so the app can keep the file intact.
+pub fn migrate(input: &Value) -> Result<Value, String> {
+    match input.get("version").and_then(Value::as_f64) {
+        Some(v) if v == LAYOUT_VERSION as f64 => Ok(input.clone()),
+        Some(v) if v > LAYOUT_VERSION as f64 => Err("too-new".into()),
+        _ => Err("unknown-version".into()),
+    }
+}
+
 pub fn validate(input: &Value, registry: &[PanelDef], standard: &Layout) -> (Layout, Vec<String>) {
     let reset = |why: &str| (standard.clone(), vec![format!("reset:{why}")]);
     if input.get("version").and_then(Value::as_f64) != Some(1.0) {
@@ -170,4 +183,18 @@ pub fn validate(input: &Value, registry: &[PanelDef], standard: &Layout) -> (Lay
 /// Kinds that may be offered in the kind menu now (`poll` true).
 pub fn available_kinds<'a>(registry: &'a [PanelDef], ctx: &Context) -> Vec<&'a str> {
     registry.iter().filter(|d| d.poll.eval(ctx)).map(|d| d.kind.as_str()).collect()
+}
+
+#[cfg(test)]
+mod migrate_tests {
+    use super::*;
+    use crate::json::parse;
+
+    #[test]
+    fn migrate_current_newer_unknown() {
+        let cur = parse(r#"{"version":1,"root":{"tabs":["a"],"active":0,"collapsed":false}}"#).unwrap();
+        assert_eq!(migrate(&cur).unwrap(), cur);
+        assert_eq!(migrate(&parse(r#"{"version":2}"#).unwrap()), Err("too-new".into()));
+        assert_eq!(migrate(&parse(r#"{"root":{}}"#).unwrap()), Err("unknown-version".into()));
+    }
 }

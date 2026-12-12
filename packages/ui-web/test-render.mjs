@@ -125,10 +125,10 @@ assert.equal(calls.length, beforeDelete, 'closing uses the explicit button');
 const divider = byClass(root, 'uw-divider');
 const beforeResize = mounts;
 divider.onpointerdown({ pointerId: 1 });
-divider.emit('pointermove', { clientX: 30 });
+doc.emit('pointermove', { clientX: 30 });
 assert.equal(r.layout, changes.at(-1).layout, 'the drag preview leaves the layout alone');
 assert.equal(pane('a').style.flex, '0.3 1 0');
-divider.emit('pointerup');
+doc.emit('pointerup');
 lastOp({ type: 'resize', split: '', ratio: 0.3 });
 assert.equal(mounts, beforeResize, 'a divider drag does not remount panels');
 assert.equal(disposes, 0);
@@ -222,13 +222,13 @@ assert.equal(control('b', 'uw-join'), undefined, 'join is offered only for sibli
   const wrap = [...root.children].length && find(root, (n) => n.children.includes(vbar));
   const [top, bottom] = [wrap.children[0], wrap.children[2]];
   vbar.onpointerdown({ pointerId: 2 });
-  vbar.emit('pointermove', { clientX: 0, clientY: 70 });
+  doc.emit('pointermove', { clientX: 0, clientY: 70 });
   assert.equal(top.style.flex, '0.7 1 0', 'dragging down gives the upper area more height');
   assert.equal(bottom.style.flex, '0.30000000000000004 1 0'.replace('0.30000000000000004', String(1 - 0.7)));
-  vbar.emit('pointermove', { clientX: 90, clientY: 20 });
+  doc.emit('pointermove', { clientX: 90, clientY: 20 });
   assert.equal(top.style.flex, '0.2 1 0', 'only Y matters for a vertical divider');
   respond = (next) => next;
-  vbar.emit('pointerup');
+  doc.emit('pointerup');
   lastOp({ type: 'resize', split: 'a', ratio: 0.2 });
 }
 

@@ -357,14 +357,15 @@ export function createRenderer({ core, registry, panels, root, onChange = () => 
     a.style.flex = `${n.ratio} 1 0`; b.style.flex = `${1 - n.ratio} 1 0`;
     const bar = el('div', 'uw-divider ' + n.axis); bar.dataset.path = path;
     bar.onpointerdown = (ev) => {
-      bar.setPointerCapture?.(ev.pointerId);
+      try { bar.setPointerCapture?.(ev.pointerId); } catch {}
+      ev.preventDefault?.();
       const r = wrap.getBoundingClientRect();
       const move = (e) => {
         const ratio = n.axis === 'h' ? ratioFromDrag(e.clientX, r.left, r.width) : ratioFromDrag(e.clientY, r.top, r.height);
         a.style.flex = `${ratio} 1 0`; b.style.flex = `${1 - ratio} 1 0`; bar._ratio = ratio;
       };
-      const up = () => { bar.removeEventListener('pointermove', move); bar.removeEventListener('pointerup', up); if (bar._ratio != null) apply({ type: 'resize', split: path, ratio: bar._ratio }); };
-      bar.addEventListener('pointermove', move); bar.addEventListener('pointerup', up);
+      const up = () => { doc.removeEventListener('pointermove', move); doc.removeEventListener('pointerup', up); doc.removeEventListener('pointercancel', up); if (bar._ratio != null) apply({ type: 'resize', split: path, ratio: bar._ratio }); };
+      doc.addEventListener('pointermove', move); doc.addEventListener('pointerup', up); doc.addEventListener('pointercancel', up);
     };
     wrap.append(a, bar, b);
     return wrap;

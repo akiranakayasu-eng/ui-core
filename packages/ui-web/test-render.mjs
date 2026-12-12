@@ -231,6 +231,10 @@ assert.equal(control('b', 'uw-join'), undefined, 'join is offered only for sibli
   lastOp({ type: 'resize', split: 'a', ratio: 0.2 });
 }
 
+respond = (next) => next;
+select('aa', 'uw-kind', 'tools');
+{ const op = calls.at(-1); assert.equal(op.type, 'setKind'); assert.equal(op.area, 'aa'); assert.equal(op.kind, 'tools'); assert.equal(typeof op.index, 'number'); }
+
 respond = (next) => {
   [next.root.a.a, next.root.b] = [next.root.b, next.root.a.a];
   return next;

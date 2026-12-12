@@ -241,6 +241,7 @@ fn layout_v2() {
             "join" => layout.join(&s("keep"), &s("remove")),
             "swap" => layout.swap(&s("a"), &s("b")),
             "activate" => layout.activate(&s("area"), f("index") as usize),
+            "setKind" => layout.set_kind(&reg, &s("area"), f("index") as usize, &s("kind")),
             "close" => layout.close(&reg, &s("area")),
             other => panic!("unknown op {other}"),
         };

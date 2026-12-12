@@ -18,10 +18,10 @@ assert.equal(core.layoutOp({ layout, registry, op: { type: 'close', area: 'a' } 
 assert.equal(core.isSingle(registry, 'main'), true);
 const v = core.validate({ input: { version: 1, root: { tabs: ['nope'], active: 0, collapsed: false } }, registry, standard: layout });
 assert.ok(v.issues.length > 0 && areaPaths(v.layout.root).length === 2, 'unregistered kind resets to the standard layout');
-const tn = core.loadLayout({ input: { version: 2, root: {} }, registry, standard: layout });
+const tn = core.loadLayout({ input: { version: 3, root: {} }, registry, standard: layout });
 assert.equal(tn.tooNew, true, 'a newer layout is flagged, never silently replaced');
 assert.deepEqual(core.loadLayout({ input: layout, registry, standard: layout }).issues, []);
-assert.throws(() => core.migrate({ version: 2 }), /too-new/);
+assert.throws(() => core.migrate({ version: 3 }), /too-new/);
 assert.equal(core.layoutOp({ layout, registry, op: { type: 'split', area: 'b', axis: 'v', ratio: 0.5, kind: 'nope' } }), null);
 assert.throws(() => core.layoutOp({ layout, registry, op: { type: 'moveTab', from: 'b', tab: -1, to: 'a', index: 0 } }), /whole number/);
 assert.deepEqual(core.kinds([{ kind: 'x' }, { kind: 'y', poll: 'off' }], { off: false }), ['x']);

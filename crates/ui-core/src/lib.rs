@@ -5,5 +5,6 @@ pub mod history;
 pub mod json;
 pub mod layout;
 pub mod keymap;
+pub mod operator;
 pub mod panel;
 pub mod property;

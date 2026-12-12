@@ -122,6 +122,33 @@
      "ctrl": true
     }
    ]
+  },
+  {
+   "id": "tab.editor.nudge",
+   "surface": "kind:editor",
+   "bindings": [
+    {
+     "code": "KeyJ"
+    }
+   ]
+  },
+  {
+   "id": "tab.t2.special",
+   "surface": "tab:t2",
+   "bindings": [
+    {
+     "code": "KeyJ"
+    }
+   ]
+  },
+  {
+   "id": "global.j",
+   "surface": "global",
+   "bindings": [
+    {
+     "code": "KeyJ"
+    }
+   ]
   }
  ],
  "resolve": [
@@ -480,6 +507,57 @@
      ]
     },
     "clear": []
+   }
+  },
+  {
+   "name": "tab surface beats kind and global",
+   "event": {
+    "code": "KeyJ",
+    "editable": false
+   },
+   "context": {},
+   "surfaces": [
+    "tab:t2",
+    "kind:editor",
+    "global"
+   ],
+   "expect": {
+    "action": "tab.t2.special",
+    "conflict": []
+   }
+  },
+  {
+   "name": "other tab of the same kind gets the kind binding",
+   "event": {
+    "code": "KeyJ",
+    "editable": false
+   },
+   "context": {},
+   "surfaces": [
+    "tab:t5",
+    "kind:editor",
+    "global"
+   ],
+   "expect": {
+    "action": "tab.editor.nudge",
+    "conflict": []
+   }
+  },
+  {
+   "name": "tab of another kind falls through to global",
+   "event": {
+    "code": "KeyJ",
+    "editable": false
+   },
+   "context": {},
+   "surfaces": [
+    "tab:t9",
+    "kind:viewer",
+    "global"
+   ],
+   "expect": {
+    "action": "global.j",
+    "conflict": []
    }
   }
  ]

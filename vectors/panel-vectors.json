@@ -484,5 +484,251 @@
     "issues": []
    }
   }
- ]
+ ],
+ "validateCtx": [
+  {
+   "name": "poll false: tab stays, reported as hidden",
+   "input": {
+    "version": 2,
+    "root": {
+     "axis": "h",
+     "ratio": 0.5,
+     "a": {
+      "tabs": [
+       {
+        "id": "t1",
+        "kind": "stack"
+       },
+       {
+        "id": "t2",
+        "kind": "minimap"
+       }
+      ],
+      "active": 0,
+      "collapsed": false
+     },
+     "b": {
+      "tabs": [
+       {
+        "id": "t3",
+        "kind": "viewer"
+       }
+      ],
+      "active": 0,
+      "collapsed": false
+     }
+    }
+   },
+   "context": {
+    "hasTarget": false
+   },
+   "expect": {
+    "layout": {
+     "version": 2,
+     "root": {
+      "axis": "h",
+      "ratio": 0.5,
+      "a": {
+       "tabs": [
+        {
+         "id": "t1",
+         "kind": "stack"
+        },
+        {
+         "id": "t2",
+         "kind": "minimap"
+        }
+       ],
+       "active": 0,
+       "collapsed": false
+      },
+      "b": {
+       "tabs": [
+        {
+         "id": "t3",
+         "kind": "viewer"
+        }
+       ],
+       "active": 0,
+       "collapsed": false
+      }
+     }
+    },
+    "issues": [
+     "hidden:t2"
+    ]
+   }
+  },
+  {
+   "name": "poll true: nothing hidden",
+   "input": {
+    "version": 2,
+    "root": {
+     "axis": "h",
+     "ratio": 0.5,
+     "a": {
+      "tabs": [
+       {
+        "id": "t1",
+        "kind": "stack"
+       },
+       {
+        "id": "t2",
+        "kind": "minimap"
+       }
+      ],
+      "active": 0,
+      "collapsed": false
+     },
+     "b": {
+      "tabs": [
+       {
+        "id": "t3",
+        "kind": "viewer"
+       }
+      ],
+      "active": 0,
+      "collapsed": false
+     }
+    }
+   },
+   "context": {
+    "hasTarget": true
+   },
+   "expect": {
+    "layout": {
+     "version": 2,
+     "root": {
+      "axis": "h",
+      "ratio": 0.5,
+      "a": {
+       "tabs": [
+        {
+         "id": "t1",
+         "kind": "stack"
+        },
+        {
+         "id": "t2",
+         "kind": "minimap"
+        }
+       ],
+       "active": 0,
+       "collapsed": false
+      },
+      "b": {
+       "tabs": [
+        {
+         "id": "t3",
+         "kind": "viewer"
+        }
+       ],
+       "active": 0,
+       "collapsed": false
+      }
+     }
+    },
+    "issues": []
+   }
+  },
+  {
+   "name": "unknown kind is reported, never hidden",
+   "input": {
+    "version": 2,
+    "root": {
+     "axis": "h",
+     "ratio": 0.5,
+     "a": {
+      "tabs": [
+       {
+        "id": "t1",
+        "kind": "stack"
+       },
+       {
+        "id": "t2",
+        "kind": "ghost"
+       }
+      ],
+      "active": 0,
+      "collapsed": false
+     },
+     "b": {
+      "tabs": [
+       {
+        "id": "t3",
+        "kind": "viewer"
+       }
+      ],
+      "active": 0,
+      "collapsed": false
+     }
+    }
+   },
+   "context": {
+    "hasTarget": false
+   },
+   "expect": {
+    "layout": {
+     "version": 2,
+     "root": {
+      "axis": "h",
+      "ratio": 0.5,
+      "a": {
+       "tabs": [
+        {
+         "id": "t1",
+         "kind": "stack"
+        },
+        {
+         "id": "t2",
+         "kind": "ghost"
+        }
+       ],
+       "active": 0,
+       "collapsed": false
+      },
+      "b": {
+       "tabs": [
+        {
+         "id": "t3",
+         "kind": "viewer"
+        }
+       ],
+       "active": 0,
+       "collapsed": false
+      }
+     }
+    },
+    "issues": [
+     "unknown-kind:ghost"
+    ]
+   }
+  }
+ ],
+ "standardV2": {
+  "version": 2,
+  "root": {
+   "axis": "h",
+   "ratio": 0.3,
+   "a": {
+    "tabs": [
+     {
+      "id": "t1",
+      "kind": "stack"
+     }
+    ],
+    "active": 0,
+    "collapsed": false
+   },
+   "b": {
+    "tabs": [
+     {
+      "id": "t2",
+      "kind": "viewer"
+     }
+    ],
+    "active": 0,
+    "collapsed": false
+   }
+  }
+ }
 }

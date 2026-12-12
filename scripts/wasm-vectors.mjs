@@ -37,6 +37,7 @@ for (const c of pv.cases) {
 }
 let nv = rd('panel-vectors.json');
 for (const c of nv.validate) { const r = call('ui_validate', { input: c.input, registry: nv.registry, standard: nv.standard }); check('panel', c.name, { ok: r.ok, r: { layout: r.layout, issues: r.issues } }, c.expect); }
+for (const c of nv.validateCtx) { const r = call('ui_validate', { input: c.input, registry: nv.registry, standard: nv.standardV2, context: c.context }); check('panel-ctx', c.name, { ok: r.ok, r: { layout: r.layout, issues: r.issues } }, c.expect); }
 const xv = rd('layout-extra-vectors.json');
 for (const c of xv.cases) { const r = call('ui_layout_op', { layout: c.input, registry: xv.registry, op: c.op }); check('layout-extra', c.name, { ok: r.ok, r: r.layout }, c.expect); }
 for (const c of xv.migrate) { const r = call('ui_migrate', { input: c.input }); check('migrate', c.name, { ok: true, r: r.ok ? { ok: true, layout: r.layout } : { ok: false, error: r.error } }, c.expect); }
@@ -44,6 +45,24 @@ for (const c of xv.errors) { const r = call('ui_layout_op', { layout: xv.cases[0
 const v2v = rd('layout-v2-vectors.json');
 for (const c of v2v.cases) { const r = call('ui_layout_op', { layout: c.input, registry: v2v.registry, op: c.op }); check('layout-v2', c.name, { ok: r.ok, r: r.layout }, c.expect); }
 for (const c of v2v.validate) { const r = call('ui_validate', { input: c.input, registry: v2v.registry, standard: c.standard }); check('validate-v2', c.name, { ok: r.ok, r: { layout: r.layout, issues: r.issues } }, c.expect); }
+
+// history with owners + operators (stateful history: ids come from ui_history_new)
+const subset = (g, w) => Array.isArray(w) ? Array.isArray(g) && g.length === w.length && w.every((x, i) => subset(g[i], x)) : w && typeof w === 'object' ? g && typeof g === 'object' && Object.keys(w).every(k => subset(g[k], w[k])) : g === w;
+const ov = rd('history-owner-vectors.json');
+for (const c of ov.cases) {
+  const hid = call('ui_history_new', { capacity: c.capacity }).id;
+  for (const k of c.calls) {
+    const req = JSON.parse(JSON.stringify(k.req), (_, x) => x === '$h' ? hid : x);
+    if (k.fn !== 'operator_finish') req.id = hid; if (c.registry) req.registry = c.registry;
+    const r = call(k.fn === 'operator_finish' ? 'ui_operator_finish' : 'ui_history_' + k.fn, req);
+    n++; if (!subset(r, k.expect)) { bad++; console.log('FAIL history-owner', c.name, k.fn, JSON.stringify(r).slice(0, 200)); }
+  }
+  call('ui_history_free', { id: hid });
+}
+for (const a of ov.available) for (const k of a.cases) {
+  const r = call('ui_operator_available', { registry: a.registry, context: a.context, menus: k.menus });
+  n++; if (!subset(r, { ids: k.ids })) { bad++; console.log('FAIL operator-available', a.name, JSON.stringify(r)); }
+}
 const kd = call('ui_kinds', { registry: [{ kind: 'a' }, { kind: 'b', poll: 'off' }], context: { off: false } }); n++; if (JSON.stringify(kd.kinds) !== '["a"]') { bad++; console.log('FAIL kinds', JSON.stringify(kd)); }
 console.log(`${n - bad}/${n} vector cases pass through wasm (layout op, expr, keymap, history, property, panel)`);
 process.exit(bad ? 1 : 0);

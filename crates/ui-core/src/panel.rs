@@ -296,6 +296,24 @@ pub fn validate(input: &Value, registry: &[PanelDef], standard: &Layout) -> (Lay
     (Layout { root }, issues)
 }
 
+/// `validate`, plus a `hidden:<tabId>` issue for every tab whose kind's `poll` is false in `ctx`.
+/// The layout is not changed: a hidden tab stays (the host shows it empty or greyed out until `poll` is true again).
+pub fn validate_ctx(input: &Value, registry: &[PanelDef], standard: &Layout, ctx: &Context) -> (Layout, Vec<String>) {
+    let (layout, mut issues) = validate(input, registry, standard);
+    let mut areas = Vec::new();
+    collect(&layout.root, &mut areas);
+    for a in areas {
+        if let Node::Area { tabs, .. } = a {
+            for t in tabs {
+                if registry.iter().any(|d| d.kind == t.kind && !d.poll.eval(ctx)) {
+                    issues.push(format!("hidden:{}", t.id));
+                }
+            }
+        }
+    }
+    (layout, issues)
+}
+
 /// Kinds that may be offered in the kind menu now (`poll` true).
 pub fn available_kinds<'a>(registry: &'a [PanelDef], ctx: &Context) -> Vec<&'a str> {
     registry.iter().filter(|d| d.poll.eval(ctx)).map(|d| d.kind.as_str()).collect()

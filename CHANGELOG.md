@@ -3,6 +3,11 @@
 [日本語](#日本語) | [English](#english)
 
 ## 日本語
+### 0.3.0（追加のみ）
+- 1 本の Undo: 段に持ち主（`owner`）。捨てた段を返す `push`、`fail`、`remove_owner`。状態を持つ wasm 入口 `ui_history_*`。
+- 操作の登録: `ui_operator_available`、`ui_operator_finish`。
+- `ui_validate` に任意の `context`。poll が偽の種類のタブを `hidden:<タブ id>` として報告（配置は変えない）。
+- キーのタブ振り分けの試験データ（`tab:`・`kind:`・`global`）。文脈の `time`・`playback`（ホストが書く唯一の時計）の試験データ。
 ### 0.2.0（破壊的: 配置の版 2）
 - タブに安定 id（`{id, kind}`）。配置の版を 2 に。`migrate` が版 1 を版 2 にする（id は描画順に t1, t2 …）。すべての操作が id を保つ。`split` は `id` を受け取れる（無ければ核が振る。重複は拒否）。
 - 登録に無い kind のタブを捨てずに残す（`unknown-kind:<kind>` を記す）。これまでは配置全体を標準に戻していた。
@@ -28,6 +33,11 @@
 - アプリは版を固定して取り込む。互換が切れる変更は major を上げ、ここに移行手順を書く。
 
 ## English
+### 0.3.0 (additive)
+- One Undo: steps carry an `owner`; `push` returns dropped steps; `fail`, `remove_owner`; stateful wasm entries `ui_history_*`.
+- Operator registry: `ui_operator_available`, `ui_operator_finish`.
+- `ui_validate` takes an optional `context`; tabs whose kind's `poll` is false are reported as `hidden:<tabId>` (the layout is unchanged).
+- Vectors for key routing to a tab (`tab:`, `kind:`, `global`) and for `time`/`playback` context (host-written single clock).
 ### 0.2.0 (breaking: layout version 2)
 - Tabs have stable ids (`{id, kind}`); layout version is 2. `migrate` converts version 1 (ids `t1`, `t2`, ... in drawing order). Every operation keeps ids; `split` accepts an `id` (otherwise the core assigns one; duplicates are refused).
 - Tabs of unregistered kinds are kept (`unknown-kind:<kind>` is recorded) instead of resetting the whole layout.

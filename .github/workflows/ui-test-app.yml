@@ -15,7 +15,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: npm install --no-audit --no-fund
-      - run: xvfb-run -a npm run smoke
+      - run: xvfb-run -a npm run smoke -- --no-sandbox  # CI container has no SUID sandbox
   build:
     strategy:
       fail-fast: false

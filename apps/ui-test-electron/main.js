@@ -3,13 +3,13 @@
 const { app, BrowserWindow } = require('electron');
 const path = require('node:path');
 const smoke = process.argv.includes('--smoke');
-if (process.env.CI && process.platform === 'linux') app.commandLine.appendSwitch('no-sandbox'); // CI containers only
 
 function createWindow() {
   const win = new BrowserWindow({
     width: 1280, height: 860, show: !smoke, title: 'ui-core Test',
     webPreferences: { contextIsolation: true, sandbox: true },
   });
+  if (smoke) win.setContentSize(1280, 860);
   win.loadFile(path.join(__dirname, 'app', 'index.html'));
   if (smoke) win.webContents.once('did-finish-load', () => runSmoke(win).then((r) => done(r), (e) => done({ ok: false, error: String(e) })));
   return win;
@@ -46,10 +46,11 @@ async function runSmoke(win) {
   const hr1 = await js(win, 'window.__test.layout.root.ratio');
   check('horizontal divider: drag left lowers ratio', hr1 < hr0 - 0.05, [hr0, hr1]);
 
+  const rd = await rectOf('#rowdiv'), vp = await js(win, '[innerWidth, innerHeight]');
   const h0 = (await rectOf('#dbg')).height;
   await drag(win, await rectOf('#rowdiv'), 0, -100);
   const h1 = (await rectOf('#dbg')).height;
-  check('log height: drag up makes the log taller', h1 > h0 + 60, [h0, h1]);
+  check('log height: drag up makes the log taller', h1 > h0 + 60, { before: h0, after: h1, bar: rd, viewport: vp });
 
   const wasm = await js(win, 'document.querySelector("#badge").textContent');
   check('Rust core loaded', /wasm/.test(wasm), wasm);

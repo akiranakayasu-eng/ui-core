@@ -62,6 +62,17 @@ const areasBefore = await page.$$eval('.area', (a) => a.length);
 await menu(-1).click();
 await page.click('.more[open] button.close');
 assert.equal(await page.$$eval('.area', (a) => a.length), areasBefore - 1, 'Close this panel closes the area');
+// 5. the File menu closes with Esc; deleting with nothing selected leaves no history step
+await page.click('.mb');
+assert.equal(await page.$$eval('.menu.open', (m) => m.length), 1, 'menu bar menu opens');
+await page.keyboard.press('Escape');
+assert.equal(await page.$$eval('.menu.open', (m) => m.length), 0, 'Esc closes the menu bar menu');
+const steps = () => page.evaluate(() => window.__test.H.steps?.length ?? 0);
+const s0 = await steps();
+await page.evaluate(() => window.__test.run('scene.object.delete', {}));
+await page.keyboard.press('Delete');
+assert.equal(await steps(), s0, 'nothing selected: no history step');
+assert.match(await page.$eval('#toolbar', (e) => e.textContent), /追加.*削除.*横に分割/s, 'toolbar labels carry Japanese');
 assert.deepEqual(errors, [], 'no page errors');
 await browser.close();
 console.log('ui-test drag: ok (vertical divider, horizontal divider, log height)');

@@ -9,7 +9,7 @@
 *{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:12.5px/1.5 Inter,-apple-system,system-ui,sans-serif;letter-spacing:-.005em}
 #app{--dbgh:210px;display:grid;grid-template-rows:auto auto 1fr 10px var(--dbgh);height:100vh;gap:8px;padding:0 8px 8px}
 button,select,input{font:inherit;color:var(--tx);background:var(--bg2);border:1px solid var(--bd);border-radius:8px}
-button{padding:3px 10px;cursor:pointer}button:hover{border-color:var(--ac);background:var(--bg3)}button:disabled{opacity:.4;cursor:not-allowed}
+button{padding:3px 10px;cursor:pointer}button:hover{border-color:var(--ac);background:var(--bg3)}#toolbar small{opacity:.7;font-size:.85em}button:disabled{opacity:.4;cursor:not-allowed}
 button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
 button.on{background:var(--acsoft);color:var(--acs);border-color:var(--ac);font-weight:600}
 [data-theme=dark] button.on{color:var(--ac)}
@@ -137,7 +137,7 @@ reg({id:'edit.undo',label:'Undo',group:'Edit',flags:{undo:false},poll:'canUndo',
 reg({id:'edit.redo',label:'Redo',group:'Edit',flags:{undo:false},poll:'canRedo',exec(){restore(H.steps[H.cur].snap);H.cur++;log('history','redo',{cursor:H.cur});return 'finished';}});
 reg({id:'edit.history.clear',label:'Clear history',group:'Edit',flags:{undo:false},exec(){H.steps=[];H.cur=0;baseSnap=snapshot();log('history','clear');return 'finished';}});
 reg({id:'scene.object.add',label:'Add object',group:'Scene',flags:{undo:true},poll:{not:'encoding'},exec(){const o={id:nextObj++,x:20+Math.random()*60|0,y:20+Math.random()*60|0};objs.push(o);sel=objs.length-1;ctx.hasSelection=true;return 'finished';}});
-reg({id:'scene.object.delete',label:'Delete selected',group:'Scene',flags:{undo:true},poll:'hasSelection',exec(){objs.splice(sel,1);sel=-1;ctx.hasSelection=false;return 'finished';}});
+reg({id:'scene.object.delete',label:'Delete selected',group:'Scene',flags:{undo:true},poll:'hasSelection',exec(){if(sel<0||sel>=objs.length){log('operator','nothing selected → cancelled (no history step)');return 'cancelled';}objs.splice(sel,1);sel=-1;ctx.hasSelection=false;return 'finished';}});
 reg({id:'scene.object.select',label:'Select object',group:'Scene',flags:{undo:false,internal:true},args:[{name:'index',type:'int'}],exec(a){sel=a.index;ctx.hasSelection=sel>=0;return 'finished';}});
 reg({id:'scene.mode.set',label:'Set mode',group:'Scene',flags:{undo:true},args:[{name:'mode',type:'enum',items:['build','sculpt','paint']}],exec(a){ctx.sceneMode=a.mode;P.mode=a.mode;return 'finished';}});
 reg({id:'prop.set',label:'Set property',group:'Property',flags:{undo:true,grouped:true,internal:true},args:[{name:'name',type:'string'},{name:'value',type:'any'}],exec(a){P[a.name]=a.value;if(a.name==='mode')ctx.sceneMode=a.value;return 'finished';}});
@@ -190,10 +190,10 @@ function renderMenus(){const M={File:[['layout.workspace.reset',{}],['debug.ping
  Scene:[['scene.object.add',{}],['scene.object.delete',{}],['scene.mode.set',{mode:'build'}],['scene.mode.set',{mode:'sculpt'}],['scene.mode.set',{mode:'paint'}]],
  View:[['layout.area.split',{axis:'h'}],['layout.area.split',{axis:'v'}],['layout.area.join',{}],['layout.area.swap',{}],['layout.tab.move',{}],['layout.area.collapse',{}],['layout.area.close',{}],['layout.area.maximize',{}],['view.encoding.toggle',{}]],
  Debug:[['debug.modal.demo',{}],['debug.ping',{}],['debug.ping.kind',{}],['debug.ping.global',{}]]};
- $('#menubar').innerHTML=Object.entries(M).map(([n,items])=>`<div class="menu"><button data-ui="menu:${n}" class="mb">${n}</button><div>${items.map(([id,a])=>{const o=OPS[id],ok=ev(o.poll,pollCtx());return `<button data-ui="menuitem:${id}${a.axis||a.mode?':'+(a.axis||a.mode):''}" data-op="${id}" data-args='${esc(JSON.stringify(a))}' ${ok?'':'disabled'}><span>${o.label}${a.axis?' ('+a.axis+')':''}${a.mode?': '+a.mode:''}</span><kbd>${keyLabel(id)}</kbd></button>`}).join('')}</div></div>`).join('')+
+ $('#menubar').innerHTML=Object.entries(M).map(([n,items])=>`<div class="menu"><button data-ui="menu:${n}" class="mb">${({File:"ファイル",Edit:"編集",Scene:"シーン",View:"表示",Debug:"デバッグ"})[n]} <small style="opacity:.7">${n}</small></button><div>${items.map(([id,a])=>{const o=OPS[id],ok=ev(o.poll,pollCtx());return `<button data-ui="menuitem:${id}${a.axis||a.mode?':'+(a.axis||a.mode):''}" data-op="${id}" data-args='${esc(JSON.stringify(a))}' ${ok?'':'disabled'}><span>${o.label}${a.axis?' ('+a.axis+')':''}${a.mode?': '+a.mode:''}</span><kbd>${keyLabel(id)}</kbd></button>`}).join('')}</div></div>`).join('')+
  `<span class="kbd" style="margin-left:auto">ui-core test app · every press is logged / 全 UI の操作は下のログへ</span><button data-ui="theme:toggle" id="themeBtn" title="Light / Dark">${document.documentElement.dataset.theme==='dark'?'☀':'☾'}</button>`;}
 function renderToolbar(){const c=pollCtx();$('#toolbar').innerHTML=
- opBtn('edit.undo',null,'↶')+opBtn('edit.redo',null,'↷')+' | '+opBtn('scene.object.add',null,'＋ obj')+opBtn('scene.object.delete',null,'🗑')+' | '+opBtn('layout.area.split',{axis:'h'},'⬌ split')+opBtn('layout.area.split',{axis:'v'},'⬍ split')+opBtn('layout.area.join',null,'⊞ join')+opBtn('layout.area.swap',null,'⇄ swap')+opBtn('layout.tab.move',null,'⇥ tab')+opBtn('layout.area.collapse',null,'▁ fold')+opBtn('layout.area.close',null,'✕ area')+opBtn('layout.area.maximize',null,'⛶',maxPath!==null?'class="on"':'')+' | '+
+ opBtn('edit.undo',null,'↶')+opBtn('edit.redo',null,'↷')+' | '+opBtn('scene.object.add',null,'＋ 追加 <small>obj</small>')+opBtn('scene.object.delete',null,'🗑 削除 <small>del</small>')+' | '+opBtn('layout.area.split',{axis:'h'},'⬌ 横に分割 <small>split</small>')+opBtn('layout.area.split',{axis:'v'},'⬍ 縦に分割 <small>split</small>')+opBtn('layout.area.join',null,'⊞ 結合 <small>join</small>')+opBtn('layout.area.swap',null,'⇄ 入れ替え <small>swap</small>')+opBtn('layout.tab.move',null,'⇥ タブ移動 <small>tab</small>')+opBtn('layout.area.collapse',null,'▁ 折りたたみ <small>fold</small>')+opBtn('layout.area.close',null,'✕ 領域を閉じる <small>area</small>')+opBtn('layout.area.maximize',null,'⛶',maxPath!==null?'class="on"':'')+' | '+
  `<label>mode <select data-ui="toolbar:mode" id="tbMode">${['build','sculpt','paint'].map(m=>`<option ${ctx.sceneMode===m?'selected':''}>${m}</option>`).join('')}</select></label>`+
  `<label><input type="checkbox" data-ui="toolbar:encoding" id="tbEnc" ${ctx.encoding?'checked':''}> encoding (poll demo: disables “＋ obj”)</label>`+
  `<button data-ui="toolbar:conflict" id="tbConf" class="${USER.set['debug.ping']?'on':''}" title="Bind P also to debug.ping.global → conflict">衝突を作る / make conflict</button>`+
@@ -274,7 +274,7 @@ root.addEventListener('pointermove',e=>{if(!drag)return;if(drag.modalVp){if(moda
 /* area menus (⋯): one open at a time, closed by an outside click or Esc */
 document.addEventListener('toggle',e=>{if(e.target.classList?.contains('more')&&e.target.open)document.querySelectorAll('.more[open]').forEach(m=>{if(m!==e.target)m.open=false;});},true);
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('.more'))document.querySelectorAll('.more[open]').forEach(m=>m.open=false);},true);
-document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.more[open]').forEach(m=>m.open=false);});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){document.querySelectorAll('.more[open]').forEach(m=>m.open=false);document.querySelectorAll('.menu.open').forEach(m=>m.classList.remove('open'));}});
 /* height of the Debug log: drag the bar between the layout and the log (listeners on the document, so it does not depend on pointer capture) */
 {const bar=$('#rowdiv'),app=$('#app');
  bar.addEventListener('pointerdown',e=>{

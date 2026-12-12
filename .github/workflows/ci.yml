@@ -27,3 +27,12 @@ jobs:
         with:
           name: ui_core_wasm
           path: target/wasm32-unknown-unknown/release/ui_core_wasm.wasm
+  contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          git ls-files --error-unmatch contract/types/index.d.ts
+          node scripts/contract-gen.mjs
+          git diff --exit-code -- contract/types
+      - run: node scripts/contract-check.mjs

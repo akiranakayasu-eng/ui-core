@@ -176,7 +176,9 @@ pub fn validate_layout(req: Result<Value, String>) -> Result<Value, String> {
     let standard = Layout::from_json(req.get("standard").ok_or("standard")?)?;
     let input = req.get("input").ok_or("input")?;
     let (layout, issues) = validate(input, &registry, &standard);
-    let v1 = input.get("version").and_then(Value::as_f64) == Some(1.0);
+    // Answer in version 1 when the caller speaks version 1 (its input or its standard layout is version 1).
+    let v1 = input.get("version").and_then(Value::as_f64) == Some(1.0)
+        || req.get("standard").and_then(|l| l.get("version")).and_then(Value::as_f64) == Some(1.0);
     Ok(ok(vec![
         ("layout".into(), if v1 { layout.to_json_v1() } else { layout.to_json() }),
         ("issues".into(), Value::Arr(issues.into_iter().map(Value::Str).collect())),

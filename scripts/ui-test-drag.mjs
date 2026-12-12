@@ -99,6 +99,14 @@ assert.equal(await objOp(), 0.5, 'typed 50% sets the rectangle opacity 0.5');
 assert.equal(await page.evaluate(() => window.__test.P.opacity), 1, 'the global sample property is untouched');
 await page.locator('[data-p="opacity"][data-sc="o"]').first().dblclick();
 assert.equal(await objOp(), 1, 'double-click resets opacity');
+// live update: dragging the slider / changing the colour moves the rectangle while you change it (no commit needed)
+{
+  await page.evaluate(() => { const r = document.querySelector('[data-p="opacity"][data-sc="o"]'); r.value = 0.3; r.dispatchEvent(new Event('input', { bubbles: true })); });
+  assert.equal(await page.$eval('#vp .obj.sel', (e) => e.style.opacity), '0.3', 'slider updates the rectangle while dragging');
+  await page.evaluate(() => { const c = document.querySelector('[data-pc="color"][data-sc="o"]'); c.value = '#ff0000'; c.dispatchEvent(new Event('input', { bubbles: true })); });
+  assert.match(await page.$eval('#vp .obj.sel', (e) => e.style.background), /rgb\(255, 0, 0\)|#ff0000/, 'colour updates the rectangle while choosing');
+  await page.locator('[data-p="opacity"][data-sc="o"]').first().dblclick();
+}
 // kind switching: the Properties panel becomes History in place (same tab id)
 {
   const before = await page.evaluate(() => JSON.stringify(window.__test.layout));

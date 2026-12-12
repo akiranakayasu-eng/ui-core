@@ -287,7 +287,10 @@ root.addEventListener('change',e=>{const t=e.target;
  if(t.dataset.ui==='gal:select'||t.dataset.ui==='gal:textinput')log('flag',t.dataset.ui+' = '+t.value);
 });
 root.addEventListener('input',e=>{const t=e.target;if(t.dataset.p){const d=PDm[t.dataset.p];const v=clampP(d,+t.value);noRender=true;run('prop.set',{scope:(t.dataset.sc||''),name:d.name,value:v});noRender=false;
- const tx=document.querySelector(`[data-pt="${d.name}" data-sc="${sc||''}"]`);if(tx)tx.value=fmtP(d,v);document.querySelectorAll('[data-hist]').forEach(h=>h.parentElement.innerHTML=kindBody('history'));}});
+ const tx=document.querySelector(`[data-pt="${d.name}"][data-sc="${t.dataset.sc||''}"]`);if(tx)tx.value=fmtP(d,v);document.querySelectorAll('[data-hist]').forEach(h=>h.parentElement.innerHTML=kindBody('history'));paintObjs();}
+ /* colour, name and visible apply while you change them, not only when you let go */
+ else if(t.dataset.pc||t.dataset.pb||t.dataset.ps){const name=t.dataset.pc||t.dataset.pb||t.dataset.ps;const value=t.dataset.pb?t.checked:t.value;noRender=true;run('prop.set',{scope:(t.dataset.sc||''),name,value});noRender=false;paintObjs();}});
+function paintObjs(){document.querySelectorAll('#vp .obj').forEach(el=>{const o=objs[+el.dataset.sel];if(!o)return;el.style.background=o.p.color;el.style.opacity=o.p.visible?o.p.opacity:0.12;el.style.transform=`translate(-50%,-50%) rotate(${o.p.rotation}deg)`;el.title=o.p.name;});}
 root.addEventListener('dblclick',e=>{const t=e.target;if(t.dataset.p)run('prop.reset',{scope:(t.dataset.sc||''),name:t.dataset.p});});
 /* dividers + viewport drag */
 let drag=null;

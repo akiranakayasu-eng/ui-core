@@ -61,6 +61,7 @@ export function createRenderer({ core, registry, panels, root, onChange = () => 
   }
 
   const title = (kind) => panels.get(kind)?.title ?? kind;
+  const iconOf = (kind) => panels.get(kind)?.icon ?? '\u25a1';
   const option = (label, value) => Object.assign(el('option', '', label), { value });
 
   function clearDropMarker() {
@@ -154,7 +155,7 @@ export function createRenderer({ core, registry, panels, root, onChange = () => 
   }
 
   // Area actions: one row per action, an icon plus a short Japanese / English name (also the tooltip).
-  function drawControls(a, path, paths, kinds) {
+  function drawControls(a, path, paths, kinds, mode = 'area') {
     const controls = el('div', 'uw-controls');
     const row = (icon, ja, en) => {
       const r = el('div', 'uw-row');
@@ -189,27 +190,77 @@ export function createRenderer({ core, registry, panels, root, onChange = () => 
       return menu;
     };
 
-    // Split: first the direction (two buttons), then which panel goes into the new area.
-    let axis = 'h';
-    const kindPick = picker('uw-add', 'どのパネルを追加する？', 'Which panel?', (kind) => apply({ type: 'split', area: path, axis, ratio: 0.5, kind }));
-    for (const kind of kinds) kindPick.append(option(title(kind), kind));
-    kindPick.hidden = true;
-    for (const [ax, icon, ja, en] of [['h', '\u25eb', '右にパネルを追加', 'Add panel right'], ['v', '\u2b12', '下にパネルを追加', 'Add panel below']]) {
-      const r = row(icon);
-      const b = el('button', `uw-split-${ax} uw-act`);
-      b.type = 'button';
-      b.append(el('span', 'uw-ja', ja), el('span', 'uw-en', en));
-      named(b, ja, en);
-      b.disabled = kinds.length === 0;
-      b.onclick = () => { axis = ax; kindPick.hidden = false; kindPick.focus?.(); };
-      r.append(b);
-      controls.append(r);
-    }
-    const pickRow = el('div', 'uw-row uw-pick');
-    pickRow.append(kindPick);
-    controls.append(pickRow);
-
-    // Change the open panel's kind in place (Blender's editor-type switch); the tab id is kept.
+    // Add a panel beside this area: first the direction (right / left / below / above), then which kind goes in.
+    const DIRS = [
+      ['h', 'after', '◫', '右にパネルを追加', 'Add panel right'],
+      ['h', 'before', '◨', '左にパネルを追加', 'Add panel left'],
+      ['v', 'after', '⬒', '下にパネルを追加', 'Add panel below'],
+      ['v', 'before', '⬓', '上にパネルを追加', 'Add panel above'],
+    ];
+    const cls = (ax, side) => `uw-split-${ax}${side === 'before' ? '-before' : ''}`;
+    const addRows = (into) => {
+      let axis = 'h', side = 'after';
+      const kindPick = picker('uw-add', 'どのパネルを追加する？', 'Which panel?', (kind) => apply(side === 'before'
+        ? { type: 'split', area: path, axis, ratio: 0.5, kind, side }
+        : { type: 'split', area: path, axis, ratio: 0.5, kind }));
+      for (const kind of kinds) kindPick.append(option(title(kind), kind));
+      kindPick.hidden = true;
+      for (const [ax, sd, icon, ja, en] of DIRS) {
+        const r = row(icon);
+        const b = el('button', `${cls(ax, sd)} uw-act`);
+        b.type = 'button';
+        b.append(el('span', 'uw-ja', ja), el('span', 'uw-en', en));
+        named(b, ja, en);
+        b.disabled = kinds.length === 0;
+        b.onclick = () => { axis = ax; side = sd; kindPick.hidden = false; kindPick.focus?.(); };
+        r.append(b);
+        into.append(r);
+      }
+      const pickRow = el('div', 'uw-row uw-pick');
+      pickRow.append(kindPick);
+      into.append(pickRow);
+    };
+    // Take the shown tab out of a multi-tab area into its own area (the way back after a Join).
+    const OUT = [
+      ['h', 'after', '\u25eb', 'このタブを右へ分けて出す', 'Move this tab out to the right'],
+      ['h', 'before', '\u25e8', 'このタブを左へ分けて出す', 'Move this tab out to the left'],
+      ['v', 'after', '\u2b12', 'このタブを下へ分けて出す', 'Move this tab out below'],
+      ['v', 'before', '\u2b13', 'このタブを上へ分けて出す', 'Move this tab out above'],
+    ];
+    const splitOutRows = (into) => {
+      if (a.tabs.length < 2) return;
+      for (const [ax, sd, icon, ja, en] of OUT) {
+        const op = { type: 'splitTab', area: path, index: a.active, axis: ax, ratio: 0.5 };
+        if (sd === 'before') op.side = sd;
+        into.append(action(`uw-out-${ax}${sd === 'before' ? '-before' : ''}`, icon, ja, en, op).r);
+      }
+    };
+    if (mode === 'header') {
+      // the header menu: panel type list, then add / split-out
+      controls.append(el('div', 'uw-head', 'パネルの種類 / Panel type'));
+      const current = kindOf(a.tabs[a.active]);
+      for (const kind of kinds.length ? registry.map((d) => d.kind) : []) {
+        const r = row(iconOf(kind));
+        const b = el('button', 'uw-kindrow uw-act');
+        b.type = 'button';
+        b.dataset.kind = kind;
+        b.append(el('span', 'uw-ja', title(kind)), el('span', 'uw-en', kind));
+        const op = { type: 'setKind', area: path, index: a.active, kind };
+        const allowed = kind === current || (core.canLayoutOp ? core.canLayoutOp({ layout, registry, op }) : true);
+        b.disabled = !allowed;
+        if (!allowed) b.title = '使えません: 核が拒否します（必須・上限など）/ Not available: refused by the core (required or at its limit)';
+        if (kind === current) b.setAttribute('aria-current', 'true');
+        b.onclick = () => apply(op);
+        r.append(b);
+        controls.append(r);
+      }
+      controls.append(el('div', 'uw-sep'));
+      addRows(controls);
+      if (a.tabs.length > 1) { controls.append(el('div', 'uw-sep')); splitOutRows(controls); }
+    } else {
+    addRows(controls);
+    splitOutRows(controls);
+    // Change the open panel's kind in place (the header menu does the same with a list).
     if (kinds.length > 0 && a.tabs.length > 0) {
       const r = row('\u21bb');
       const sw = picker('uw-kind', 'このパネルの種類を変える', 'Change panel type…', (kind) => apply({ type: 'setKind', area: path, index: a.active, kind }));
@@ -217,6 +268,7 @@ export function createRenderer({ core, registry, panels, root, onChange = () => 
       r.append(sw);
       controls.append(r);
     }
+
 
     const sibling = path.slice(0, -1) + (path.endsWith('a') ? 'b' : 'a');
     if (path && paths.includes(sibling)) {
@@ -249,10 +301,17 @@ export function createRenderer({ core, registry, panels, root, onChange = () => 
       r.append(b);
       controls.append(r);
     }
+    }
     // One "\u22ef" menu keeps the tab row on one line, also in narrow side panels.
     const more = el('details', 'uw-more');
-    const summary = el('summary', 'uw-more-btn', '\u22ef');
-    named(summary, 'この領域の操作', 'Area actions');
+    const summary = mode === 'header' ? el('summary', 'uw-more-btn uw-kind-btn') : el('summary', 'uw-more-btn', '\u22ef');
+    if (mode === 'header') {
+      const kind = kindOf(a.tabs[a.active]);
+      summary.append(el('span', 'uw-ico', iconOf(kind)), el('span', 'uw-caret', '\u25be'));
+      named(summary, `${title(kind)}: パネルの種類を変える`, `${title(kind)}: change panel type`);
+    } else {
+      named(summary, 'この領域の操作', 'Area actions');
+    }
     more.append(summary, controls);
     more.ontoggle = () => {
       if (!more.open) return;
@@ -266,7 +325,7 @@ export function createRenderer({ core, registry, panels, root, onChange = () => 
   function drawArea(a, path, wanted, paths, kinds) {
     const box = el('div', 'uw-area'); box.dataset.path = path;
     const bar = el('div', 'uw-tabs');
-    bar.append(drawTabs(a, path), drawControls(a, path, paths, kinds));
+    bar.append(...(a.tabs.length ? [drawControls(a, path, paths, kinds, 'header')] : []), drawTabs(a, path), drawControls(a, path, paths, kinds));
     const body = el('div', 'uw-body');
     const active = a.tabs[a.active];
     const activeKey = active === undefined ? null : keyOf(active, path);

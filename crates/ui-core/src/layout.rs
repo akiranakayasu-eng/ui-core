@@ -5,6 +5,15 @@
 //! second time nor have their area closed.
 use crate::panel::{Layout, Node, PanelDef, Tab, MAX_DEPTH, RATIO_MAX, RATIO_MIN};
 
+/// The optional `side` of `split` / `splitTab`: absent or "after" = false, "before" = true, anything else = None (refused).
+pub fn parse_side(side: Option<&str>) -> Option<bool> {
+    match side {
+        None | Some("after") => Some(false),
+        Some("before") => Some(true),
+        Some(_) => None,
+    }
+}
+
 pub fn is_single(registry: &[PanelDef], kind: &str) -> bool {
     registry.iter().any(|d| d.kind == kind && d.min_instances == 1 && d.max_instances == Some(1))
 }
@@ -86,6 +95,13 @@ impl Layout {
 
     /// The area becomes a split: the area first, a new area with `kind` second.
     pub fn split(&self, reg: &[PanelDef], path: &str, axis: &str, ratio: f64, kind: &str, id: Option<&str>) -> Option<Layout> {
+        self.split_at(reg, path, axis, ratio, kind, id, false)
+    }
+
+    /// Like `split`, and `before` puts the new area first (left of / above the old one). `ratio` is the share of
+    /// the first child: the old area when `before` is false, the new area when it is true.
+    #[allow(clippy::too_many_arguments)]
+    pub fn split_at(&self, reg: &[PanelDef], path: &str, axis: &str, ratio: f64, kind: &str, id: Option<&str>, before: bool) -> Option<Layout> {
         if (axis != "h" && axis != "v") || !ratio.is_finite() || path.len() >= MAX_DEPTH || is_single(reg, kind) || !reg.iter().any(|d| d.kind == kind) {
             return None;
         }
@@ -103,7 +119,34 @@ impl Layout {
             None => self.fresh_id(),
         };
         let new = Node::Area { tabs: vec![Tab { id, kind: kind.to_string() }], active: 0, collapsed: false };
-        self.replacing(path, split_node(axis, clamp(ratio), old, new))
+        if before {
+            self.replacing(path, split_node(axis, clamp(ratio), new, old))
+        } else {
+            self.replacing(path, split_node(axis, clamp(ratio), old, new))
+        }
+    }
+
+    /// Moves the tab at `index` out of an area that holds two or more tabs into a new area beside it, keeping
+    /// the tab id (undoes a `join`). `before` puts the new area left of / above the old one; `ratio` is the
+    /// share of the first child.
+    pub fn split_tab(&self, path: &str, index: usize, axis: &str, ratio: f64, before: bool) -> Option<Layout> {
+        if (axis != "h" && axis != "v") || !ratio.is_finite() || path.len() >= MAX_DEPTH {
+            return None;
+        }
+        let (tabs, active, collapsed) = self.area(path)?;
+        if tabs.len() < 2 || index >= tabs.len() {
+            return None;
+        }
+        let mut rest = tabs.clone();
+        let moved = rest.remove(index);
+        let active = if active > index { active - 1 } else { active.min(rest.len() - 1) };
+        let old = Node::Area { tabs: rest, active, collapsed };
+        let new = Node::Area { tabs: vec![moved], active: 0, collapsed: false };
+        if before {
+            self.replacing(path, split_node(axis, clamp(ratio), new, old))
+        } else {
+            self.replacing(path, split_node(axis, clamp(ratio), old, new))
+        }
     }
 
     /// Two areas of the same split become one: `keep` takes over `remove`'s tabs.

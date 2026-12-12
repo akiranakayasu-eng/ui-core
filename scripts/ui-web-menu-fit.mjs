@@ -38,18 +38,19 @@ const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
 await page.goto(`http://localhost:${port}/`);
 await page.waitForSelector('.uw-more-btn');
+const DOTS = '.uw-more-btn:not(.uw-kind-btn)', KIND = '.uw-kind-btn';
 const names = ['left', 'centre', 'right', 'bottom'];
-for (let i = 0; i < 4; i++) {
-  await page.locator('.uw-more-btn').nth(i).click();
+for (const [sel, label] of [[DOTS, 'area menu'], [KIND, 'panel-type menu']]) for (let i = 0; i < 4; i++) {
+  await page.locator(sel).nth(i).click();
   await page.waitForFunction(() => document.querySelector('.uw-more[open] > .uw-controls')?.style.left);
   const r = await page.$eval('.uw-more[open] > .uw-controls', (e) => { const b = e.getBoundingClientRect(); return { x: b.x, y: b.y, r: b.right, b: b.bottom }; });
-  assert.ok(r.x >= 0 && r.y >= 0 && r.r <= 1440 && r.b <= 900, `${names[i]} area: menu inside the window ${JSON.stringify(r)}`);
+  assert.ok(r.x >= 0 && r.y >= 0 && r.r <= 1440 && r.b <= 900, `${names[i]} ${label}: menu inside the window ${JSON.stringify(r)}`);
   await page.keyboard.press('Escape');
 }
 // a small window: the menu scrolls instead of leaving the window
 await page.setViewportSize({ width: 700, height: 300 });
 await page.$$eval('.uw-controls', (all) => all.forEach((e) => { e.style.left = ''; }));
-await page.locator('.uw-more-btn').nth(3).click();
+await page.locator(KIND).nth(3).click();
 await page.waitForFunction(() => document.querySelector('.uw-more[open] > .uw-controls')?.style.left);
 const small = await page.$eval('.uw-more[open] > .uw-controls', (e) => { const b = e.getBoundingClientRect(); return { x: b.x, y: b.y, r: b.right, b: b.bottom }; });
 assert.ok(small.x >= 0 && small.y >= 0 && small.r <= 700 && small.b <= 300, `small window: menu inside ${JSON.stringify(small)}`);

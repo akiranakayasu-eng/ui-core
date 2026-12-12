@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ui-web demo</title>
+<link rel="stylesheet" href="./ui-web.css">
+<style>
+  html, body { height: 100%; margin: 0; font: 13px/1.4 system-ui, sans-serif; }
+  body { background: var(--uw-bg, light-dark(#eceef1, #17181b)); }
+  #bar { display: flex; gap: .5rem; align-items: center; padding: .375rem .625rem; font-size: .8125rem; color: var(--uw-text, light-dark(#1f2329, #e6e8eb)); background: var(--uw-bg, light-dark(#eceef1, #17181b)); }
+  #root { display: flex; height: calc(100vh - 2.5rem); }
+  .sample { padding: .75rem; display: grid; gap: .5rem; align-content: start; }
+  .sample h4 { margin: 0; font-size: .75rem; letter-spacing: .04em; text-transform: uppercase; color: var(--uw-text-dim, light-dark(#626a76, #9aa1ab)); }
+  .sample .row { display: flex; gap: .5rem; align-items: center; }
+  .sample input[type=range] { flex: 1; }
+</style>
+</head>
+<body>
+<div id="bar"><b>ui-web demo</b><button id="theme">dark / light</button><span id="msg"></span></div>
+<div id="root"></div>
+<script type="module">
+import { loadCore } from './core.js';
+import { createRenderer } from './render.js';
+const params = new URLSearchParams(location.search);
+const bytes = await (await fetch(params.get('wasm') || './ui_core_wasm.wasm')).arrayBuffer();
+const core = await loadCore(bytes);
+const registry = [
+  { kind: 'viewer', minInstances: 1 }, { kind: 'stack' }, { kind: 'props' }, { kind: 'timeline' }, { kind: 'log', maxInstances: 1 },
+];
+const sample = (title) => (box) => {
+  box.innerHTML = `<div class="sample"><h4>${title}</h4><div class="row"><label>Opacity</label><input type="range"><input type="text" value="100%" size="6"></div><div class="row"><button>Button</button><button disabled>Disabled</button></div><p>Body text sits here. 本文の見本です。</p></div>`;
+  return () => {};
+};
+const panels = new Map([
+  ['viewer', { title: 'Viewer', icon: '▣', mount: sample('Viewer') }],
+  ['stack', { title: 'Stack', icon: '☰', mount: sample('Stack') }],
+  ['props', { title: 'Properties', icon: '⚙', mount: sample('Properties') }],
+  ['timeline', { title: 'Timeline', icon: '⏱', mount: sample('Timeline') }],
+  ['log', { title: 'Log', icon: '≡', mount: sample('Log') }],
+]);
+const A = (tabs, active = 0) => ({ tabs: tabs.map(([id, kind]) => ({ id, kind })), active, collapsed: false });
+const layout = { version: 2, root: { axis: 'v', ratio: 0.72, a: { axis: 'h', ratio: 0.22, a: A([['t1', 'stack'], ['t2', 'props']]), b: { axis: 'h', ratio: 0.7, a: A([['t3', 'viewer']]), b: A([['t4', 'props']]) } }, b: A([['t5', 'timeline'], ['t6', 'log']]) } };
+const r = createRenderer({ core, registry, panels, root: document.getElementById('root'), layout });
+window.__demo = { r, core };
+const html = document.documentElement;
+const theme = params.get('theme');
+if (theme) html.dataset.uwTheme = theme;
+document.getElementById('theme').onclick = () => { html.dataset.uwTheme = html.dataset.uwTheme === 'dark' ? 'light' : 'dark'; };
+document.getElementById('msg').textContent = 'ui-core ' + core.version();
+document.title = 'ready';
+</script>
+</body>
+</html>

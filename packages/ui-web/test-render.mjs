@@ -42,6 +42,7 @@ const calls = [], changes = [];
 let respond;
 const core = {
   kinds: () => ['main', 'log', 'tools'],
+  canLayoutOp: ({ op }) => op.kind !== 'main' || op.type !== 'setKind',
   layoutOp({ layout, op }) {
     calls.push(op);
     const next = structuredClone(layout);
@@ -269,6 +270,32 @@ respond = (next) => ({ ...next, root: next.root.a });
 control('b', 'uw-close').onclick();
 lastOp({ type: 'close', area: 'b' });
 assert.ok(disposes > beforeClose, 'panels of a closed area are disposed');
+{ // header menu: panel type list, add on all four sides, split a tab out (the way back after a Join)
+  r.setLayout(structuredClone(l0));
+  const headerMenu = (path) => find(pane(path), (n) => n.className.split(' ').includes('uw-kind-btn'));
+  assert.ok(headerMenu('a'), 'every area has a panel-type button in its header');
+  const kindRows = (path) => pane(path) && [...(function* all(n) { yield n; for (const c of n.children) yield* all(c); })(pane(path))].filter((n) => n.className.split(' ').includes('uw-kindrow'));
+  const rows = kindRows('a');
+  assert.deepEqual(rows.map((x) => x.dataset.kind), ['main', 'log', 'tools'], 'one row per registered kind');
+  assert.equal(kindRows('b').find((x) => x.dataset.kind === 'main').disabled, true, 'a kind the core would refuse is greyed out');
+  respond = (next) => next;
+  rows.find((x) => x.dataset.kind === 'tools').onclick();
+  assert.deepEqual(calls.at(-1), { type: 'setKind', area: 'a', index: 0, kind: 'tools' }, 'the header list changes the kind in place');
+  for (const [cls, op] of [['uw-split-h-before', { axis: 'h', side: 'before' }], ['uw-split-v-before', { axis: 'v', side: 'before' }]]) {
+    control('a', cls).onclick();
+    respond = (next) => next;
+    select('a', 'uw-add', 'log');
+    assert.deepEqual(calls.at(-1), { type: 'split', area: 'a', axis: op.axis, ratio: 0.5, kind: 'log', side: 'before' }, cls);
+  }
+  const out = control('b', 'uw-out-h');
+  assert.ok(out, 'an area with several tabs offers "move this tab out"');
+  respond = (next) => next;
+  out.onclick();
+  assert.deepEqual(calls.at(-1), { type: 'splitTab', area: 'b', index: 0, axis: 'h', ratio: 0.5 });
+  respond = (next) => next;
+  control('b', 'uw-out-v-before').onclick();
+  assert.deepEqual(calls.at(-1), { type: 'splitTab', area: 'b', index: 0, axis: 'v', ratio: 0.5, side: 'before' });
+}
 r.destroy();
 assert.equal(disposes, mounts);
 console.log('ui-web render: ok');

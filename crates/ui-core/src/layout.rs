@@ -1,7 +1,7 @@
-//! Layout-tree operations (docs/spec/panels.md, SyncPlayer layout-schema.md version 1).
+//! Layout-tree operations (docs/spec/panels.md, layout schema version 1, see the spec).
 //! A node is addressed by its path from the root: "" is the root, then one 'a' or 'b' per split.
 //! Every operation returns a new layout, or `None` when it is not allowed.
-//! "Single" kinds (registry min = max = 1, e.g. SyncPlayer's `preview`) can neither be added a
+//! "Single" kinds (registry min = max = 1, e.g. a main viewer panel) can neither be added a
 //! second time nor have their area closed.
 use crate::panel::{Layout, Node, PanelDef, MAX_DEPTH, RATIO_MAX, RATIO_MIN};
 

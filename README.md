@@ -11,6 +11,7 @@ Akira さんのアプリ（SyncPlayer、nodebase、組版ソフトなど）が�
 - [docs/spec/keymap.md](docs/spec/keymap.md) キーマップ
 - [docs/spec/panels.md](docs/spec/panels.md) パネルの登録（配置の木は SyncPlayer の layout-schema.md が元）
 - [docs/spec/properties.md](docs/spec/properties.md) プロパティ記述
+- [docs/spec/embedding.md](docs/spec/embedding.md) アプリへの組み込みと nodebase パネルの接続
 - [vectors/](vectors/README.md) 共通の試験データ
 
 **ライセンスの注意:** Blender（GPL）の**コードは一切複製しない**。設計の考え方だけを自分の言葉で書き直す。ArtCraft（MIT/Apache-2.0）のコードを流用するときは、著作権表示と出典を付け、素材（フォント・アイコン・名前・ロゴ）は持ち込まない。

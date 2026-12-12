@@ -129,7 +129,7 @@ fn panels() {
     }
 }
 
-/// Layout-tree operations: SyncPlayer's layout-vectors.json (op cases only; the `text` loading
+/// Layout-tree operations: the shared layout-vectors.json (op cases only; the `text` loading
 /// cases belong to the strict loader, which resets instead of clamping — see vectors/README.md).
 #[test]
 fn layout_ops() {

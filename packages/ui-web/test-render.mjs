@@ -1,37 +1,228 @@
 // Renderer behaviour with a tiny fake DOM and a stub core (no browser, no wasm): node packages/ui-web/test-render.mjs
 import assert from 'node:assert/strict';
-import { createRenderer } from './render.js';
+import { createRenderer, nodeAt } from './render.js';
+
 function fakeDoc() {
   const doc = {};
-  const mk = (tag) => { const e = { tag, children: [], dataset: {}, style: {}, ownerDocument: doc, className: '', _t: '',
-    append(...c) { this.children.push(...c); }, setPointerCapture() {}, addEventListener() {}, removeEventListener() {} };
-    Object.defineProperty(e, 'textContent', { get() { return this._t; }, set(v) { this._t = v; if (v === '') this.children = []; } }); return e; };
-  doc.createElement = mk; return doc;
+  doc.createElement = (tag) => {
+    const listeners = new Map();
+    return {
+      tag, children: [], dataset: {}, style: {}, ownerDocument: doc, className: '', attributes: {},
+      append(...children) { this.children.push(...children); },
+      setAttribute(name, value) { this.attributes[name] = value; },
+      focus() { doc.activeElement = this; },
+      getBoundingClientRect() { return { left: 0, top: 0, width: 100, height: 100 }; },
+      contains(node) { return this === node || this.children.some((child) => child.contains(node)); },
+      setPointerCapture() {},
+      addEventListener(type, fn) { listeners.set(type, fn); },
+      removeEventListener(type) { listeners.delete(type); },
+      emit(type, event = {}) { listeners.get(type)?.(event); },
+      get textContent() { return this.text; },
+      set textContent(value) { this.text = value; this.children = []; },
+    };
+  };
+  return doc;
 }
+
 const doc = fakeDoc();
 const root = doc.createElement('div');
 let mounts = 0, disposes = 0;
-const panels = new Map([['main', { title: 'Main', mount() { mounts++; return () => { disposes++; }; } }], ['log', { title: 'Log', mount() { mounts++; return () => { disposes++; }; } }]]);
-const l0 = { version: 1, root: { axis: 'h', ratio: 0.5, a: { tabs: ['main'], active: 0, collapsed: false }, b: { tabs: ['log', 'main'], active: 0, collapsed: false } } };
-const core = { kinds: (reg) => reg.map((d) => d.kind),
-  layoutOp: ({ layout, op }) => { const n = structuredClone(layout);
-    if (op.type === 'resize') { n.root.ratio = op.ratio; return n; }
-    if (op.type === 'activate') { n.root.b.active = op.index; return n; }
-    if (op.type === 'close') return { version: 1, root: n.root.a };
-    return null; } };
-const r = createRenderer({ core, registry: [{ kind: 'main' }, { kind: 'log' }], panels, root, layout: l0 });
-assert.equal(mounts, 2, 'the visible panels are mounted once');
-const findAll = (n, f, out = []) => { if (f(n)) out.push(n); (n.children || []).forEach((c) => findAll(c, f, out)); return out; };
-const tabs = () => findAll(root, (n) => /^uw-tab( |$)/.test(n.className));
-tabs()[2].onclick(); // second tab of area b (log -> main)
+const panels = new Map(['Main', 'Log', 'Tools'].map((title) => [title.toLowerCase(), {
+  title,
+  mount() { mounts++; return () => { disposes++; }; },
+}]));
+const area = (tabs, active = 0) => ({ tabs, active, collapsed: false });
+const split = (a, b, axis = 'h') => ({ axis, ratio: 0.5, a, b });
+const l0 = { version: 1, root: split(area(['main']), area(['log', 'main', 'tools'])) };
+const calls = [], changes = [];
+let respond;
+const core = {
+  kinds: () => ['main', 'log', 'tools'],
+  layoutOp({ layout, op }) {
+    calls.push(op);
+    const next = structuredClone(layout);
+    if (respond) {
+      const reply = respond;
+      respond = undefined;
+      return reply(next);
+    }
+    if (op.type === 'resize') nodeAt(next.root, op.split).ratio = op.ratio;
+    else if (op.type === 'activate') nodeAt(next.root, op.area).active = op.index;
+    else if (op.type === 'setCollapsed') nodeAt(next.root, op.area).collapsed = op.collapsed;
+    else assert.fail('Missing mock response for ' + op.type);
+    return next;
+  },
+};
+
+const r = createRenderer({
+  core, registry: [...panels.keys()].map((kind) => ({ kind })), panels, root, layout: l0,
+  onChange: (layout, op) => changes.push({ layout, op }),
+});
+const find = (node, predicate) => {
+  if (predicate(node)) return node;
+  for (const child of node.children) {
+    const found = find(child, predicate);
+    if (found) return found;
+  }
+};
+const byClass = (node, cls) => find(node, (n) => n.className.split(' ').includes(cls));
+const pane = (path) => find(root, (n) => n.className === 'uw-area' && n.dataset.path === path);
+const control = (path, cls) => byClass(pane(path), cls);
+const tabs = (path) => control(path, 'uw-tab-list').children;
+function event(fields) {
+  return {
+    ...fields,
+    preventDefault() { this.prevented = true; },
+    stopPropagation() {},
+  };
+}
+function lastOp(expected) {
+  assert.deepEqual(calls.at(-1), expected);
+  assert.deepEqual(changes.at(-1), { layout: r.layout, op: expected });
+}
+function select(path, cls, value) {
+  const menu = control(path, cls);
+  menu.value = value;
+  menu.onchange();
+  return menu;
+}
+
+assert.equal(mounts, 2, 'only visible panels are mounted initially');
+const logBody = control('b', 'uw-body').children[0];
+tabs('b')[1].onclick();
 assert.equal(mounts, 3, 'activating a tab mounts only the newly shown panel');
-assert.equal(disposes, 0, 'nothing is disposed by a tab switch');
-tabs()[1].onclick(); // back to log: its content is reused
-assert.equal(mounts, 3, 'switching back reuses the mounted content (view state kept)');
-const before = mounts;
-r.setLayout({ ...l0, root: { ...l0.root, ratio: 0.3 } });
-assert.equal(mounts, before, 'a resize does not remount any panel');
-findAll(root, (n) => n.className === 'uw-close')[1].onclick(); // close area b
-assert.ok(disposes >= 1, 'panels of a closed area are disposed');
+assert.equal(disposes, 0);
+assert.equal(doc.activeElement, tabs('b')[1]);
+const left = event({ key: 'ArrowLeft' });
+tabs('b')[1].onkeydown(left);
+assert.ok(left.prevented);
+lastOp({ type: 'activate', area: 'b', index: 0 });
+assert.equal(doc.activeElement, tabs('b')[0], 'focus follows the redrawn active tab');
+assert.equal(tabs('b')[0].attributes['aria-selected'], 'true');
+assert.equal(tabs('b')[1].tabIndex, -1);
+assert.equal(mounts, 3, 'switching back reuses the mounted panel');
+assert.equal(logBody.style.display, '');
+
+tabs('b')[0].onkeydown(event({ key: 'ArrowLeft' }));
+assert.equal(doc.activeElement, tabs('b')[2], 'arrow navigation wraps within an area');
+tabs('b')[2].onkeydown(event({ key: 'ArrowRight' }));
+assert.equal(doc.activeElement, tabs('b')[0]);
+const beforeDelete = calls.length;
+for (const key of ['Delete', 'Backspace']) {
+  const keypress = event({ key });
+  tabs('b')[0].onkeydown(keypress);
+  assert.equal(keypress.prevented, undefined);
+}
+assert.equal(calls.length, beforeDelete, 'closing uses the explicit button');
+
+const divider = byClass(root, 'uw-divider');
+const beforeResize = mounts;
+divider.onpointerdown({ pointerId: 1 });
+divider.emit('pointermove', { clientX: 30 });
+assert.equal(r.layout, changes.at(-1).layout, 'the drag preview leaves the layout alone');
+assert.equal(pane('a').style.flex, '0.3 1 0');
+divider.emit('pointerup');
+lastOp({ type: 'resize', split: '', ratio: 0.3 });
+assert.equal(mounts, beforeResize, 'a divider drag does not remount panels');
+assert.equal(disposes, 0);
+
+control('b', 'uw-collapse').onclick();
+lastOp({ type: 'setCollapsed', area: 'b', collapsed: true });
+assert.equal(control('b', 'uw-body').hidden, true);
+assert.equal(control('b', 'uw-collapse').attributes['aria-expanded'], 'false');
+control('b', 'uw-collapse').onclick();
+lastOp({ type: 'setCollapsed', area: 'b', collapsed: false });
+assert.equal(control('b', 'uw-body').hidden, false);
+assert.equal(mounts, beforeResize, 'collapse and expand reuse panel content');
+
+const dragData = { setData() {} };
+const drag = (tab) => tab.ondragstart({ dataTransfer: dragData });
+const drop = (target, clientX) => target.ondrop(event({ clientX }));
+const firstTab = tabs('b')[0];
+drag(firstTab);
+const target = tabs('b')[2];
+const over = event({ clientX: 80, dataTransfer: dragData });
+target.ondragover(over);
+assert.ok(over.prevented);
+assert.equal(dragData.dropEffect, 'move');
+assert.equal(target.dataset.drop, 'after');
+respond = (next) => {
+  next.root.b = area(['main', 'tools', 'log'], 2);
+  return next;
+};
+drop(target, 80);
+lastOp({ type: 'moveTab', from: 'b', tab: 0, to: 'b', index: 2 });
+assert.equal(target.dataset.drop, undefined);
+assert.equal(mounts, beforeResize, 'reordering reuses mounted panel content');
+
+drag(tabs('b')[2]);
+respond = (next) => {
+  next.root.b = area(['log', 'main', 'tools']);
+  return next;
+};
+drop(tabs('b')[0], 20);
+lastOp({ type: 'moveTab', from: 'b', tab: 2, to: 'b', index: 0 });
+
+const beforeCancel = calls.length;
+drag(tabs('b')[0]);
+drop(tabs('b')[0], 80);
+const cancelled = tabs('b')[0];
+drag(cancelled);
+control('a', 'uw-tab-list').ondragover(event({ dataTransfer: dragData }));
+cancelled.ondragend();
+assert.equal(control('a', 'uw-tab-list').dataset.drop, undefined);
+drop(control('a', 'uw-tab-list'), 100);
+assert.equal(calls.length, beforeCancel, 'no-op and cancelled drops leave the layout alone');
+
+drag(tabs('b')[1]);
+respond = (next) => {
+  next.root.a = area(['main', 'main'], 1);
+  next.root.b = area(['log', 'tools']);
+  return next;
+};
+drop(control('a', 'uw-tab-list'), 100);
+lastOp({ type: 'moveTab', from: 'b', tab: 1, to: 'a', index: 1 });
+assert.equal(control('a', 'uw-body').children.length, 1, 'duplicate kinds share the cached panel');
+assert.equal(control('a', 'uw-body').children[0].style.display, '', 'the active duplicate stays visible');
+
+const add = control('a', 'uw-add');
+assert.deepEqual(add.children.slice(1).map((group) => group.label), ['Split right', 'Split below']);
+assert.deepEqual(add.children[1].children.map((entry) => entry.value), ['hmain', 'hlog', 'htools']);
+const beforeReject = r.layout, changeCount = changes.length;
+respond = () => null;
+assert.equal(select('a', 'uw-add', 'hlog').value, '');
+assert.deepEqual(calls.at(-1), { type: 'split', area: 'a', axis: 'h', ratio: 0.5, kind: 'log' });
+assert.equal(r.layout, beforeReject);
+assert.equal(changes.length, changeCount, 'a rejected operation neither draws nor notifies');
+assert.equal(control('a', 'uw-add'), add);
+
+respond = (next) => {
+  next.root.a = split(next.root.a, area(['tools']), 'v');
+  return next;
+};
+select('a', 'uw-add', 'vtools');
+lastOp({ type: 'split', area: 'a', axis: 'v', ratio: 0.5, kind: 'tools' });
+assert.equal(control('b', 'uw-join'), undefined, 'join is offered only for sibling areas');
+
+respond = (next) => {
+  [next.root.a.a, next.root.b] = [next.root.b, next.root.a.a];
+  return next;
+};
+select('aa', 'uw-swap', 'b');
+lastOp({ type: 'swap', a: 'aa', b: 'b' });
+
+respond = (next) => {
+  next.root.a = area(['log', 'tools', 'tools']);
+  return next;
+};
+control('aa', 'uw-join').onclick();
+lastOp({ type: 'join', keep: 'aa', remove: 'ab' });
+
+const beforeClose = disposes;
+respond = (next) => ({ ...next, root: next.root.a });
+control('b', 'uw-close').onclick();
+lastOp({ type: 'close', area: 'b' });
+assert.ok(disposes > beforeClose, 'panels of a closed area are disposed');
 r.destroy();
+assert.equal(disposes, mounts);
 console.log('ui-web render: ok');

@@ -3,7 +3,7 @@ name = "ui-core-wasm"
 version = "0.1.1"
 edition = "2021"
 description = "WebAssembly entry points for ui-core (plain C ABI, JSON in / JSON out; no wasm-bindgen, no dependencies besides ui-core)"
-license = "UNLICENSED"
+license = "MIT OR Apache-2.0"
 publish = false
 
 [lib]

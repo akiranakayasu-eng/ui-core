@@ -3,7 +3,7 @@ name = "ui-core"
 version = "0.1.1"
 edition = "2021"
 description = "Screen-less UI logic core: expressions, keymap, undo history, property descriptors, panel registry"
-license = "UNLICENSED"
+license = "MIT OR Apache-2.0"
 publish = false
 
 # No dependencies on purpose: the core must build for wasm, UniFFI and egui without extra crates.

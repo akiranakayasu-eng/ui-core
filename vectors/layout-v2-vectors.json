@@ -1,0 +1,757 @@
+{
+ "schema": 1,
+ "registry": [
+  {
+   "kind": "viewer",
+   "minInstances": 1,
+   "maxInstances": 1
+  },
+  {
+   "kind": "stack"
+  },
+  {
+   "kind": "debug"
+  }
+ ],
+ "cases": [
+  {
+   "name": "split gives the new tab the next free id",
+   "input": {
+    "version": 2,
+    "root": {
+     "axis": "h",
+     "ratio": 0.5,
+     "a": {
+      "tabs": [
+       {
+        "id": "t1",
+        "kind": "viewer"
+       }
+      ],
+      "active": 0,
+      "collapsed": false
+     },
+     "b": {
+      "tabs": [
+       {
+        "id": "t2",
+        "kind": "stack"
+       },
+       {
+        "id": "t3",
+        "kind": "debug"
+       }
+      ],
+      "active": 0,
+      "collapsed": false
+     }
+    }
+   },
+   "op": {
+    "type": "split",
+    "area": "b",
+    "axis": "v",
+    "ratio": 0.3,
+    "kind": "debug"
+   },
+   "expect": {
+    "version": 2,
+    "root": {
+     "axis": "h",
+     "ratio": 0.5,
+     "a": {
+      "tabs": [
+       {
+        "id": "t1",
+        "kind": "viewer"
+       }
+      ],
+      "active": 0,
+      "collapsed": false
+     },
+     "b": {
+      "axis": "v",
+      "ratio": 0.3,
+      "a": {
+       "tabs": [
+        {
+         "id": "t2",
+         "kind": "stack"
+        },
+        {
+         "id": "t3",
+         "kind": "debug"
+        }
+       ],
+       "active": 0,
+       "collapsed": false
+      },
+      "b": {
+       "tabs": [
+        {
+         "id": "t4",
+         "kind": "debug"
+        }
+       ],
+       "active": 0,
+       "collapsed": false
+      }
+     }
+    }
+   }
+  },
+  {
+   "name": "split with a given id",
+   "input": {
+    "version": 2,
+    "root": {
+     "axis": "h",
+     "ratio": 0.5,
+     "a": {
+      "tabs": [
+       {
+        "id": "t1",
+        "kind": "viewer"
+       }
+      ],
+      "active": 0,
+      "collapsed": false
+     },
+     "b": {
+      "tabs": [
+       {
+        "id": "t2",
+        "kind": "stack"
+       },
+       {
+        "id": "t3",
+        "kind": "debug"
+       }
+      ],
+      "active": 0,
+      "collapsed": false
+     }
+    }
+   },
+   "op": {
+    "type": "split",
+    "area": "b",
+    "axis": "v",
+    "ratio": 0.3,
+    "kind": "debug",
+    "id": "x9"
+   },
+   "expect": {
+    "version": 2,
+    "root": {
+     "axis": "h",
+     "ratio": 0.5,
+     "a": {
+      "tabs": [
+       {
+        "id": "t1",
+        "kind": "viewer"
+       }
+      ],
+      "active": 0,
+      "collapsed": false
+     },
+     "b": {
+      "axis": "v",
+      "ratio": 0.3,
+      "a": {
+       "tabs": [
+        {
+         "id": "t2",
+         "kind": "stack"
+        },
+        {
+         "id": "t3",
+         "kind": "debug"
+        }
+       ],
+       "active": 0,
+       "collapsed": false
+      },
+      "b": {
+       "tabs": [
+        {
+         "id": "x9",
+         "kind": "debug"
+        }
+       ],
+       "active": 0,
+       "collapsed": false
+      }
+     }
+    }
+   }
+  },
+  {
+   "name": "split with an id already used is not allowed",
+   "input": {
+    "version": 2,
+    "root": {
+     "axis": "h",
+     "ratio": 0.5,
+     "a": {
+      "tabs": [
+       {
+        "id": "t1",
+        "kind": "viewer"
+       }
+      ],
+      "active": 0,
+      "collapsed": false
+     },
+     "b": {
+      "tabs": [
+       {
+        "id": "t2",
+        "kind": "stack"
+       },
+       {
+        "id": "t3",
+        "kind": "debug"
+       }
+      ],
+      "active": 0,
+      "collapsed": false
+     }
+    }
+   },
+   "op": {
+    "type": "split",
+    "area": "b",
+    "axis": "v",
+    "ratio": 0.3,
+    "kind": "debug",
+    "id": "t2"
+   },
+   "expect": null
+  },
+  {
+   "name": "moveTab keeps the tab id",
+   "input": {
+    "version": 2,
+    "root": {
+     "axis": "h",
+     "ratio": 0.5,
+     "a": {
+      "tabs": [
+       {
+        "id": "t1",
+        "kind": "viewer"
+       }
+      ],
+      "active": 0,
+      "collapsed": false
+     },
+     "b": {
+      "tabs": [
+       {
+        "id": "t2",
+        "kind": "stack"
+       },
+       {
+        "id": "t3",
+        "kind": "debug"
+       }
+      ],
+      "active": 0,
+      "collapsed": false
+     }
+    }
+   },
+   "op": {
+    "type": "moveTab",
+    "from": "b",
+    "tab": 1,
+    "to": "a",
+    "index": 1
+   },
+   "expect": {
+    "version": 2,
+    "root": {
+     "axis": "h",
+     "ratio": 0.5,
+     "a": {
+      "tabs": [
+       {
+        "id": "t1",
+        "kind": "viewer"
+       },
+       {
+        "id": "t3",
+        "kind": "debug"
+       }
+      ],
+      "active": 1,
+      "collapsed": false
+     },
+     "b": {
+      "tabs": [
+       {
+        "id": "t2",
+        "kind": "stack"
+       }
+      ],
+      "active": 0,
+      "collapsed": false
+     }
+    }
+   }
+  },
+  {
+   "name": "join keeps every tab id",
+   "input": {
+    "version": 2,
+    "root": {
+     "axis": "h",
+     "ratio": 0.5,
+     "a": {
+      "tabs": [
+       {
+        "id": "t1",
+        "kind": "viewer"
+       }
+      ],
+      "active": 0,
+      "collapsed": false
+     },
+     "b": {
+      "tabs": [
+       {
+        "id": "t2",
+        "kind": "stack"
+       },
+       {
+        "id": "t3",
+        "kind": "debug"
+       }
+      ],
+      "active": 0,
+      "collapsed": false
+     }
+    }
+   },
+   "op": {
+    "type": "join",
+    "keep": "b",
+    "remove": "a"
+   },
+   "expect": {
+    "version": 2,
+    "root": {
+     "tabs": [
+      {
+       "id": "t2",
+       "kind": "stack"
+      },
+      {
+       "id": "t3",
+       "kind": "debug"
+      },
+      {
+       "id": "t1",
+       "kind": "viewer"
+      }
+     ],
+     "active": 0,
+     "collapsed": false
+    }
+   }
+  },
+  {
+   "name": "swap moves areas with their ids",
+   "input": {
+    "version": 2,
+    "root": {
+     "axis": "h",
+     "ratio": 0.5,
+     "a": {
+      "tabs": [
+       {
+        "id": "t1",
+        "kind": "viewer"
+       }
+      ],
+      "active": 0,
+      "collapsed": false
+     },
+     "b": {
+      "tabs": [
+       {
+        "id": "t2",
+        "kind": "stack"
+       },
+       {
+        "id": "t3",
+        "kind": "debug"
+       }
+      ],
+      "active": 0,
+      "collapsed": false
+     }
+    }
+   },
+   "op": {
+    "type": "swap",
+    "a": "a",
+    "b": "b"
+   },
+   "expect": {
+    "version": 2,
+    "root": {
+     "axis": "h",
+     "ratio": 0.5,
+     "a": {
+      "tabs": [
+       {
+        "id": "t2",
+        "kind": "stack"
+       },
+       {
+        "id": "t3",
+        "kind": "debug"
+       }
+      ],
+      "active": 0,
+      "collapsed": false
+     },
+     "b": {
+      "tabs": [
+       {
+        "id": "t1",
+        "kind": "viewer"
+       }
+      ],
+      "active": 0,
+      "collapsed": false
+     }
+    }
+   }
+  },
+  {
+   "name": "activate keeps ids",
+   "input": {
+    "version": 2,
+    "root": {
+     "axis": "h",
+     "ratio": 0.5,
+     "a": {
+      "tabs": [
+       {
+        "id": "t1",
+        "kind": "viewer"
+       }
+      ],
+      "active": 0,
+      "collapsed": false
+     },
+     "b": {
+      "tabs": [
+       {
+        "id": "t2",
+        "kind": "stack"
+       },
+       {
+        "id": "t3",
+        "kind": "debug"
+       }
+      ],
+      "active": 0,
+      "collapsed": false
+     }
+    }
+   },
+   "op": {
+    "type": "activate",
+    "area": "b",
+    "index": 1
+   },
+   "expect": {
+    "version": 2,
+    "root": {
+     "axis": "h",
+     "ratio": 0.5,
+     "a": {
+      "tabs": [
+       {
+        "id": "t1",
+        "kind": "viewer"
+       }
+      ],
+      "active": 0,
+      "collapsed": false
+     },
+     "b": {
+      "tabs": [
+       {
+        "id": "t2",
+        "kind": "stack"
+       },
+       {
+        "id": "t3",
+        "kind": "debug"
+       }
+      ],
+      "active": 1,
+      "collapsed": false
+     }
+    }
+   }
+  },
+  {
+   "name": "close leaves the other area with its ids",
+   "input": {
+    "version": 2,
+    "root": {
+     "axis": "h",
+     "ratio": 0.5,
+     "a": {
+      "tabs": [
+       {
+        "id": "t1",
+        "kind": "viewer"
+       }
+      ],
+      "active": 0,
+      "collapsed": false
+     },
+     "b": {
+      "tabs": [
+       {
+        "id": "t2",
+        "kind": "stack"
+       },
+       {
+        "id": "t3",
+        "kind": "debug"
+       }
+      ],
+      "active": 0,
+      "collapsed": false
+     }
+    }
+   },
+   "op": {
+    "type": "close",
+    "area": "b"
+   },
+   "expect": {
+    "version": 2,
+    "root": {
+     "tabs": [
+      {
+       "id": "t1",
+       "kind": "viewer"
+      }
+     ],
+     "active": 0,
+     "collapsed": false
+    }
+   }
+  }
+ ],
+ "validate": [
+  {
+   "name": "a duplicate tab id resets to the standard layout",
+   "input": {
+    "version": 2,
+    "root": {
+     "axis": "h",
+     "ratio": 0.5,
+     "a": {
+      "tabs": [
+       {
+        "id": "t1",
+        "kind": "viewer"
+       }
+      ],
+      "active": 0,
+      "collapsed": false
+     },
+     "b": {
+      "tabs": [
+       {
+        "id": "t1",
+        "kind": "stack"
+       }
+      ],
+      "active": 0,
+      "collapsed": false
+     }
+    }
+   },
+   "standard": {
+    "version": 2,
+    "root": {
+     "axis": "h",
+     "ratio": 0.5,
+     "a": {
+      "tabs": [
+       {
+        "id": "t1",
+        "kind": "viewer"
+       }
+      ],
+      "active": 0,
+      "collapsed": false
+     },
+     "b": {
+      "tabs": [
+       {
+        "id": "t2",
+        "kind": "stack"
+       },
+       {
+        "id": "t3",
+        "kind": "debug"
+       }
+      ],
+      "active": 0,
+      "collapsed": false
+     }
+    }
+   },
+   "expect": {
+    "layout": {
+     "version": 2,
+     "root": {
+      "axis": "h",
+      "ratio": 0.5,
+      "a": {
+       "tabs": [
+        {
+         "id": "t1",
+         "kind": "viewer"
+        }
+       ],
+       "active": 0,
+       "collapsed": false
+      },
+      "b": {
+       "tabs": [
+        {
+         "id": "t2",
+         "kind": "stack"
+        },
+        {
+         "id": "t3",
+         "kind": "debug"
+        }
+       ],
+       "active": 0,
+       "collapsed": false
+      }
+     }
+    },
+    "issues": [
+     "reset:shape"
+    ]
+   }
+  },
+  {
+   "name": "unknown kind with its id is kept",
+   "input": {
+    "version": 2,
+    "root": {
+     "axis": "h",
+     "ratio": 0.5,
+     "a": {
+      "tabs": [
+       {
+        "id": "t1",
+        "kind": "viewer"
+       }
+      ],
+      "active": 0,
+      "collapsed": false
+     },
+     "b": {
+      "tabs": [
+       {
+        "id": "t2",
+        "kind": "stack"
+       },
+       {
+        "id": "t9",
+        "kind": "ghost"
+       }
+      ],
+      "active": 0,
+      "collapsed": false
+     }
+    }
+   },
+   "standard": {
+    "version": 2,
+    "root": {
+     "axis": "h",
+     "ratio": 0.5,
+     "a": {
+      "tabs": [
+       {
+        "id": "t1",
+        "kind": "viewer"
+       }
+      ],
+      "active": 0,
+      "collapsed": false
+     },
+     "b": {
+      "tabs": [
+       {
+        "id": "t2",
+        "kind": "stack"
+       },
+       {
+        "id": "t3",
+        "kind": "debug"
+       }
+      ],
+      "active": 0,
+      "collapsed": false
+     }
+    }
+   },
+   "expect": {
+    "layout": {
+     "version": 2,
+     "root": {
+      "axis": "h",
+      "ratio": 0.5,
+      "a": {
+       "tabs": [
+        {
+         "id": "t1",
+         "kind": "viewer"
+        }
+       ],
+       "active": 0,
+       "collapsed": false
+      },
+      "b": {
+       "tabs": [
+        {
+         "id": "t2",
+         "kind": "stack"
+        },
+        {
+         "id": "t9",
+         "kind": "ghost"
+        }
+       ],
+       "active": 0,
+       "collapsed": false
+      }
+     }
+    },
+    "issues": [
+     "unknown-kind:ghost"
+    ]
+   }
+  }
+ ]
+}

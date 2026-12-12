@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ui-core/panel-def",
+  "title": "PanelDef",
+  "description": "A panel kind the host registers (docs/spec/panels.md section 1).",
+  "type": "object",
+  "required": [
+    "kind"
+  ],
+  "additionalProperties": true,
+  "properties": {
+    "kind": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]*$"
+    },
+    "title": {
+      "type": "string"
+    },
+    "icon": {
+      "type": "string"
+    },
+    "minSize": {
+      "type": "object",
+      "required": [
+        "w",
+        "h"
+      ],
+      "properties": {
+        "w": {
+          "type": "number",
+          "minimum": 0
+        },
+        "h": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "minInstances": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "maxInstances": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "regions": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "header",
+          "toolbar",
+          "body",
+          "sidebar"
+        ]
+      }
+    },
+    "poll": {
+      "$ref": "#/$defs/expr"
+    }
+  },
+  "$defs": {
+    "expr": {
+      "description": "Condition expression (docs/spec/keymap.md section 3). null means always true.",
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "string"
+        },
+        {
+          "type": "object",
+          "minProperties": 1,
+          "maxProperties": 1
+        }
+      ]
+    }
+  }
+}

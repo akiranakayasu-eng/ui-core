@@ -37,20 +37,35 @@ impl PanelDef {
 #[derive(Debug, Clone, PartialEq)]
 pub enum Node {
     Split { axis: String, ratio: f64, a: Box<Node>, b: Box<Node> },
-    Area { tabs: Vec<String>, active: usize, collapsed: bool },
+    Area { tabs: Vec<Tab>, active: usize, collapsed: bool },
+}
+
+/// A tab: a stable id (kept by every operation; the app keys its per-tab state by it) and a kind.
+/// The kind may be one the registry does not know: such a tab is kept, not dropped (docs/spec/panels.md).
+#[derive(Debug, Clone, PartialEq)]
+pub struct Tab {
+    pub id: String,
+    pub kind: String,
 }
 
 impl Node {
     pub fn to_json(&self) -> Value {
+        self.json(false)
+    }
+    /// Version 1 shape (tabs are plain kind names, ids dropped): for callers that still speak version 1.
+    pub fn to_json_v1(&self) -> Value {
+        self.json(true)
+    }
+    fn json(&self, v1: bool) -> Value {
         match self {
             Node::Split { axis, ratio, a, b } => Value::Obj(vec![
                 ("axis".into(), Value::Str(axis.clone())),
                 ("ratio".into(), Value::Num(*ratio)),
-                ("a".into(), a.to_json()),
-                ("b".into(), b.to_json()),
+                ("a".into(), a.json(v1)),
+                ("b".into(), b.json(v1)),
             ]),
             Node::Area { tabs, active, collapsed } => Value::Obj(vec![
-                ("tabs".into(), Value::Arr(tabs.iter().map(|t| Value::Str(t.clone())).collect())),
+                ("tabs".into(), Value::Arr(tabs.iter().map(|t| if v1 { Value::Str(t.kind.clone()) } else { Value::Obj(vec![("id".into(), Value::Str(t.id.clone())), ("kind".into(), Value::Str(t.kind.clone()))]) }).collect())),
                 ("active".into(), Value::Num(*active as f64)),
                 ("collapsed".into(), Value::Bool(*collapsed)),
             ]),
@@ -65,24 +80,60 @@ pub struct Layout {
 
 impl Layout {
     pub fn to_json(&self) -> Value {
-        Value::Obj(vec![("version".into(), Value::Num(1.0)), ("root".into(), self.root.to_json())])
+        Value::Obj(vec![("version".into(), Value::Num(LAYOUT_VERSION as f64)), ("root".into(), self.root.to_json())])
     }
+    /// Version 1 shape: tabs are plain kind names and the ids are dropped.
+    pub fn to_json_v1(&self) -> Value {
+        Value::Obj(vec![("version".into(), Value::Num(1.0)), ("root".into(), self.root.to_json_v1())])
+    }
+    /// Reads version 1 (ids are assigned) or version 2.
     pub fn from_json(v: &Value) -> Result<Layout, String> {
-        if v.get("version").and_then(Value::as_f64) != Some(1.0) {
+        let ver = v.get("version").and_then(Value::as_f64);
+        if ver != Some(1.0) && ver != Some(LAYOUT_VERSION as f64) {
             return Err("version".into());
         }
-        Ok(Layout { root: node_from_json(v.get("root").ok_or("root")?, &mut Vec::new())? })
+        let mut root = node_from_json(v.get("root").ok_or("root")?, &mut Vec::new())?;
+        assign_ids(&mut root)?;
+        Ok(Layout { root })
+    }
+    /// Every tab id in drawing order.
+    pub fn tab_ids(&self) -> Vec<String> {
+        fn walk(n: &Node, out: &mut Vec<String>) {
+            match n {
+                Node::Split { a, b, .. } => {
+                    walk(a, out);
+                    walk(b, out);
+                }
+                Node::Area { tabs, .. } => out.extend(tabs.iter().map(|t| t.id.clone())),
+            }
+        }
+        let mut out = vec![];
+        walk(&self.root, &mut out);
+        out
+    }
+    /// An unused id of the form `t<number>`.
+    pub fn fresh_id(&self) -> String {
+        let max = self.tab_ids().iter().filter_map(|i| i.strip_prefix('t').and_then(|n| n.parse::<u64>().ok())).max().unwrap_or(0);
+        format!("t{}", max + 1)
     }
 }
 
 /// Parses a node; clamps ratio/active and records `issues`. Shape errors return Err.
 fn node_from_json(v: &Value, issues: &mut Vec<String>) -> Result<Node, String> {
     if let Some(tabs) = v.get("tabs") {
-        let tabs: Vec<String> = tabs
+        // A tab is a kind name (version 1, id assigned later) or {id, kind} (version 2).
+        let tabs: Vec<Tab> = tabs
             .as_array()
             .ok_or("tabs")?
             .iter()
-            .map(|t| t.as_str().map(str::to_string).ok_or("tab"))
+            .map(|t| match t {
+                Value::Str(k) => Ok(Tab { id: String::new(), kind: k.clone() }),
+                Value::Obj(_) => Ok(Tab {
+                    id: t.get("id").and_then(Value::as_str).filter(|i| !i.is_empty()).ok_or("tab id")?.to_string(),
+                    kind: t.get("kind").and_then(Value::as_str).ok_or("tab kind")?.to_string(),
+                }),
+                _ => Err("tab"),
+            })
             .collect::<Result<_, _>>()?;
         let raw = v.get("active").and_then(Value::as_f64).ok_or("active")?;
         let collapsed = v.get("collapsed").and_then(Value::as_bool).ok_or("collapsed")?;
@@ -114,6 +165,53 @@ fn node_from_json(v: &Value, issues: &mut Vec<String>) -> Result<Node, String> {
     }
 }
 
+/// Gives id-less tabs (version 1) ids `t1`, `t2`, ... in drawing order, skipping ids already used.
+/// Duplicate ids are an error.
+fn assign_ids(root: &mut Node) -> Result<(), String> {
+    fn used(n: &Node, out: &mut Vec<String>) -> Result<(), String> {
+        match n {
+            Node::Split { a, b, .. } => {
+                used(a, out)?;
+                used(b, out)
+            }
+            Node::Area { tabs, .. } => {
+                for t in tabs.iter().filter(|t| !t.id.is_empty()) {
+                    if out.contains(&t.id) {
+                        return Err("duplicate tab id".into());
+                    }
+                    out.push(t.id.clone());
+                }
+                Ok(())
+            }
+        }
+    }
+    fn fill(n: &mut Node, taken: &[String], next: &mut u64) {
+        match n {
+            Node::Split { a, b, .. } => {
+                fill(a, taken, next);
+                fill(b, taken, next);
+            }
+            Node::Area { tabs, .. } => {
+                for t in tabs.iter_mut().filter(|t| t.id.is_empty()) {
+                    loop {
+                        let id = format!("t{next}");
+                        *next += 1;
+                        if !taken.contains(&id) {
+                            t.id = id;
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    let mut taken = Vec::new();
+    used(root, &mut taken)?;
+    let mut next = 1;
+    fill(root, &taken, &mut next);
+    Ok(())
+}
+
 fn depth(n: &Node) -> usize {
     match n {
         Node::Split { a, b, .. } => 1 + depth(a).max(depth(b)),
@@ -133,13 +231,14 @@ fn collect<'a>(n: &'a Node, out: &mut Vec<&'a Node>) {
 
 /// A broken layout resets to `standard`; ratio and active are repaired in place.
 /// Current layout schema version. Apps store the layout JSON in their own field (docs/spec/embedding.md).
-pub const LAYOUT_VERSION: u32 = 1;
+pub const LAYOUT_VERSION: u32 = 2;
 
-/// Brings a stored layout JSON up to `LAYOUT_VERSION`. Old versions are converted step by step
-/// (none exist yet); a newer version is refused with `too-new` so the app can keep the file intact.
+/// Brings a stored layout JSON up to `LAYOUT_VERSION`. Version 1 is converted (tabs get ids `t1`, `t2`, ...);
+/// a newer version is refused with `too-new` so the app can keep the file intact.
 pub fn migrate(input: &Value) -> Result<Value, String> {
     match input.get("version").and_then(Value::as_f64) {
         Some(v) if v == LAYOUT_VERSION as f64 => Ok(input.clone()),
+        Some(1.0) => Ok(Layout::from_json(input)?.to_json()),
         Some(v) if v > LAYOUT_VERSION as f64 => Err("too-new".into()),
         _ => Err("unknown-version".into()),
     }
@@ -147,14 +246,18 @@ pub fn migrate(input: &Value) -> Result<Value, String> {
 
 pub fn validate(input: &Value, registry: &[PanelDef], standard: &Layout) -> (Layout, Vec<String>) {
     let reset = |why: &str| (standard.clone(), vec![format!("reset:{why}")]);
-    if input.get("version").and_then(Value::as_f64) != Some(1.0) {
+    let ver = input.get("version").and_then(Value::as_f64);
+    if ver != Some(1.0) && ver != Some(LAYOUT_VERSION as f64) {
         return reset("shape");
     }
     let mut issues = Vec::new();
-    let root = match input.get("root").map(|r| node_from_json(r, &mut issues)) {
+    let mut root = match input.get("root").map(|r| node_from_json(r, &mut issues)) {
         Some(Ok(n)) => n,
         _ => return reset("shape"),
     };
+    if assign_ids(&mut root).is_err() {
+        return reset("shape");
+    }
     if depth(&root) > MAX_DEPTH {
         return reset("depth");
     }
@@ -167,9 +270,15 @@ pub fn validate(input: &Value, registry: &[PanelDef], standard: &Layout) -> (Lay
                 return reset("empty-area");
             }
             for t in tabs {
-                match registry.iter().position(|d| &d.kind == t) {
+                match registry.iter().position(|d| d.kind == t.kind) {
                     Some(i) => counts[i] += 1,
-                    None => return reset("unknown-kind"),
+                    None => {
+                        // Unknown kinds stay in the layout (an app or plugin may be missing); say so once per kind.
+                        let w = format!("unknown-kind:{}", t.kind);
+                        if !issues.contains(&w) {
+                            issues.push(w);
+                        }
+                    }
                 }
             }
         }
@@ -199,9 +308,11 @@ mod migrate_tests {
 
     #[test]
     fn migrate_current_newer_unknown() {
-        let cur = parse(r#"{"version":1,"root":{"tabs":["a"],"active":0,"collapsed":false}}"#).unwrap();
+        let cur = parse(r#"{"version":2,"root":{"tabs":[{"id":"t1","kind":"a"}],"active":0,"collapsed":false}}"#).unwrap();
         assert_eq!(migrate(&cur).unwrap(), cur);
-        assert_eq!(migrate(&parse(r#"{"version":2}"#).unwrap()), Err("too-new".into()));
+        let v1 = parse(r#"{"version":1,"root":{"tabs":["a"],"active":0,"collapsed":false}}"#).unwrap();
+        assert_eq!(migrate(&v1).unwrap(), cur);
+        assert_eq!(migrate(&parse(r#"{"version":3}"#).unwrap()), Err("too-new".into()));
         assert_eq!(migrate(&parse(r#"{"root":{}}"#).unwrap()), Err("unknown-version".into()));
     }
 }

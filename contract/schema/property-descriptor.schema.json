@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ui-core/property-descriptor",
+  "title": "PropertyDescriptor",
+  "description": "A setting described by type, range, unit and default (docs/spec/properties.md).",
+  "type": "object",
+  "required": [
+    "name",
+    "type"
+  ],
+  "additionalProperties": true,
+  "properties": {
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "type": {
+      "enum": [
+        "number",
+        "int",
+        "bool",
+        "enum",
+        "string",
+        "vec",
+        "color"
+      ]
+    },
+    "default": {},
+    "min": {
+      "type": "number"
+    },
+    "max": {
+      "type": "number"
+    },
+    "softMin": {
+      "type": "number"
+    },
+    "softMax": {
+      "type": "number"
+    },
+    "step": {
+      "type": "number"
+    },
+    "precision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "unit": {
+      "type": "string"
+    },
+    "scale": {
+      "type": "number"
+    },
+    "altUnits": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "number"
+      }
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "size": {
+      "type": "integer",
+      "minimum": 1
+    }
+  }
+}

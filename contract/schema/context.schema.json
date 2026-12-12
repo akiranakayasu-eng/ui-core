@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ui-core/context",
+  "title": "Context",
+  "description": "Named flags and values the host publishes; poll conditions and key routing read it (docs/spec/keymap.md). Common names are listed; hosts may add their own.",
+  "type": "object",
+  "additionalProperties": {
+    "type": [
+      "boolean",
+      "number",
+      "string",
+      "null"
+    ]
+  },
+  "properties": {
+    "activeArea": {
+      "type": "string"
+    },
+    "activeTab": {
+      "type": "string",
+      "description": "tab id"
+    },
+    "activeDocument": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "time": {
+      "type": "number",
+      "description": "seconds, written by the host clock"
+    },
+    "playback": {
+      "enum": [
+        "stopped",
+        "playing",
+        "paused"
+      ]
+    }
+  }
+}

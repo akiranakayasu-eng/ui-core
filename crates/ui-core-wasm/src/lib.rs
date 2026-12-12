@@ -174,9 +174,13 @@ pub fn validate_layout(req: Result<Value, String>) -> Result<Value, String> {
     let req = req?;
     let registry: Vec<PanelDef> = list(&req, "registry")?.iter().map(PanelDef::from_json).collect::<Result<_, _>>()?;
     let standard = Layout::from_json(req.get("standard").ok_or("standard")?)?;
-    let (layout, issues) = validate(req.get("input").ok_or("input")?, &registry, &standard);
+    let input = req.get("input").ok_or("input")?;
+    let (layout, issues) = validate(input, &registry, &standard);
+    // Answer in version 1 when the caller speaks version 1 (its input or its standard layout is version 1).
+    let v1 = input.get("version").and_then(Value::as_f64) == Some(1.0)
+        || req.get("standard").and_then(|l| l.get("version")).and_then(Value::as_f64) == Some(1.0);
     Ok(ok(vec![
-        ("layout".into(), layout.to_json()),
+        ("layout".into(), if v1 { layout.to_json_v1() } else { layout.to_json() }),
         ("issues".into(), Value::Arr(issues.into_iter().map(Value::Str).collect())),
     ]))
 }
@@ -209,7 +213,7 @@ pub fn layout_op(req: Result<Value, String>) -> Result<Value, String> {
         .collect::<Result<_, _>>()?;
     let op = req.get("op").ok_or("op")?;
     let got = match need_str(op, "type")? {
-        "split" => layout.split(&reg, need_str(op, "area")?, need_str(op, "axis")?, need_num(op, "ratio")?, need_str(op, "kind")?),
+        "split" => layout.split(&reg, need_str(op, "area")?, need_str(op, "axis")?, need_num(op, "ratio")?, need_str(op, "kind")?, op.get("id").and_then(Value::as_str)),
         "join" => layout.join(need_str(op, "keep")?, need_str(op, "remove")?),
         "swap" => layout.swap(need_str(op, "a")?, need_str(op, "b")?),
         "moveTab" => layout.move_tab(need_str(op, "from")?, need_index(op, "tab")?, need_str(op, "to")?, need_index(op, "index")?),
@@ -220,7 +224,9 @@ pub fn layout_op(req: Result<Value, String>) -> Result<Value, String> {
         "isSingle" => return Ok(ok(vec![("result".into(), Value::Bool(is_single(&reg, need_str(op, "kind")?)))])),
         other => return Err(format!("unknown op {other}")),
     };
-    Ok(ok(vec![("layout".into(), got.map(|l| l.to_json()).unwrap_or(Value::Null))]))
+    // The answer speaks the version the caller spoke: version 1 in, version 1 out (ids are not kept there).
+    let v1 = req.get("layout").and_then(|l| l.get("version")).and_then(Value::as_f64) == Some(1.0);
+    Ok(ok(vec![("layout".into(), got.map(|l| if v1 { l.to_json_v1() } else { l.to_json() }).unwrap_or(Value::Null))]))
 }
 
 /// Brings a stored layout up to the current version. A newer version is an error ("too-new"): the app keeps the file as it is.

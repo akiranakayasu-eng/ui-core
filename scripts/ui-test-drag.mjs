@@ -88,13 +88,42 @@ assert.equal(await steps(), hs0 + 1, 'one drag = one undo step');
 await page.keyboard.press('Control+z');
 const p2 = await pos();
 assert.ok(Math.abs(p2[0] - p0[0]) < 0.2 && Math.abs(p2[1] - p0[1]) < 0.2, `undo puts it back (${p2} vs ${p0})`);
-const op = page.locator('[data-pt="opacity"]');
-if (await op.count()) {
-  await op.fill('50%'); await op.press('Enter');
-  assert.equal(await page.evaluate(() => window.__test.P.opacity), 0.5, 'typed 50% sets opacity 0.5');
-  await page.locator('[data-p="opacity"]').first().dblclick();
-  assert.equal(await page.evaluate(() => window.__test.P.opacity), 1, 'double-click resets opacity');
+// Properties edit the SELECTED rectangle (its own settings); Widgets only show component samples
+await page.evaluate(() => window.__test.run('layout.workspace.reset', {}));
+const objOp = () => page.evaluate(() => window.__test.objs[window.__test.sel].p.opacity);
+await page.locator('.tab', { hasText: 'Properties' }).first().click();
+const op = page.locator('[data-pt="opacity"][data-sc="o"]');
+assert.equal(await op.count(), 1, 'Properties shows the selected rectangle\'s opacity');
+await op.fill('50%'); await op.press('Enter');
+assert.equal(await objOp(), 0.5, 'typed 50% sets the rectangle opacity 0.5');
+assert.equal(await page.evaluate(() => window.__test.P.opacity), 1, 'the global sample property is untouched');
+await page.locator('[data-p="opacity"][data-sc="o"]').first().dblclick();
+assert.equal(await objOp(), 1, 'double-click resets opacity');
+// kind switching: the Properties panel becomes History in place (same tab id)
+{
+  const before = await page.evaluate(() => JSON.stringify(window.__test.layout));
+  const area = page.locator('.area:has(.tab.on:text("Properties")) .more > summary').first();
+  await area.click();
+  await page.locator('.more[open] select[data-kindsw]').selectOption('history');
+  const after = await page.evaluate(() => JSON.stringify(window.__test.layout));
+  assert.notEqual(before, after, 'switching the panel kind changed the layout');
+  assert.ok(await page.$('.tab.on:text("History")'), 'the area now shows History');
 }
+// core buttons call the real core
+for (const k of ['version', 'migrate', 'repair', 'hidden', 'owner', 'ops', 'setkind']) {
+  if (!(await page.$(`[data-core="${k}"]`))) await page.locator('.tab', { hasText: 'Core' }).click();
+  await page.click(`[data-core="${k}"]`);
+}
+const errs = await page.evaluate(() => window.__test.LOG.filter((l) => l.type === 'error').map((l) => l.msg));
+assert.deepEqual(errs, [], 'core buttons raise no errors');
+const coreLog = await page.evaluate(() => window.__test.LOG.map((l) => l.msg + JSON.stringify(l.data ?? '')).join('\n'));
+assert.match(coreLog, /core version/, 'version logged');
+assert.match(coreLog, /hidden:/, 'poll-hidden tab reported by the real core');
+assert.match(coreLog, /owner demo/, 'owner undo demo ran');
+assert.match(coreLog, /available now/, 'operator availability asked of the real core');
+assert.match(coreLog, /finish scene.object.add → step\?\{"ok":true,"step":true/, 'finish: add leaves an undo step');
+assert.match(coreLog, /finish layout.area.close → step\?\{"ok":true,"step":false/, 'finish: layout op leaves none');
+assert.ok((await page.evaluate(() => window.__test.LOG.length)) > 0);
 // 5. the File menu closes with Esc; deleting with nothing selected leaves no history step
 await page.click('.mb');
 assert.equal(await page.$$eval('.menu.open', (m) => m.length), 1, 'menu bar menu opens');

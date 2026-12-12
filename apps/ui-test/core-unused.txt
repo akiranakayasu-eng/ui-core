@@ -1,0 +1,2 @@
+# Core entries the test app does not use yet (this list may only shrink)
+ui_keymap

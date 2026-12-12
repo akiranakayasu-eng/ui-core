@@ -9,6 +9,11 @@ pub fn is_single(registry: &[PanelDef], kind: &str) -> bool {
     registry.iter().any(|d| d.kind == kind && d.min_instances == 1 && d.max_instances == Some(1))
 }
 
+/// A path is only 'a' and 'b' characters (anything else, including non-ASCII, is not a path).
+fn valid_path(p: &str) -> bool {
+    p.bytes().all(|c| c == b'a' || c == b'b')
+}
+
 fn clamp(r: f64) -> f64 {
     r.clamp(RATIO_MIN, RATIO_MAX)
 }
@@ -81,7 +86,7 @@ impl Layout {
 
     /// The area becomes a split: the area first, a new area with `kind` second.
     pub fn split(&self, reg: &[PanelDef], path: &str, axis: &str, ratio: f64, kind: &str) -> Option<Layout> {
-        if (axis != "h" && axis != "v") || !ratio.is_finite() || path.len() >= MAX_DEPTH || is_single(reg, kind) {
+        if (axis != "h" && axis != "v") || !ratio.is_finite() || path.len() >= MAX_DEPTH || is_single(reg, kind) || !reg.iter().any(|d| d.kind == kind) {
             return None;
         }
         let (tabs, active, collapsed) = self.area(path)?;
@@ -92,7 +97,7 @@ impl Layout {
 
     /// Two areas of the same split become one: `keep` takes over `remove`'s tabs.
     pub fn join(&self, keep: &str, remove: &str) -> Option<Layout> {
-        if keep == remove || keep.is_empty() || remove.is_empty() || keep[..keep.len() - 1] != remove[..remove.len() - 1] {
+        if !valid_path(keep) || !valid_path(remove) || keep == remove || keep.is_empty() || remove.is_empty() || keep[..keep.len() - 1] != remove[..remove.len() - 1] {
             return None;
         }
         let (kt, ka, kc) = self.area(keep)?;
@@ -149,6 +154,15 @@ impl Layout {
             Node::Split { axis, a, b, .. } => self.replacing(path, Node::Split { axis: axis.clone(), ratio: clamp(ratio), a: a.clone(), b: b.clone() }),
             Node::Area { .. } => None,
         }
+    }
+
+    /// Shows tab `index` of the area. Out of range is not allowed.
+    pub fn activate(&self, path: &str, index: usize) -> Option<Layout> {
+        let (tabs, _, collapsed) = self.area(path)?;
+        if index >= tabs.len() {
+            return None;
+        }
+        self.replacing(path, Node::Area { tabs: tabs.clone(), active: index, collapsed })
     }
 
     pub fn set_collapsed(&self, path: &str, collapsed: bool) -> Option<Layout> {

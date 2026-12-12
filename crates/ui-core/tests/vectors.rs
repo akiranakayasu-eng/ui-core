@@ -135,10 +135,10 @@ fn panels() {
 fn layout_ops() {
     use ui_core::expr::Expr;
     let v = load("layout-vectors.json");
-    let reg: Vec<PanelDef> = ["preview", "layers", "screens", "footage", "properties", "slice", "seatMap", "audio", "debug", "setup", "guide"]
+    let reg: Vec<PanelDef> = ["viewer", "stack", "outputs", "assets", "properties", "region", "minimap", "audio", "debug", "setup", "guide"]
         .iter()
         .map(|k| {
-            let single = *k == "preview";
+            let single = *k == "viewer";
             PanelDef {
                 kind: k.to_string(),
                 min_instances: usize::from(single),
@@ -162,6 +162,7 @@ fn layout_ops() {
             "resize" => layout.resize(&s("split"), f("ratio")),
             "setCollapsed" => layout.set_collapsed(&s("area"), op.get("collapsed").and_then(Value::as_bool).unwrap()),
             "close" => layout.close(&reg, &s("area")),
+            "activate" => layout.activate(&s("area"), f("index") as usize),
             other => panic!("unknown op {other}"),
         };
         let want = c.get("expect").unwrap();
@@ -171,4 +172,36 @@ fn layout_ops() {
         }
     }
     assert!(n >= 36, "only {n} op cases");
+}
+
+/// Extra layout cases (activate, refused inputs) and the layout migration.
+#[test]
+fn layout_extra() {
+    use ui_core::panel::migrate;
+    let v = load("layout-extra-vectors.json");
+    let reg: Vec<PanelDef> = cases(&v, "registry").iter().map(|d| PanelDef::from_json(d).unwrap()).collect();
+    for c in cases(&v, "cases") {
+        let op = c.get("op").unwrap();
+        let layout = Layout::from_json(c.get("input").unwrap()).unwrap();
+        let s = |k: &str| op.get(k).and_then(Value::as_str).unwrap_or("").to_string();
+        let f = |k: &str| op.get(k).and_then(Value::as_f64).unwrap_or(0.0);
+        let got = match op.get("type").and_then(Value::as_str).unwrap() {
+            "activate" => layout.activate(&s("area"), f("index") as usize),
+            "split" => layout.split(&reg, &s("area"), &s("axis"), f("ratio"), &s("kind")),
+            "join" => layout.join(&s("keep"), &s("remove")),
+            other => panic!("unknown op {other}"),
+        };
+        let want = c.get("expect").unwrap();
+        match got {
+            Some(l) => assert!(json_eq(&l.to_json(), want), "{}: {:?}", name(c), l.to_json()),
+            None => assert!(want.is_null(), "{}: expected a result, got None", name(c)),
+        }
+    }
+    for c in cases(&v, "migrate") {
+        let want = c.get("expect").unwrap();
+        match migrate(c.get("input").unwrap()) {
+            Ok(l) => assert!(want.get("ok").and_then(Value::as_bool) == Some(true) && json_eq(&l, want.get("layout").unwrap()), "{}", name(c)),
+            Err(e) => assert_eq!(Some(e.as_str()), want.get("error").and_then(Value::as_str), "{}", name(c)),
+        }
+    }
 }

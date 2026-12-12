@@ -1,0 +1,352 @@
+{
+ "schema": 1,
+ "registry": [
+  {
+   "kind": "viewer",
+   "minInstances": 1,
+   "maxInstances": 1
+  },
+  {
+   "kind": "stack"
+  },
+  {
+   "kind": "debug"
+  }
+ ],
+ "cases": [
+  {
+   "name": "activate a tab",
+   "input": {
+    "version": 1,
+    "root": {
+     "axis": "h",
+     "ratio": 0.5,
+     "a": {
+      "tabs": [
+       "viewer"
+      ],
+      "active": 0,
+      "collapsed": false
+     },
+     "b": {
+      "tabs": [
+       "stack",
+       "debug"
+      ],
+      "active": 0,
+      "collapsed": false
+     }
+    }
+   },
+   "op": {
+    "type": "activate",
+    "area": "b",
+    "index": 1
+   },
+   "expect": {
+    "version": 1,
+    "root": {
+     "axis": "h",
+     "ratio": 0.5,
+     "a": {
+      "tabs": [
+       "viewer"
+      ],
+      "active": 0,
+      "collapsed": false
+     },
+     "b": {
+      "tabs": [
+       "stack",
+       "debug"
+      ],
+      "active": 1,
+      "collapsed": false
+     }
+    }
+   }
+  },
+  {
+   "name": "activate out of range is not allowed",
+   "input": {
+    "version": 1,
+    "root": {
+     "axis": "h",
+     "ratio": 0.5,
+     "a": {
+      "tabs": [
+       "viewer"
+      ],
+      "active": 0,
+      "collapsed": false
+     },
+     "b": {
+      "tabs": [
+       "stack",
+       "debug"
+      ],
+      "active": 0,
+      "collapsed": false
+     }
+    }
+   },
+   "op": {
+    "type": "activate",
+    "area": "b",
+    "index": 2
+   },
+   "expect": null
+  },
+  {
+   "name": "activate on a split is not allowed",
+   "input": {
+    "version": 1,
+    "root": {
+     "axis": "h",
+     "ratio": 0.5,
+     "a": {
+      "tabs": [
+       "viewer"
+      ],
+      "active": 0,
+      "collapsed": false
+     },
+     "b": {
+      "tabs": [
+       "stack",
+       "debug"
+      ],
+      "active": 0,
+      "collapsed": false
+     }
+    }
+   },
+   "op": {
+    "type": "activate",
+    "area": "",
+    "index": 0
+   },
+   "expect": null
+  },
+  {
+   "name": "split with an unregistered kind is not allowed",
+   "input": {
+    "version": 1,
+    "root": {
+     "axis": "h",
+     "ratio": 0.5,
+     "a": {
+      "tabs": [
+       "viewer"
+      ],
+      "active": 0,
+      "collapsed": false
+     },
+     "b": {
+      "tabs": [
+       "stack",
+       "debug"
+      ],
+      "active": 0,
+      "collapsed": false
+     }
+    }
+   },
+   "op": {
+    "type": "split",
+    "area": "b",
+    "axis": "v",
+    "ratio": 0.5,
+    "kind": "nope"
+   },
+   "expect": null
+  },
+  {
+   "name": "join with a non-ASCII path is not allowed",
+   "input": {
+    "version": 1,
+    "root": {
+     "axis": "h",
+     "ratio": 0.5,
+     "a": {
+      "tabs": [
+       "viewer"
+      ],
+      "active": 0,
+      "collapsed": false
+     },
+     "b": {
+      "tabs": [
+       "stack",
+       "debug"
+      ],
+      "active": 0,
+      "collapsed": false
+     }
+    }
+   },
+   "op": {
+    "type": "join",
+    "keep": "é",
+    "remove": "b"
+   },
+   "expect": null
+  },
+  {
+   "name": "join with a non-ASCII path of the same length is not allowed",
+   "input": {
+    "version": 1,
+    "root": {
+     "axis": "h",
+     "ratio": 0.5,
+     "a": {
+      "tabs": [
+       "viewer"
+      ],
+      "active": 0,
+      "collapsed": false
+     },
+     "b": {
+      "tabs": [
+       "stack",
+       "debug"
+      ],
+      "active": 0,
+      "collapsed": false
+     }
+    }
+   },
+   "op": {
+    "type": "join",
+    "keep": "aé",
+    "remove": "ab"
+   },
+   "expect": null
+  }
+ ],
+ "migrate": [
+  {
+   "name": "current version stays",
+   "input": {
+    "version": 1,
+    "root": {
+     "axis": "h",
+     "ratio": 0.5,
+     "a": {
+      "tabs": [
+       "viewer"
+      ],
+      "active": 0,
+      "collapsed": false
+     },
+     "b": {
+      "tabs": [
+       "stack",
+       "debug"
+      ],
+      "active": 0,
+      "collapsed": false
+     }
+    }
+   },
+   "expect": {
+    "ok": true,
+    "layout": {
+     "version": 1,
+     "root": {
+      "axis": "h",
+      "ratio": 0.5,
+      "a": {
+       "tabs": [
+        "viewer"
+       ],
+       "active": 0,
+       "collapsed": false
+      },
+      "b": {
+       "tabs": [
+        "stack",
+        "debug"
+       ],
+       "active": 0,
+       "collapsed": false
+      }
+     }
+    }
+   }
+  },
+  {
+   "name": "newer version is refused",
+   "input": {
+    "version": 2,
+    "root": {}
+   },
+   "expect": {
+    "ok": false,
+    "error": "too-new"
+   }
+  },
+  {
+   "name": "no version is refused",
+   "input": {
+    "root": {}
+   },
+   "expect": {
+    "ok": false,
+    "error": "unknown-version"
+   }
+  }
+ ],
+ "errors": [
+  {
+   "name": "split without ratio",
+   "op": {
+    "type": "split",
+    "area": "b",
+    "axis": "v",
+    "kind": "debug"
+   }
+  },
+  {
+   "name": "moveTab with a negative tab",
+   "op": {
+    "type": "moveTab",
+    "from": "b",
+    "tab": -1,
+    "to": "a",
+    "index": 0
+   }
+  },
+  {
+   "name": "moveTab with a fractional index",
+   "op": {
+    "type": "moveTab",
+    "from": "b",
+    "tab": 0,
+    "to": "a",
+    "index": 0.5
+   }
+  },
+  {
+   "name": "resize with a text ratio",
+   "op": {
+    "type": "resize",
+    "split": "",
+    "ratio": "x"
+   }
+  },
+  {
+   "name": "setCollapsed without a flag",
+   "op": {
+    "type": "setCollapsed",
+    "area": "a"
+   }
+  },
+  {
+   "name": "unknown op",
+   "op": {
+    "type": "explode"
+   }
+  }
+ ]
+}

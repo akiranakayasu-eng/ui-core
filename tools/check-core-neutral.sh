@@ -2,8 +2,8 @@
 # 核（crates/・vectors/）にアプリ名・アプリ固有の語を入れない / the core must not mention any app
 # docs/ と README は出典・利用例として書いてよい（検査しない）。
 cd "$(dirname "$0")/.." || exit 1
-BAD='actuator|soft-actuator|lighting|syncplayer|sync-player|syncmapper|paperforge|typeset|miseru|DMX|sACN|GDTF|tentacle|nodebase'
-if grep -rniE "$BAD" crates vectors --include='*.rs' --include='*.json' --include='*.toml'; then
+BAD='actuator|soft-actuator|lighting|syncplayer|sync-player|syncmapper|paperforge|typeset|miseru|DMX|sACN|GDTF|tentacle|nodebase|seatmap|footage|hasseats'
+if grep -rniE "$BAD" crates vectors packages scripts --include='*.rs' --include='*.json' --include='*.toml' --include='*.js' --include='*.mjs'; then
   echo "NG: app-specific words in the core (put them in a plugin/app, see AGENTS.md)"; exit 1
 fi
 # 核が app 側のパッケージを取り込んでいないこと

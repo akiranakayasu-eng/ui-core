@@ -13,16 +13,16 @@ export function call(fn, obj) {
   return out;
 }
 const same = (a, b) => typeof a === 'number' && typeof b === 'number' ? Math.abs(a - b) <= 1e-9 : a && b && typeof a === 'object' && typeof b === 'object' ? Object.keys(a).length === Object.keys(b).length && Object.keys(a).every(k => same(a[k], b[k])) : a === b;
-const reg = ['preview','layers','screens','footage','properties','slice','seatMap','audio','debug','setup','guide'].map(k => k === 'preview' ? { kind: k, minInstances: 1, maxInstances: 1 } : { kind: k });
+const reg = ['viewer','stack','outputs','assets','properties','region','minimap','audio','debug','setup','guide'].map(k => k === 'viewer' ? { kind: k, minInstances: 1, maxInstances: 1 } : { kind: k });
 const v = JSON.parse(readFileSync(new URL('../vectors/layout-vectors.json', import.meta.url)));
 let n = 0, bad = 0;
 for (const c of v.cases) {
   if (!c.op) continue; n++;
   const r = call('ui_layout_op', { layout: c.input, registry: reg, op: c.op });
-  if (!r.ok || !same(r.layout, c.expect)) { bad++; console.log('FAIL', c.name, JSON.stringify(r).slice(0, 200)); }
+  if (!r.ok || !same(r.layout, c.expect)) { bad++; console.log('FAIL', c.name, JSON.stringify(r).region(0, 200)); }
 }
 const rd = (f) => JSON.parse(readFileSync(new URL('../vectors/' + f, import.meta.url)));
-const check = (label, name, got, want) => { n++; if (!got.ok || !same(got.r ?? got, want)) { bad++; console.log('FAIL', label, name, JSON.stringify(got).slice(0, 200)); } };
+const check = (label, name, got, want) => { n++; if (!got.ok || !same(got.r ?? got, want)) { bad++; console.log('FAIL', label, name, JSON.stringify(got).region(0, 200)); } };
 let ev = rd('expr-vectors.json');
 for (const c of ev.cases) { const r = call('ui_expr', { expr: c.expr, context: c.context }); check('expr', c.name, { ok: r.ok, r: r.result }, c.expect); }
 let kv = rd('keymap-vectors.json');
@@ -37,5 +37,10 @@ for (const c of pv.cases) {
 }
 let nv = rd('panel-vectors.json');
 for (const c of nv.validate) { const r = call('ui_validate', { input: c.input, registry: nv.registry, standard: nv.standard }); check('panel', c.name, { ok: r.ok, r: { layout: r.layout, issues: r.issues } }, c.expect); }
+const xv = rd('layout-extra-vectors.json');
+for (const c of xv.cases) { const r = call('ui_layout_op', { layout: c.input, registry: xv.registry, op: c.op }); check('layout-extra', c.name, { ok: r.ok, r: r.layout }, c.expect); }
+for (const c of xv.migrate) { const r = call('ui_migrate', { input: c.input }); check('migrate', c.name, { ok: true, r: r.ok ? { ok: true, layout: r.layout } : { ok: false, error: r.error } }, c.expect); }
+for (const c of xv.errors) { const r = call('ui_layout_op', { layout: xv.cases[0].input, registry: xv.registry, op: c.op }); n++; if (r.ok) { bad++; console.log('FAIL errors', c.name, JSON.stringify(r).slice(0, 200)); } }
+const kd = call('ui_kinds', { registry: [{ kind: 'a' }, { kind: 'b', poll: 'off' }], context: { off: false } }); n++; if (JSON.stringify(kd.kinds) !== '["a"]') { bad++; console.log('FAIL kinds', JSON.stringify(kd)); }
 console.log(`${n - bad}/${n} vector cases pass through wasm (layout op, expr, keymap, history, property, panel)`);
 process.exit(bad ? 1 : 0);

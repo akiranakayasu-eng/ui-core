@@ -2,12 +2,12 @@
  "schema": 1,
  "registry": [
   {
-   "kind": "preview",
+   "kind": "viewer",
    "minInstances": 1,
    "maxInstances": 1
   },
   {
-   "kind": "layers",
+   "kind": "stack",
    "minInstances": 0,
    "maxInstances": null
   },
@@ -17,10 +17,10 @@
    "maxInstances": 1
   },
   {
-   "kind": "seatMap",
+   "kind": "minimap",
    "minInstances": 0,
    "maxInstances": null,
-   "poll": "hasSeats"
+   "poll": "hasTarget"
   }
  ],
  "standard": {
@@ -30,14 +30,14 @@
    "ratio": 0.3,
    "a": {
     "tabs": [
-     "layers"
+     "stack"
     ],
     "active": 0,
     "collapsed": false
    },
    "b": {
     "tabs": [
-     "preview"
+     "viewer"
     ],
     "active": 0,
     "collapsed": false
@@ -54,7 +54,7 @@
      "ratio": 0.5,
      "a": {
       "tabs": [
-       "layers",
+       "stack",
        "debug"
       ],
       "active": 0,
@@ -62,7 +62,7 @@
      },
      "b": {
       "tabs": [
-       "preview"
+       "viewer"
       ],
       "active": 0,
       "collapsed": false
@@ -78,7 +78,7 @@
       "ratio": 0.5,
       "a": {
        "tabs": [
-        "layers",
+        "stack",
         "debug"
        ],
        "active": 0,
@@ -86,7 +86,7 @@
       },
       "b": {
        "tabs": [
-        "preview"
+        "viewer"
        ],
        "active": 0,
        "collapsed": false
@@ -105,14 +105,14 @@
      "ratio": 0.99,
      "a": {
       "tabs": [
-       "layers"
+       "stack"
       ],
       "active": 0,
       "collapsed": false
      },
      "b": {
       "tabs": [
-       "preview"
+       "viewer"
       ],
       "active": 0,
       "collapsed": false
@@ -128,14 +128,14 @@
       "ratio": 0.95,
       "a": {
        "tabs": [
-        "layers"
+        "stack"
        ],
        "active": 0,
        "collapsed": false
       },
       "b": {
        "tabs": [
-        "preview"
+        "viewer"
        ],
        "active": 0,
        "collapsed": false
@@ -156,7 +156,7 @@
      "ratio": 0.5,
      "a": {
       "tabs": [
-       "layers",
+       "stack",
        "debug"
       ],
       "active": 5,
@@ -164,7 +164,7 @@
      },
      "b": {
       "tabs": [
-       "preview"
+       "viewer"
       ],
       "active": 0,
       "collapsed": false
@@ -180,7 +180,7 @@
       "ratio": 0.5,
       "a": {
        "tabs": [
-        "layers",
+        "stack",
         "debug"
        ],
        "active": 1,
@@ -188,7 +188,7 @@
       },
       "b": {
        "tabs": [
-        "preview"
+        "viewer"
        ],
        "active": 0,
        "collapsed": false
@@ -209,7 +209,7 @@
      "ratio": 0.5,
      "a": {
       "tabs": [
-       "layers",
+       "stack",
        "bogus"
       ],
       "active": 0,
@@ -217,7 +217,7 @@
      },
      "b": {
       "tabs": [
-       "preview"
+       "viewer"
       ],
       "active": 0,
       "collapsed": false
@@ -233,14 +233,14 @@
       "ratio": 0.3,
       "a": {
        "tabs": [
-        "layers"
+        "stack"
        ],
        "active": 0,
        "collapsed": false
       },
       "b": {
        "tabs": [
-        "preview"
+        "viewer"
        ],
        "active": 0,
        "collapsed": false
@@ -258,7 +258,7 @@
     "version": 1,
     "root": {
      "tabs": [
-      "layers"
+      "stack"
      ],
      "active": 0,
      "collapsed": false
@@ -273,14 +273,14 @@
       "ratio": 0.3,
       "a": {
        "tabs": [
-        "layers"
+        "stack"
        ],
        "active": 0,
        "collapsed": false
       },
       "b": {
        "tabs": [
-        "preview"
+        "viewer"
        ],
        "active": 0,
        "collapsed": false
@@ -301,14 +301,14 @@
      "ratio": 0.5,
      "a": {
       "tabs": [
-       "preview"
+       "viewer"
       ],
       "active": 0,
       "collapsed": false
      },
      "b": {
       "tabs": [
-       "preview"
+       "viewer"
       ],
       "active": 0,
       "collapsed": false
@@ -324,14 +324,14 @@
       "ratio": 0.3,
       "a": {
        "tabs": [
-        "layers"
+        "stack"
        ],
        "active": 0,
        "collapsed": false
       },
       "b": {
        "tabs": [
-        "preview"
+        "viewer"
        ],
        "active": 0,
        "collapsed": false
@@ -357,7 +357,7 @@
      },
      "b": {
       "tabs": [
-       "preview"
+       "viewer"
       ],
       "active": 0,
       "collapsed": false
@@ -373,14 +373,14 @@
       "ratio": 0.3,
       "a": {
        "tabs": [
-        "layers"
+        "stack"
        ],
        "active": 0,
        "collapsed": false
       },
       "b": {
        "tabs": [
-        "preview"
+        "viewer"
        ],
        "active": 0,
        "collapsed": false
@@ -398,7 +398,7 @@
     "version": 2,
     "root": {
      "tabs": [
-      "preview"
+      "viewer"
      ],
      "active": 0,
      "collapsed": false
@@ -413,14 +413,14 @@
       "ratio": 0.3,
       "a": {
        "tabs": [
-        "layers"
+        "stack"
        ],
        "active": 0,
        "collapsed": false
       },
       "b": {
        "tabs": [
-        "preview"
+        "viewer"
        ],
        "active": 0,
        "collapsed": false
@@ -441,14 +441,14 @@
      "ratio": 0.5,
      "a": {
       "tabs": [
-       "seatMap"
+       "minimap"
       ],
       "active": 0,
       "collapsed": false
      },
      "b": {
       "tabs": [
-       "preview"
+       "viewer"
       ],
       "active": 0,
       "collapsed": false
@@ -456,7 +456,7 @@
     }
    },
    "context": {
-    "hasSeats": false
+    "hasTarget": false
    },
    "expect": {
     "layout": {
@@ -466,14 +466,14 @@
       "ratio": 0.5,
       "a": {
        "tabs": [
-        "seatMap"
+        "minimap"
        ],
        "active": 0,
        "collapsed": false
       },
       "b": {
        "tabs": [
-        "preview"
+        "viewer"
        ],
        "active": 0,
        "collapsed": false

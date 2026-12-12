@@ -275,12 +275,13 @@ root.addEventListener('pointermove',e=>{if(!drag)return;if(drag.modalVp){if(moda
 document.addEventListener('toggle',e=>{if(e.target.classList?.contains('more')&&e.target.open)document.querySelectorAll('.more[open]').forEach(m=>{if(m!==e.target)m.open=false;});},true);
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('.more'))document.querySelectorAll('.more[open]').forEach(m=>m.open=false);},true);
 document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.more[open]').forEach(m=>m.open=false);});
-/* height of the Debug log: drag the bar between the layout and the log */
-{const bar=$('#rowdiv'),app=$('#app');let on=false;
- bar.addEventListener('pointerdown',e=>{on=true;bar.setPointerCapture(e.pointerId);bar.classList.add('drag');e.preventDefault();});
- bar.addEventListener('pointermove',e=>{if(!on)return;const r=app.getBoundingClientRect();const h=Math.round(Math.min(r.bottom-160,Math.max(60,r.bottom-8-e.clientY)));app.style.setProperty('--dbgh',h+'px');});
- const end=()=>{if(!on)return;on=false;bar.classList.remove('drag');log('layout','log height',{px:parseInt(app.style.getPropertyValue('--dbgh'))||210});};
- bar.addEventListener('pointerup',end);bar.addEventListener('pointercancel',end);}
+/* height of the Debug log: drag the bar between the layout and the log (listeners on the document, so it does not depend on pointer capture) */
+{const bar=$('#rowdiv'),app=$('#app');
+ bar.addEventListener('pointerdown',e=>{
+  bar.classList.add('drag');e.preventDefault();
+  const move=ev=>{const r=app.getBoundingClientRect();const h=Math.round(Math.min(r.bottom-160,Math.max(60,r.bottom-8-ev.clientY)));app.style.setProperty('--dbgh',h+'px');};
+  const end=()=>{document.removeEventListener('pointermove',move);document.removeEventListener('pointerup',end);document.removeEventListener('pointercancel',end);bar.classList.remove('drag');log('layout','log height',{px:parseInt(app.style.getPropertyValue('--dbgh'))||210});};
+  document.addEventListener('pointermove',move);document.addEventListener('pointerup',end);document.addEventListener('pointercancel',end);});}
 root.addEventListener('pointerup',()=>{document.querySelectorAll('.split>.d.drag').forEach(x=>x.classList.remove('drag'));if(drag&&drag.n){const d=drag;drag=null;run('layout.split.resize',{path:d.path,ratio:d.ratio});}drag=null;});
 /* filters */
 $('#filters').innerHTML=logTypes.map(t=>`<label class="t-${t}"><input type="checkbox" data-ui="filter:${t}" data-ft="${t}" checked>${t}</label>`).join(' ');

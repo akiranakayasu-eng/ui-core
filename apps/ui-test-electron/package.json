@@ -1,0 +1,26 @@
+{
+  "name": "ui-core-test-app",
+  "productName": "ui-core Test",
+  "version": "0.3.0",
+  "description": "Electron shell for apps/ui-test (the ui-core UI test app). The shell lives in apps/, never in the core or ui-web.",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "prepare-app": "node scripts/prepare.mjs",
+    "start": "npm run prepare-app && electron .",
+    "smoke": "npm run prepare-app && electron . --smoke",
+    "dist": "npm run prepare-app && electron-builder"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "org.ui-core.test-app",
+    "productName": "ui-core Test",
+    "files": ["main.js", "app/**"],
+    "directories": { "output": "dist" },
+    "mac": { "category": "public.app-category.developer-tools", "target": ["zip", "dmg"], "identity": null },
+    "win": { "target": ["zip", "portable"] }
+  }
+}

@@ -1,0 +1,43 @@
+name: ui-test-app
+# Electron shell of apps/ui-test: windowless smoke check on three systems, unsigned test builds for Mac and Windows.
+on:
+  push:
+    paths: ['apps/ui-test/**', 'apps/ui-test-electron/**', '.github/workflows/ui-test-app.yml']
+  pull_request:
+    paths: ['apps/ui-test/**', 'apps/ui-test-electron/**', '.github/workflows/ui-test-app.yml']
+  workflow_dispatch:
+jobs:
+  smoke-linux:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: apps/ui-test-electron } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install --no-audit --no-fund
+      - run: xvfb-run -a npm run smoke -- --no-sandbox  # CI container has no SUID sandbox
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    defaults: { run: { working-directory: apps/ui-test-electron } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install --no-audit --no-fund
+      - run: npm run smoke
+      - name: build (unsigned test build)
+        run: npm run dist -- ${{ matrix.os == 'macos-latest' && '--mac --universal' || '--win' }}
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ui-core-test-${{ matrix.os }}
+          path: |
+            apps/ui-test-electron/dist/*.zip
+            apps/ui-test-electron/dist/*.dmg
+            apps/ui-test-electron/dist/*.exe
+          if-no-files-found: error

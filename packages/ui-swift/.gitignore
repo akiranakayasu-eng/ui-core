@@ -1,0 +1,3 @@
+.build/
+UiCoreFFI.xcframework/
+Sources/UiCore/UiCore.swift

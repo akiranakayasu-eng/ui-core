@@ -54,6 +54,56 @@ pub fn ui_kinds(input: String) -> String {
     run(api::kinds, &input)
 }
 
+#[uniffi::export]
+pub fn ui_history_new(input: String) -> String {
+    run(api::history_new, &input)
+}
+
+#[uniffi::export]
+pub fn ui_history_push(input: String) -> String {
+    run(api::history_push, &input)
+}
+
+#[uniffi::export]
+pub fn ui_history_undo(input: String) -> String {
+    run(|r| api::history_move(r, true), &input)
+}
+
+#[uniffi::export]
+pub fn ui_history_redo(input: String) -> String {
+    run(|r| api::history_move(r, false), &input)
+}
+
+#[uniffi::export]
+pub fn ui_history_fail(input: String) -> String {
+    run(api::history_fail, &input)
+}
+
+#[uniffi::export]
+pub fn ui_history_remove_owner(input: String) -> String {
+    run(api::history_remove_owner, &input)
+}
+
+#[uniffi::export]
+pub fn ui_history_state(input: String) -> String {
+    run(api::history_state, &input)
+}
+
+#[uniffi::export]
+pub fn ui_history_free(input: String) -> String {
+    run(api::history_free, &input)
+}
+
+#[uniffi::export]
+pub fn ui_operator_available(input: String) -> String {
+    run(api::operator_available, &input)
+}
+
+#[uniffi::export]
+pub fn ui_operator_finish(input: String) -> String {
+    run(api::operator_finish, &input)
+}
+
 /// Takes no input (the wasm call ignores its input too).
 #[uniffi::export]
 pub fn ui_version() -> String {

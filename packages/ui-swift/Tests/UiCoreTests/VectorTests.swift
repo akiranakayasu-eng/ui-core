@@ -137,6 +137,78 @@ final class VectorTests: XCTestCase {
         }
     }
 
+    func testPanelWithContext() throws {
+        let file = try load("panel-vectors.json")
+        for c in try cases(file, "validateCtx") {
+            let r = try call(uiValidate, ["input": c["input"], "registry": file["registry"],
+                                          "standard": file["standardV2"], "context": c["context"]])
+            expect(r, ["layout": r["layout"], "issues": r["issues"]].compactMapValues { $0 }, c["expect"], name(c))
+        }
+    }
+
+    func testLayoutVersion2() throws {
+        let file = try load("layout-v2-vectors.json")
+        for c in try cases(file) {
+            let r = try call(uiLayoutOp, ["layout": c["input"], "registry": file["registry"], "op": c["op"]])
+            expect(r, r["layout"], c["expect"], name(c))
+        }
+        for c in try cases(file, "validate") {
+            let r = try call(uiValidate, ["input": c["input"], "registry": file["registry"], "standard": c["standard"]])
+            expect(r, ["layout": r["layout"], "issues": r["issues"]].compactMapValues { $0 }, c["expect"], name(c))
+        }
+    }
+
+    /// Every key of `want` must be in `got` and equal; arrays have the same length.
+    private func subset(_ got: Any?, _ want: Any?) -> Bool {
+        if let w = want as? Object {
+            guard let g = got as? Object else { return false }
+            return w.allSatisfy { subset(g[$0.key], $0.value) }
+        }
+        if let w = want as? [Any] {
+            guard let g = got as? [Any], g.count == w.count else { return false }
+            return zip(g, w).allSatisfy { subset($0, $1) }
+        }
+        return same(got, want)
+    }
+
+    func testHistoryWithOwners() throws {
+        let file = try load("history-owner-vectors.json")
+        let calls: [String: (String) -> String] = [
+            "push": uiHistoryPush, "undo": uiHistoryUndo, "redo": uiHistoryRedo, "fail": uiHistoryFail,
+            "remove_owner": uiHistoryRemoveOwner, "state": uiHistoryState, "operator_finish": uiOperatorFinish,
+        ]
+        for c in try cases(file) {
+            let id = try XCTUnwrap(call(uiHistoryNew, ["capacity": c["capacity"]])["id"])
+            for k in try cases(c, "calls") {
+                let fn = try XCTUnwrap(k["fn"] as? String)
+                var request = try XCTUnwrap(k["req"] as? Object).mapValues { $0 as? String == "$h" ? id : $0 }
+                if fn != "operator_finish" { request["id"] = id }
+                if let registry = c["registry"] { request["registry"] = registry }
+                let r = try call(try XCTUnwrap(calls[fn], fn), request)
+                XCTAssertTrue(subset(r, k["expect"]), "\(name(c)) / \(fn): \(r)")
+            }
+            XCTAssertEqual(try call(uiHistoryFree, ["id": id])["ok"] as? Bool, true)
+        }
+        for a in try cases(file, "available") {
+            for k in try cases(a) {
+                let r = try call(uiOperatorAvailable, ["registry": a["registry"], "context": a["context"], "menus": k["menus"]])
+                XCTAssertTrue(subset(r, ["ids": k["ids"]].compactMapValues { $0 }), "\(name(a)): \(r)")
+            }
+        }
+    }
+
+    /// Native hosts call from any thread, so a history id must be known on all of them.
+    func testHistoryIdIsValidOnOtherThreads() throws {
+        let id = try XCTUnwrap(call(uiHistoryNew, ["capacity": 4])["id"])
+        let done = expectation(description: "other thread")
+        var reply = ""
+        let request = String(decoding: try JSONSerialization.data(withJSONObject: ["id": id]), as: UTF8.self)
+        Thread { reply = uiHistoryState(input: request); done.fulfill() }.start()
+        wait(for: [done], timeout: 5)
+        XCTAssertTrue(reply.contains("\"ok\":true"), reply)
+        _ = try call(uiHistoryFree, ["id": id])
+    }
+
     func testVersion() throws {
         let r = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(uiVersion().utf8)) as? Object)
         XCTAssertEqual(r["ok"] as? Bool, true)

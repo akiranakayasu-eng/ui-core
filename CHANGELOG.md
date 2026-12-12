@@ -3,6 +3,10 @@
 [日本語](#日本語) | [English](#english)
 
 ## 日本語
+### 未リリース
+- Swift の束縛に持ち主つき履歴（`ui_history_*`）と操作（`ui_operator_*`）の 10 呼び出しを追加し、0.3.0 の試験データを通す。
+- 履歴の置き場をスレッドごとから全スレッド共有に変更（Swift の別スレッドから呼んでも id が使える）。
+
 ### 0.3.0（追加のみ）
 - 1 本の Undo: 段に持ち主（`owner`）。捨てた段を返す `push`、`fail`、`remove_owner`。状態を持つ wasm 入口 `ui_history_*`。
 - 操作の登録: `ui_operator_available`、`ui_operator_finish`。
@@ -33,6 +37,10 @@
 - アプリは版を固定して取り込む。互換が切れる変更は major を上げ、ここに移行手順を書く。
 
 ## English
+### Unreleased
+- The Swift binding gained the ten `ui_history_*` / `ui_operator_*` calls and runs the 0.3.0 vectors.
+- Histories are now shared by all threads instead of per thread, so ids stay valid for native hosts.
+
 ### 0.3.0 (additive)
 - One Undo: steps carry an `owner`; `push` returns dropped steps; `fail`, `remove_owner`; stateful wasm entries `ui_history_*`.
 - Operator registry: `ui_operator_available`, `ui_operator_finish`.

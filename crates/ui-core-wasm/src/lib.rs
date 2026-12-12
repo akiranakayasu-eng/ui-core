@@ -17,8 +17,8 @@
 //! - ui_operator_finish    {"registry":[Operator],"id":str,"result":"finished"|..,"historyId":n,"owner"?:str,"label"?:str} -> {"ok":true,"step":bool,"dropped":[..]}
 //! - ui_version    "" -> {"ok":true,"version":"..."}
 use ui_core::expr::{Context, Expr};
-use std::cell::RefCell;
 use std::collections::HashMap;
+use std::sync::{LazyLock, Mutex, MutexGuard};
 use ui_core::history::{History, Step};
 use ui_core::operator::{available, Operator, Outcome};
 use ui_core::json::{parse, Value};
@@ -296,8 +296,11 @@ mod tests {
     }
 }
 
-thread_local! {
-    static HISTORIES: RefCell<(u32, HashMap<u32, History>)> = RefCell::new((0, HashMap::new()));
+// Shared by all threads: native hosts (UniFFI) may call from any thread, and an id must stay valid.
+static HISTORIES: LazyLock<Mutex<(u32, HashMap<u32, History>)>> = LazyLock::new(Default::default);
+
+fn histories() -> MutexGuard<'static, (u32, HashMap<u32, History>)> {
+    HISTORIES.lock().unwrap_or_else(|e| e.into_inner())
 }
 
 fn step_json(s: &Step) -> Value {
@@ -317,7 +320,7 @@ fn hist_id(req: &Value) -> Result<u32, String> {
 
 fn with_hist<T>(req: &Value, f: impl FnOnce(&mut History) -> Result<T, String>) -> Result<T, String> {
     let id = hist_id(req)?;
-    HISTORIES.with(|h| f(h.borrow_mut().1.get_mut(&id).ok_or("unknown history id")?))
+    f(histories().1.get_mut(&id).ok_or("unknown history id")?)
 }
 
 fn state_of(h: &History) -> Vec<(String, Value)> {
@@ -332,13 +335,10 @@ fn state_of(h: &History) -> Vec<(String, Value)> {
 pub fn history_new(req: Result<Value, String>) -> Result<Value, String> {
     let req = req?;
     let cap = req.get("capacity").and_then(Value::as_f64).ok_or("capacity")? as usize;
-    let id = HISTORIES.with(|h| {
-        let mut h = h.borrow_mut();
-        h.0 += 1;
-        let id = h.0;
-        h.1.insert(id, History::new(cap));
-        id
-    });
+    let mut all = histories();
+    all.0 += 1;
+    let id = all.0;
+    all.1.insert(id, History::new(cap));
     Ok(ok(vec![("id".into(), Value::Num(id as f64))]))
 }
 
@@ -398,7 +398,7 @@ pub fn history_state(req: Result<Value, String>) -> Result<Value, String> {
 
 pub fn history_free(req: Result<Value, String>) -> Result<Value, String> {
     let id = hist_id(&req?)?;
-    HISTORIES.with(|h| h.borrow_mut().1.remove(&id));
+    histories().1.remove(&id);
     Ok(ok(vec![]))
 }
 

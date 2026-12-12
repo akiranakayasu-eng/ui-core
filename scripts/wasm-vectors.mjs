@@ -1,4 +1,4 @@
-// Runs SyncPlayer's layout-vectors.json (op cases) through the wasm build. Usage: node scripts/wasm-vectors.mjs <ui_core_wasm.wasm>
+// Runs every shared vector file (layout, expr, keymap, history, property, panel) through the wasm build. Usage: node scripts/wasm-vectors.mjs <ui_core_wasm.wasm>
 import { readFileSync } from 'node:fs';
 const wasm = (await WebAssembly.instantiate(readFileSync(process.argv[2]), {})).instance.exports;
 const enc = new TextEncoder(), dec = new TextDecoder();
@@ -21,6 +21,21 @@ for (const c of v.cases) {
   const r = call('ui_layout_op', { layout: c.input, registry: reg, op: c.op });
   if (!r.ok || !same(r.layout, c.expect)) { bad++; console.log('FAIL', c.name, JSON.stringify(r).slice(0, 200)); }
 }
-console.log(`${n - bad}/${n} layout op cases pass through wasm`);
-console.log(JSON.stringify(call('ui_prop', { desc: { name: 'opacity', type: 'number', default: 1, min: 0, max: 1, unit: '%', scale: 100 }, op: 'parse', input: '50%' })));
+const rd = (f) => JSON.parse(readFileSync(new URL('../vectors/' + f, import.meta.url)));
+const check = (label, name, got, want) => { n++; if (!got.ok || !same(got.r ?? got, want)) { bad++; console.log('FAIL', label, name, JSON.stringify(got).slice(0, 200)); } };
+let ev = rd('expr-vectors.json');
+for (const c of ev.cases) { const r = call('ui_expr', { expr: c.expr, context: c.context }); check('expr', c.name, { ok: r.ok, r: r.result }, c.expect); }
+let kv = rd('keymap-vectors.json');
+for (const c of kv.resolve) { const r = call('ui_keymap', { registry: kv.registry, diff: c.diff, surfaces: c.surfaces, context: c.context, event: c.event }); check('keymap', c.name, { ok: r.ok, r: { action: r.action, conflict: r.conflict } }, c.expect); }
+let hv = rd('history-vectors.json');
+for (const c of hv.cases) { const r = call('ui_history', { capacity: c.capacity, ops: c.ops }); check('history', c.name, { ok: r.ok, r: { steps: r.steps, cursor: r.cursor } }, c.expect); }
+let pv = rd('property-vectors.json');
+for (const c of pv.cases) {
+  const r = call('ui_prop', { desc: { name: c.desc, ...pv.descriptors[c.desc] }, op: c.op, input: c.input });
+  if (c.op === 'parse') { n++; const want = c.expect; const good = want.ok === true ? r.ok && same(r.result, want.value) : !r.ok; if (!good) { bad++; console.log('FAIL property', c.name, JSON.stringify(r)); } }
+  else check('property', c.name, { ok: r.ok, r: r.result }, c.expect);
+}
+let nv = rd('panel-vectors.json');
+for (const c of nv.validate) { const r = call('ui_validate', { input: c.input, registry: nv.registry, standard: nv.standard }); check('panel', c.name, { ok: r.ok, r: { layout: r.layout, issues: r.issues } }, c.expect); }
+console.log(`${n - bad}/${n} vector cases pass through wasm (layout op, expr, keymap, history, property, panel)`);
 process.exit(bad ? 1 : 0);

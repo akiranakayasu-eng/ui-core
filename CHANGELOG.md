@@ -4,6 +4,7 @@
 
 ## 日本語
 ### 未リリース
+- ui-web: 狭い領域ではタブの文字を「…」で省略して領域内に収める（見出しの種類ボタンの分、行が詰まるため）。`scripts/ui-web-tab-fit.mjs` で確認。
 - Swift: `UNIVERSAL=1 ./build.sh` と CI（`ui-swift.yml`）で Apple Silicon + Intel のユニバース版 xcframework（zip とチェックサム）を作る。
 - `PanelDef` が任意の `title`・`icon`・`minSize` を読んで持つ（核は使わず、描画側が読む）。不正な `minSize` は拒否。
 - 共通の試験データ `layout-vectors.json` の `text` 23 件を核の `validate` で流す。元の期待と核の規則が違う 5 件は `CORE_RULE` に核の答えを記録。
@@ -52,6 +53,7 @@
 
 ## English
 ### Unreleased
+- ui-web: in narrow areas tab labels shrink with an ellipsis so the tab row stays inside the area (the panel-type button took row space). Checked by `scripts/ui-web-tab-fit.mjs`.
 - Swift: `UNIVERSAL=1 ./build.sh` and CI (`ui-swift.yml`) build a universal xcframework (Apple Silicon + Intel), zipped with a checksum.
 - `PanelDef` reads optional `title`, `icon`, `minSize` (the core only carries them; a renderer reads them); a bad `minSize` is refused.
 - The 23 `text` loading cases of the shared `layout-vectors.json` now run through the core's `validate`; the 5 cases where the original expectation differs from the core's rule are recorded in `CORE_RULE`.

@@ -45,6 +45,7 @@ jobs:
       - run: npm install --no-save --no-audit --no-fund playwright
       - run: npx playwright install --with-deps chromium
       - run: node scripts/ui-web-menu-fit.mjs
+      - run: node scripts/ui-web-tab-fit.mjs
       - run: node scripts/ui-test-drag.mjs
       - run: node scripts/ui-test-core-coverage.mjs
       - run: node scripts/ui-test-menu-audit.mjs

@@ -7,6 +7,9 @@
 - Swift の束縛に持ち主つき履歴（`ui_history_*`）と操作（`ui_operator_*`）の 10 呼び出しを追加し、0.3.0 の試験データを通す。
 - 履歴の置き場をスレッドごとから全スレッド共有に変更（Swift の別スレッドから呼んでも id が使える）。
 
+### 0.4.0（追加のみ）
+- 配置の操作 `setKind`: 開いたパネルの種類を、タブ id を保ったまま入れ替える（Blender のエディタ種類の切り替え）。単一の種類・未登録の種類・最大数に達した種類は拒否（null）。
+
 ### 0.3.0（追加のみ）
 - 1 本の Undo: 段に持ち主（`owner`）。捨てた段を返す `push`、`fail`、`remove_owner`。状態を持つ wasm 入口 `ui_history_*`。
 - 操作の登録: `ui_operator_available`、`ui_operator_finish`。
@@ -40,6 +43,9 @@
 ### Unreleased
 - The Swift binding gained the ten `ui_history_*` / `ui_operator_*` calls and runs the 0.3.0 vectors.
 - Histories are now shared by all threads instead of per thread, so ids stay valid for native hosts.
+
+### 0.4.0 (additive)
+- Layout op `setKind`: switches an open panel's kind in place, keeping the tab id (Blender-style editor-type switch). Refused (null) for single-instance kinds, unregistered kinds, and kinds already at their maximum.
 
 ### 0.3.0 (additive)
 - One Undo: steps carry an `owner`; `push` returns dropped steps; `fail`, `remove_owner`; stateful wasm entries `ui_history_*`.

@@ -228,6 +228,7 @@ pub fn layout_op(req: Result<Value, String>) -> Result<Value, String> {
         "moveTab" => layout.move_tab(need_str(op, "from")?, need_index(op, "tab")?, need_str(op, "to")?, need_index(op, "index")?),
         "resize" => layout.resize(need_str(op, "split")?, need_num(op, "ratio")?),
         "setCollapsed" => layout.set_collapsed(need_str(op, "area")?, op.get("collapsed").and_then(Value::as_bool).ok_or("op.collapsed must be true/false")?),
+        "setKind" => layout.set_kind(&reg, need_str(op, "area")?, need_index(op, "index")?, need_str(op, "kind")?),
         "activate" => layout.activate(need_str(op, "area")?, need_index(op, "index")?),
         "close" => layout.close(&reg, need_str(op, "area")?),
         "isSingle" => return Ok(ok(vec![("result".into(), Value::Bool(is_single(&reg, need_str(op, "kind")?)))])),

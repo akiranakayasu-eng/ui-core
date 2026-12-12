@@ -170,6 +170,30 @@ impl Layout {
         self.replacing(path, Node::Area { tabs: tabs.clone(), active: index, collapsed })
     }
 
+    /// Changes the kind of tab `index` in place (Blender's editor-type menu). The tab keeps its id, so the host keeps
+    /// whatever state it stores under that id. Not allowed: an unregistered kind, a single kind either way (it cannot
+    /// be replaced and cannot be made twice), or a kind already at its `maxInstances`.
+    pub fn set_kind(&self, reg: &[PanelDef], path: &str, index: usize, kind: &str) -> Option<Layout> {
+        let (tabs, active, collapsed) = self.area(path)?;
+        let tab = tabs.get(index)?;
+        let def = reg.iter().find(|d| d.kind == kind)?;
+        if tab.kind == kind {
+            return Some(self.clone());
+        }
+        if is_single(reg, &tab.kind) || is_single(reg, kind) {
+            return None;
+        }
+        if let Some(max) = def.max_instances {
+            let have = self.area_paths().iter().filter_map(|p| self.area(p)).flat_map(|(t, _, _)| t.iter()).filter(|t| t.kind == kind).count();
+            if have >= max {
+                return None;
+            }
+        }
+        let mut tabs = tabs.clone();
+        tabs[index].kind = kind.to_string();
+        self.replacing(path, Node::Area { tabs, active, collapsed })
+    }
+
     pub fn set_collapsed(&self, path: &str, collapsed: bool) -> Option<Layout> {
         let (tabs, active, _) = self.area(path)?;
         self.replacing(path, Node::Area { tabs: tabs.clone(), active, collapsed })

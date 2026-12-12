@@ -11,6 +11,11 @@
   },
   {
    "kind": "debug"
+  },
+  {
+   "kind": "solo",
+   "minInstances": 0,
+   "maxInstances": 1
   }
  ],
  "cases": [
@@ -552,6 +557,424 @@
      "collapsed": false
     }
    }
+  },
+  {
+   "name": "setKind changes the kind and keeps the tab id",
+   "input": {
+    "version": 2,
+    "root": {
+     "axis": "h",
+     "ratio": 0.5,
+     "a": {
+      "tabs": [
+       {
+        "id": "t1",
+        "kind": "viewer"
+       }
+      ],
+      "active": 0,
+      "collapsed": false
+     },
+     "b": {
+      "tabs": [
+       {
+        "id": "t2",
+        "kind": "stack"
+       },
+       {
+        "id": "t3",
+        "kind": "debug"
+       }
+      ],
+      "active": 1,
+      "collapsed": false
+     }
+    }
+   },
+   "op": {
+    "type": "setKind",
+    "area": "b",
+    "index": 1,
+    "kind": "stack"
+   },
+   "expect": {
+    "version": 2,
+    "root": {
+     "axis": "h",
+     "ratio": 0.5,
+     "a": {
+      "tabs": [
+       {
+        "id": "t1",
+        "kind": "viewer"
+       }
+      ],
+      "active": 0,
+      "collapsed": false
+     },
+     "b": {
+      "tabs": [
+       {
+        "id": "t2",
+        "kind": "stack"
+       },
+       {
+        "id": "t3",
+        "kind": "stack"
+       }
+      ],
+      "active": 1,
+      "collapsed": false
+     }
+    }
+   }
+  },
+  {
+   "name": "setKind to the same kind changes nothing",
+   "input": {
+    "version": 2,
+    "root": {
+     "axis": "h",
+     "ratio": 0.5,
+     "a": {
+      "tabs": [
+       {
+        "id": "t1",
+        "kind": "viewer"
+       }
+      ],
+      "active": 0,
+      "collapsed": false
+     },
+     "b": {
+      "tabs": [
+       {
+        "id": "t2",
+        "kind": "stack"
+       },
+       {
+        "id": "t3",
+        "kind": "debug"
+       }
+      ],
+      "active": 1,
+      "collapsed": false
+     }
+    }
+   },
+   "op": {
+    "type": "setKind",
+    "area": "b",
+    "index": 0,
+    "kind": "stack"
+   },
+   "expect": {
+    "version": 2,
+    "root": {
+     "axis": "h",
+     "ratio": 0.5,
+     "a": {
+      "tabs": [
+       {
+        "id": "t1",
+        "kind": "viewer"
+       }
+      ],
+      "active": 0,
+      "collapsed": false
+     },
+     "b": {
+      "tabs": [
+       {
+        "id": "t2",
+        "kind": "stack"
+       },
+       {
+        "id": "t3",
+        "kind": "debug"
+       }
+      ],
+      "active": 1,
+      "collapsed": false
+     }
+    }
+   }
+  },
+  {
+   "name": "setKind respects maxInstances of a limited kind",
+   "input": {
+    "version": 2,
+    "root": {
+     "axis": "h",
+     "ratio": 0.5,
+     "a": {
+      "tabs": [
+       {
+        "id": "t1",
+        "kind": "viewer"
+       }
+      ],
+      "active": 0,
+      "collapsed": false
+     },
+     "b": {
+      "tabs": [
+       {
+        "id": "t2",
+        "kind": "stack"
+       },
+       {
+        "id": "t3",
+        "kind": "debug"
+       }
+      ],
+      "active": 1,
+      "collapsed": false
+     }
+    }
+   },
+   "op": {
+    "type": "setKind",
+    "area": "b",
+    "index": 0,
+    "kind": "solo"
+   },
+   "expect": {
+    "version": 2,
+    "root": {
+     "axis": "h",
+     "ratio": 0.5,
+     "a": {
+      "tabs": [
+       {
+        "id": "t1",
+        "kind": "viewer"
+       }
+      ],
+      "active": 0,
+      "collapsed": false
+     },
+     "b": {
+      "tabs": [
+       {
+        "id": "t2",
+        "kind": "solo"
+       },
+       {
+        "id": "t3",
+        "kind": "debug"
+       }
+      ],
+      "active": 1,
+      "collapsed": false
+     }
+    }
+   }
+  },
+  {
+   "name": "setKind refuses to replace a single kind",
+   "input": {
+    "version": 2,
+    "root": {
+     "axis": "h",
+     "ratio": 0.5,
+     "a": {
+      "tabs": [
+       {
+        "id": "t1",
+        "kind": "viewer"
+       }
+      ],
+      "active": 0,
+      "collapsed": false
+     },
+     "b": {
+      "tabs": [
+       {
+        "id": "t2",
+        "kind": "stack"
+       },
+       {
+        "id": "t3",
+        "kind": "debug"
+       }
+      ],
+      "active": 1,
+      "collapsed": false
+     }
+    }
+   },
+   "op": {
+    "type": "setKind",
+    "area": "a",
+    "index": 0,
+    "kind": "stack"
+   },
+   "expect": null
+  },
+  {
+   "name": "setKind refuses to make a single kind",
+   "input": {
+    "version": 2,
+    "root": {
+     "axis": "h",
+     "ratio": 0.5,
+     "a": {
+      "tabs": [
+       {
+        "id": "t1",
+        "kind": "viewer"
+       }
+      ],
+      "active": 0,
+      "collapsed": false
+     },
+     "b": {
+      "tabs": [
+       {
+        "id": "t2",
+        "kind": "stack"
+       },
+       {
+        "id": "t3",
+        "kind": "debug"
+       }
+      ],
+      "active": 1,
+      "collapsed": false
+     }
+    }
+   },
+   "op": {
+    "type": "setKind",
+    "area": "b",
+    "index": 0,
+    "kind": "viewer"
+   },
+   "expect": null
+  },
+  {
+   "name": "setKind refuses an unregistered kind",
+   "input": {
+    "version": 2,
+    "root": {
+     "axis": "h",
+     "ratio": 0.5,
+     "a": {
+      "tabs": [
+       {
+        "id": "t1",
+        "kind": "viewer"
+       }
+      ],
+      "active": 0,
+      "collapsed": false
+     },
+     "b": {
+      "tabs": [
+       {
+        "id": "t2",
+        "kind": "stack"
+       },
+       {
+        "id": "t3",
+        "kind": "debug"
+       }
+      ],
+      "active": 1,
+      "collapsed": false
+     }
+    }
+   },
+   "op": {
+    "type": "setKind",
+    "area": "b",
+    "index": 0,
+    "kind": "nope"
+   },
+   "expect": null
+  },
+  {
+   "name": "setKind refuses an index out of range",
+   "input": {
+    "version": 2,
+    "root": {
+     "axis": "h",
+     "ratio": 0.5,
+     "a": {
+      "tabs": [
+       {
+        "id": "t1",
+        "kind": "viewer"
+       }
+      ],
+      "active": 0,
+      "collapsed": false
+     },
+     "b": {
+      "tabs": [
+       {
+        "id": "t2",
+        "kind": "stack"
+       },
+       {
+        "id": "t3",
+        "kind": "debug"
+       }
+      ],
+      "active": 1,
+      "collapsed": false
+     }
+    }
+   },
+   "op": {
+    "type": "setKind",
+    "area": "b",
+    "index": 5,
+    "kind": "stack"
+   },
+   "expect": null
+  },
+  {
+   "name": "setKind refuses a kind already at maxInstances",
+   "input": {
+    "version": 2,
+    "root": {
+     "axis": "h",
+     "ratio": 0.5,
+     "a": {
+      "tabs": [
+       {
+        "id": "t1",
+        "kind": "viewer"
+       }
+      ],
+      "active": 0,
+      "collapsed": false
+     },
+     "b": {
+      "tabs": [
+       {
+        "id": "t2",
+        "kind": "solo"
+       },
+       {
+        "id": "t3",
+        "kind": "debug"
+       }
+      ],
+      "active": 1,
+      "collapsed": false
+     }
+    }
+   },
+   "op": {
+    "type": "setKind",
+    "area": "b",
+    "index": 1,
+    "kind": "solo"
+   },
+   "expect": null
   }
  ],
  "validate": [

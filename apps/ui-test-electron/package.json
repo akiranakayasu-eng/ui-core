@@ -1,7 +1,7 @@
 {
   "name": "ui-core-test-app",
   "productName": "ui-core Test",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Electron shell for apps/ui-test (the ui-core UI test app). The shell lives in apps/, never in the core or ui-web.",
   "private": true,
   "main": "main.js",

@@ -1,0 +1,29 @@
+// Embeds the ui-web renderer and stylesheet into apps/ui-test/index.html (the page is one self-contained file).
+//   node scripts/build-ui-test.mjs            rewrite the embedded copies
+//   node scripts/build-ui-test.mjs --check    fail if they are out of date (CI)
+//   node scripts/build-ui-test.mjs --wasm f   also embed the wasm file f (base64)
+import fs from 'node:fs';
+const args = process.argv.slice(2);
+const page = 'apps/ui-test/index.html';
+let html = fs.readFileSync(page, 'utf8');
+const render = fs.readFileSync('packages/ui-web/render.js', 'utf8').replace(/^export /gm, '');
+const css = fs.readFileSync('packages/ui-web/ui-web.css', 'utf8');
+const js = `const UiWeb=(()=>{\n${render}\nreturn {createRenderer,areaPaths,nodeAt,ratioFromDrag};\n})();`;
+const swap = (text, tag, body) => {
+  const re = new RegExp(`(/\\*${tag}:BEGIN\\*/)[\\s\\S]*?(/\\*${tag}:END\\*/)`);
+  if (!re.test(text)) throw new Error(`marker ${tag} missing in ${page}`);
+  return text.replace(re, (_, a, b) => `${a}\n${body}\n${b}`);
+};
+let next = swap(swap(html, 'UIWEB-CSS', css), 'UIWEB-JS', js);
+const w = args.indexOf('--wasm');
+if (w >= 0) {
+  const b64 = fs.readFileSync(args[w + 1]).toString('base64');
+  next = next.replace(/const WASM_B64="[A-Za-z0-9+/=]*"/, () => `const WASM_B64="${b64}"`);
+}
+if (args.includes('--check')) {
+  if (next !== html) { console.error('apps/ui-test/index.html is out of date: run node scripts/build-ui-test.mjs'); process.exit(1); }
+  console.log('ui-test build: up to date');
+} else {
+  fs.writeFileSync(page, next);
+  console.log('ui-test build: written');
+}

@@ -10,7 +10,7 @@ try { browser = await chromium.launch(); } catch (e) { console.log('ui-test drag
 const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
-await page.goto(new URL('../apps/ui-test/index.html', import.meta.url).href.replace(/^file:\/\/\//, 'file:///'));
+await page.goto(new URL('../apps/ui-test/index.html', import.meta.url).href + '?view=classic');
 await page.waitForFunction(() => window.__test && window.__test.layout);
 const centre = async (el) => { const b = await el.boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; };
 const drag = async (el, dx, dy) => {

@@ -168,8 +168,10 @@ fn layout_ops() {
         let s = |k: &str| op.get(k).and_then(Value::as_str).unwrap_or("").to_string();
         let f = |k: &str| op.get(k).and_then(Value::as_f64).unwrap_or(0.0);
         let got = match op.get("type").and_then(Value::as_str).unwrap() {
-            "split" => layout.split(&reg, &s("area"), &s("axis"), f("ratio"), &s("kind"), op.get("id").and_then(Value::as_str)),
+            "split" => ui_core::layout::parse_side(op.get("side").and_then(Value::as_str))
+                .and_then(|b| layout.split_at(&reg, &s("area"), &s("axis"), f("ratio"), &s("kind"), op.get("id").and_then(Value::as_str), b)),
             "join" => layout.join(&s("keep"), &s("remove")),
+            "splitTab" => ui_core::layout::parse_side(op.get("side").and_then(Value::as_str)).and_then(|b| layout.split_tab(&s("area"), f("index") as usize, &s("axis"), f("ratio"), b)),
             "swap" => layout.swap(&s("a"), &s("b")),
             "moveTab" => layout.move_tab(&s("from"), f("tab") as usize, &s("to"), f("index") as usize),
             "resize" => layout.resize(&s("split"), f("ratio")),
@@ -240,8 +242,10 @@ fn layout_extra() {
         let f = |k: &str| op.get(k).and_then(Value::as_f64).unwrap_or(0.0);
         let got = match op.get("type").and_then(Value::as_str).unwrap() {
             "activate" => layout.activate(&s("area"), f("index") as usize),
-            "split" => layout.split(&reg, &s("area"), &s("axis"), f("ratio"), &s("kind"), op.get("id").and_then(Value::as_str)),
+            "split" => ui_core::layout::parse_side(op.get("side").and_then(Value::as_str))
+                .and_then(|b| layout.split_at(&reg, &s("area"), &s("axis"), f("ratio"), &s("kind"), op.get("id").and_then(Value::as_str), b)),
             "join" => layout.join(&s("keep"), &s("remove")),
+            "splitTab" => ui_core::layout::parse_side(op.get("side").and_then(Value::as_str)).and_then(|b| layout.split_tab(&s("area"), f("index") as usize, &s("axis"), f("ratio"), b)),
             other => panic!("unknown op {other}"),
         };
         let want = c.get("expect").unwrap();
@@ -270,9 +274,11 @@ fn layout_v2() {
         let s = |k: &str| op.get(k).and_then(Value::as_str).unwrap_or("").to_string();
         let f = |k: &str| op.get(k).and_then(Value::as_f64).unwrap_or(0.0);
         let got = match op.get("type").and_then(Value::as_str).unwrap() {
-            "split" => layout.split(&reg, &s("area"), &s("axis"), f("ratio"), &s("kind"), op.get("id").and_then(Value::as_str)),
+            "split" => ui_core::layout::parse_side(op.get("side").and_then(Value::as_str))
+                .and_then(|b| layout.split_at(&reg, &s("area"), &s("axis"), f("ratio"), &s("kind"), op.get("id").and_then(Value::as_str), b)),
             "moveTab" => layout.move_tab(&s("from"), f("tab") as usize, &s("to"), f("index") as usize),
             "join" => layout.join(&s("keep"), &s("remove")),
+            "splitTab" => ui_core::layout::parse_side(op.get("side").and_then(Value::as_str)).and_then(|b| layout.split_tab(&s("area"), f("index") as usize, &s("axis"), f("ratio"), b)),
             "swap" => layout.swap(&s("a"), &s("b")),
             "activate" => layout.activate(&s("area"), f("index") as usize),
             "setKind" => layout.set_kind(&reg, &s("area"), f("index") as usize, &s("kind")),

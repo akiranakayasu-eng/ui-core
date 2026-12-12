@@ -12,7 +12,7 @@ const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
-await page.goto(pathToFileURL(path.resolve('apps/ui-test/index.html')).href);
+await page.goto(pathToFileURL(path.resolve('apps/ui-test/index.html')).href + '?view=classic');
 await page.waitForFunction(() => window.__test && window.__test.layout);
 const reset = async () => { await page.evaluate(() => window.__test.run('layout.workspace.reset', {})); await page.evaluate(() => window.__test.run('scene.object.add', {})); };
 const state = () => page.evaluate(() => JSON.stringify([window.__test.layout, window.__test.activePath, window.__test.objs.length, window.__test.H.cur]));

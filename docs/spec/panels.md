@@ -51,6 +51,8 @@ The layout tree (Layout/Workspace shape and operations) comes from SyncPlayer's 
 
 **3. Switching kinds** keeps per-kind state (folds, scroll); the app owns the state, the core owns only kinds and order. Panels supplied by other libraries (e.g. nodebase's node canvas) plug in through the same registry.
 
+**7. split side and splitTab (0.5.0).** `split` takes an optional `side`: `"after"` (default; the new area is the second child: right / below) or `"before"` (the new area is the first child: left / above; `ratio` is then the new area's share); any other value is refused. `splitTab {area, index, axis, ratio, side?}` moves the tab at `index` out of an area with two or more tabs into a new neighbouring area, keeping its id (the reverse of `join`); refused for a one-tab area or a bad index. 日本語: `split` の `side`（`before` で左・上）と `splitTab`（タブ id を保って分けて出す。`join` の逆）。
+
 **6. Display data.** A registered panel may carry `title`, `icon`, `minSize {w,h}` (≥ 0). The core reads and keeps them but never uses them; a renderer does. A negative or missing-side `minSize` is refused. 日本語: 表示用の情報（title・icon・minSize）を登録に持てる。核は使わず、描画側が読む。
 
 **5. setKind (0.4.0).** Layout op `{type:"setKind", area, index, kind}` changes an open tab's kind in place; the tab id is kept (so per-tab app state stays addressable). Refused (null) when the new or old kind is single-instance, the new kind is unregistered, or the new kind is at its `maxInstances`. Same kind = no change. 日本語: 開いたパネルの種類をタブ id を保ったまま入れ替える。単一の種類・未登録・最大数到達は拒否。

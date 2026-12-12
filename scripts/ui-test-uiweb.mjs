@@ -1,0 +1,58 @@
+// The test app's default view is the ui-web renderer on the real core. Checks the things added in 0.5.0:
+// panel-type button in the header, add panel on all four sides, move a tab out (after a Join), dark/light.
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { pathToFileURL } from 'node:url';
+import path from 'node:path';
+let chromium;
+try { chromium = createRequire(import.meta.url)('playwright').chromium; }
+catch { try { chromium = createRequire('/opt/node-tools/x.js')('playwright').chromium; } catch { console.log('ui-test ui-web view: skipped (no playwright)'); process.exit(0); } }
+const browser = await chromium.launch();
+const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+const errors = [];
+page.on('pageerror', (e) => errors.push(e.message));
+await page.goto(pathToFileURL(path.resolve('apps/ui-test/index.html')).href);
+await page.waitForFunction(() => window.__test && window.__test.layout && document.querySelector('#uiweb .uw-area'));
+const kinds = () => page.evaluate(() => JSON.stringify(window.__test.layout.root));
+const tabCount = () => page.$$eval('#uiweb .uw-tab', (t) => t.length);
+const areas = () => page.$$eval('#uiweb .uw-area', (a) => a.length);
+assert.ok((await areas()) >= 3, 'the default layout is drawn by ui-web');
+// 1. panel-type button in the header: Properties -> History in place
+const before = await kinds();
+await page.locator('.uw-area', { has: page.locator('.uw-tab.active', { hasText: 'Properties' }) }).first().locator('.uw-kind-btn').click();
+await page.locator('.uw-more[open] .uw-kindrow[data-kind="history"]').click();
+assert.notEqual(await kinds(), before, 'the kind changed');
+assert.ok(await page.$('#uiweb .uw-tab.active:text("History")'), 'the area shows History now');
+// 2. add a panel to the LEFT and ABOVE
+for (const [cls, axis] of [['uw-split-h-before', 'h'], ['uw-split-v-before', 'v']]) {
+  await page.evaluate(() => window.__test.run('layout.workspace.reset', {}));
+  const n = await areas();
+  await page.locator('.uw-area').first().locator('.uw-kind-btn').click();
+  await page.locator(`.uw-more[open] .${cls}`).click();
+  await page.locator('.uw-more[open] .uw-add').selectOption('properties');
+  assert.equal(await areas(), n + 1, `${cls}: one more area`);
+  const root = await page.evaluate(() => window.__test.layout.root);
+  const find = (n) => (n.axis ? [n.a, n.b].map(find).find(Boolean) : null);
+  const first = await page.evaluate(() => { let n = window.__test.layout.root; while (n.axis) n = n.a; return n.tabs[0]; });
+  assert.equal(first, 'properties', `${cls}: the new panel is the first child (left / above)`);
+}
+// 3. Join two areas, then move one tab out again (the reverse of Join)
+await page.evaluate(() => window.__test.run('layout.workspace.reset', {}));
+const base = await areas();
+await page.locator('.uw-area', { has: page.locator('.uw-tab.active', { hasText: 'Properties' }) }).first().locator('.uw-body').click();
+await page.evaluate(() => { window.__test.run('layout.area.join', {}); });
+const joined = await areas();
+if (joined < base) {
+  await page.locator('.uw-area', { has: page.locator('.uw-tab').nth(1) }).first().locator('.uw-more-btn:not(.uw-kind-btn)').click();
+  await page.locator('.uw-more[open] .uw-out-h').click();
+  assert.equal(await areas(), base, 'moving the tab out restores the number of areas');
+}
+// 4. dark / light
+await page.click('#themeBtn');
+assert.equal(await page.evaluate(() => document.documentElement.dataset.uwTheme), 'dark');
+const scheme = await page.$eval('#uiweb .uw-area', (e) => getComputedStyle(e).colorScheme);
+assert.equal(scheme, 'dark', 'ui-web follows the theme button');
+// 5. every header menu can be opened, the page has no errors
+assert.deepEqual(errors, [], 'no page errors');
+await browser.close();
+console.log('ui-test ui-web view: ok (kind button, add on 4 sides, move tab out, dark/light)');

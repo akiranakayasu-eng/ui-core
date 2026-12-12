@@ -10,6 +10,10 @@
 - Swift の束縛に持ち主つき履歴（`ui_history_*`）と操作（`ui_operator_*`）の 10 呼び出しを追加し、0.3.0 の試験データを通す。
 - 履歴の置き場をスレッドごとから全スレッド共有に変更（Swift の別スレッドから呼んでも id が使える）。
 
+### 0.5.0（追加のみ）
+- 配置の操作 `split` に任意の `side`（`"before"` で新しい領域を左・上に、既定は右・下）。`splitTab`: 複数タブの領域から 1 つのタブを、タブ id を保ったまま隣の新しい領域へ分けて出す（`join` の逆）。
+- ui-web: 見た目を作り直し（設計値 `--uw-*` に集約、ダーク・ライトを `data-uw-theme` で切り替え、ホバー・選択・分割線の掴みやすさ、タブの下線、ヘッダーのアイコン）。見出しの「種類ボタン」でパネルの種類をその場で切り替え。「パネルを追加」を右・下に加えて左・上にも。「このタブを分けて出す」。`core.canLayoutOp`（試しに通して許可を調べる）。パネルは任意の `icon` を渡せる。
+
 ### 0.4.1（修正）
 - `close` が、領域を閉じると `minInstances` を下回る種類を持つときは拒否する（これまでは「最小 1・最大 1」の種類だけ）。
 - `split` が、登録の `maxInstances` に達した種類の追加も拒否する（これまでは「最小 1・最大 1」の種類だけ拒否し、`setKind` と食い違っていた）。
@@ -53,6 +57,10 @@
 - The 23 `text` loading cases of the shared `layout-vectors.json` now run through the core's `validate`; the 5 cases where the original expectation differs from the core's rule are recorded in `CORE_RULE`.
 - The Swift binding gained the ten `ui_history_*` / `ui_operator_*` calls and runs the 0.3.0 vectors.
 - Histories are now shared by all threads instead of per thread, so ids stay valid for native hosts.
+
+### 0.5.0 (additive)
+- Layout op `split` takes an optional `side` (`"before"` puts the new area left of / above; default right / below). New `splitTab` moves one tab out of a multi-tab area into a new neighbouring area keeping its id (the reverse of `join`).
+- ui-web: new look (design tokens `--uw-*`, dark/light via `data-uw-theme`, hover/selected states, easier-to-grab dividers, tab underline, header icons). A panel-type button in the header switches the kind in place. "Add panel" now also to the left and above. "Move this tab out". `core.canLayoutOp` (dry run). Panels may pass an `icon`.
 
 ### 0.4.1 (fix)
 - `close` now refuses an area whose kinds would fall below their `minInstances` (before, only "min 1 / max 1" kinds were protected).

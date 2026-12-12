@@ -34,15 +34,15 @@ async function runSmoke(win) {
   const checks = [];
   const check = (name, pass, detail) => checks.push({ name, pass: Boolean(pass), detail });
 
-  const vpath = await js(win, `document.querySelector('.split.v > .d').dataset.div`);
+  const vpath = await js(win, `document.querySelector('.uw-flow-v > .uw-divider').dataset.path`);
   const ratio = () => js(win, `(()=>{let n=window.__test.layout.root;for(const c of ${JSON.stringify(vpath)})n=c==='a'?n.a:n.b;return n.ratio})()`);
   const r0 = await ratio();
-  await drag(win, await rectOf('.split.v > .d'), 0, 90);
+  await drag(win, await rectOf('.uw-flow-v > .uw-divider'), 0, 90);
   const r1 = await ratio();
   check('vertical divider: drag down raises ratio', r1 > r0 + 0.1, [r0, r1]);
 
   const hr0 = await js(win, 'window.__test.layout.root.ratio');
-  await drag(win, await rectOf('#layout > .split.h > .d'), -120, 0);
+  await drag(win, await rectOf('#uiweb > .uw-flow-h > .uw-divider'), -120, 0);
   const hr1 = await js(win, 'window.__test.layout.root.ratio');
   check('horizontal divider: drag left lowers ratio', hr1 < hr0 - 0.05, [hr0, hr1]);
 

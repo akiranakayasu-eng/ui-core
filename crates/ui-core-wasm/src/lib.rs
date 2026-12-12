@@ -222,7 +222,19 @@ pub fn layout_op(req: Result<Value, String>) -> Result<Value, String> {
         .collect::<Result<_, _>>()?;
     let op = req.get("op").ok_or("op")?;
     let got = match need_str(op, "type")? {
-        "split" => layout.split(&reg, need_str(op, "area")?, need_str(op, "axis")?, need_num(op, "ratio")?, need_str(op, "kind")?, op.get("id").and_then(Value::as_str)),
+        "split" => {
+            // optional "side": "after" (default: new area right of / below) or "before" (left of / above)
+            let Some(before) = ui_core::layout::parse_side(op.get("side").and_then(Value::as_str)) else {
+                return Ok(ok(vec![("layout".into(), Value::Null)]));
+            };
+            layout.split_at(&reg, need_str(op, "area")?, need_str(op, "axis")?, need_num(op, "ratio")?, need_str(op, "kind")?, op.get("id").and_then(Value::as_str), before)
+        }
+        "splitTab" => {
+            let Some(before) = ui_core::layout::parse_side(op.get("side").and_then(Value::as_str)) else {
+                return Ok(ok(vec![("layout".into(), Value::Null)]));
+            };
+            layout.split_tab(need_str(op, "area")?, need_index(op, "index")?, need_str(op, "axis")?, need_num(op, "ratio")?, before)
+        }
         "join" => layout.join(need_str(op, "keep")?, need_str(op, "remove")?),
         "swap" => layout.swap(need_str(op, "a")?, need_str(op, "b")?),
         "moveTab" => layout.move_tab(need_str(op, "from")?, need_index(op, "tab")?, need_str(op, "to")?, need_index(op, "index")?),

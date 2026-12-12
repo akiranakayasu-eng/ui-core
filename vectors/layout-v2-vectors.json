@@ -1017,6 +1017,385 @@
     "kind": "solo"
    },
    "expect": null
+  },
+  {
+   "name": "split with side before puts the new area first (left / above)",
+   "input": {
+    "version": 2,
+    "root": {
+     "axis": "h",
+     "ratio": 0.5,
+     "a": {
+      "tabs": [
+       {
+        "id": "t1",
+        "kind": "viewer"
+       }
+      ],
+      "active": 0,
+      "collapsed": false
+     },
+     "b": {
+      "tabs": [
+       {
+        "id": "t2",
+        "kind": "stack"
+       },
+       {
+        "id": "t3",
+        "kind": "debug"
+       }
+      ],
+      "active": 0,
+      "collapsed": false
+     }
+    }
+   },
+   "op": {
+    "type": "split",
+    "area": "b",
+    "axis": "h",
+    "ratio": 0.4,
+    "kind": "debug",
+    "side": "before"
+   },
+   "expect": {
+    "version": 2,
+    "root": {
+     "axis": "h",
+     "ratio": 0.5,
+     "a": {
+      "tabs": [
+       {
+        "id": "t1",
+        "kind": "viewer"
+       }
+      ],
+      "active": 0,
+      "collapsed": false
+     },
+     "b": {
+      "axis": "h",
+      "ratio": 0.4,
+      "a": {
+       "tabs": [
+        {
+         "id": "t4",
+         "kind": "debug"
+        }
+       ],
+       "active": 0,
+       "collapsed": false
+      },
+      "b": {
+       "tabs": [
+        {
+         "id": "t2",
+         "kind": "stack"
+        },
+        {
+         "id": "t3",
+         "kind": "debug"
+        }
+       ],
+       "active": 0,
+       "collapsed": false
+      }
+     }
+    }
+   }
+  },
+  {
+   "name": "split with an unknown side is refused",
+   "input": {
+    "version": 2,
+    "root": {
+     "axis": "h",
+     "ratio": 0.5,
+     "a": {
+      "tabs": [
+       {
+        "id": "t1",
+        "kind": "viewer"
+       }
+      ],
+      "active": 0,
+      "collapsed": false
+     },
+     "b": {
+      "tabs": [
+       {
+        "id": "t2",
+        "kind": "stack"
+       },
+       {
+        "id": "t3",
+        "kind": "debug"
+       }
+      ],
+      "active": 0,
+      "collapsed": false
+     }
+    }
+   },
+   "op": {
+    "type": "split",
+    "area": "b",
+    "axis": "h",
+    "ratio": 0.4,
+    "kind": "debug",
+    "side": "middle"
+   },
+   "expect": null
+  },
+  {
+   "name": "splitTab moves a tab out into a new area to the right, keeping its id",
+   "input": {
+    "version": 2,
+    "root": {
+     "axis": "h",
+     "ratio": 0.5,
+     "a": {
+      "tabs": [
+       {
+        "id": "t1",
+        "kind": "viewer"
+       }
+      ],
+      "active": 0,
+      "collapsed": false
+     },
+     "b": {
+      "tabs": [
+       {
+        "id": "t2",
+        "kind": "stack"
+       },
+       {
+        "id": "t3",
+        "kind": "debug"
+       }
+      ],
+      "active": 0,
+      "collapsed": false
+     }
+    }
+   },
+   "op": {
+    "type": "splitTab",
+    "area": "b",
+    "index": 1,
+    "axis": "h",
+    "ratio": 0.5
+   },
+   "expect": {
+    "version": 2,
+    "root": {
+     "axis": "h",
+     "ratio": 0.5,
+     "a": {
+      "tabs": [
+       {
+        "id": "t1",
+        "kind": "viewer"
+       }
+      ],
+      "active": 0,
+      "collapsed": false
+     },
+     "b": {
+      "axis": "h",
+      "ratio": 0.5,
+      "a": {
+       "tabs": [
+        {
+         "id": "t2",
+         "kind": "stack"
+        }
+       ],
+       "active": 0,
+       "collapsed": false
+      },
+      "b": {
+       "tabs": [
+        {
+         "id": "t3",
+         "kind": "debug"
+        }
+       ],
+       "active": 0,
+       "collapsed": false
+      }
+     }
+    }
+   }
+  },
+  {
+   "name": "splitTab before puts the tab left of the rest and fixes the active tab",
+   "input": {
+    "version": 2,
+    "root": {
+     "axis": "h",
+     "ratio": 0.5,
+     "a": {
+      "tabs": [
+       {
+        "id": "t1",
+        "kind": "viewer"
+       }
+      ],
+      "active": 0,
+      "collapsed": false
+     },
+     "b": {
+      "tabs": [
+       {
+        "id": "t2",
+        "kind": "stack"
+       },
+       {
+        "id": "t3",
+        "kind": "debug"
+       }
+      ],
+      "active": 1,
+      "collapsed": false
+     }
+    }
+   },
+   "op": {
+    "type": "splitTab",
+    "area": "b",
+    "index": 0,
+    "axis": "v",
+    "ratio": 0.5,
+    "side": "before"
+   },
+   "expect": {
+    "version": 2,
+    "root": {
+     "axis": "h",
+     "ratio": 0.5,
+     "a": {
+      "tabs": [
+       {
+        "id": "t1",
+        "kind": "viewer"
+       }
+      ],
+      "active": 0,
+      "collapsed": false
+     },
+     "b": {
+      "axis": "v",
+      "ratio": 0.5,
+      "a": {
+       "tabs": [
+        {
+         "id": "t2",
+         "kind": "stack"
+        }
+       ],
+       "active": 0,
+       "collapsed": false
+      },
+      "b": {
+       "tabs": [
+        {
+         "id": "t3",
+         "kind": "debug"
+        }
+       ],
+       "active": 0,
+       "collapsed": false
+      }
+     }
+    }
+   }
+  },
+  {
+   "name": "splitTab refuses an area with one tab",
+   "input": {
+    "version": 2,
+    "root": {
+     "axis": "h",
+     "ratio": 0.5,
+     "a": {
+      "tabs": [
+       {
+        "id": "t1",
+        "kind": "viewer"
+       }
+      ],
+      "active": 0,
+      "collapsed": false
+     },
+     "b": {
+      "tabs": [
+       {
+        "id": "t2",
+        "kind": "stack"
+       },
+       {
+        "id": "t3",
+        "kind": "debug"
+       }
+      ],
+      "active": 0,
+      "collapsed": false
+     }
+    }
+   },
+   "op": {
+    "type": "splitTab",
+    "area": "a",
+    "index": 0,
+    "axis": "h",
+    "ratio": 0.5
+   },
+   "expect": null
+  },
+  {
+   "name": "splitTab refuses a tab index out of range",
+   "input": {
+    "version": 2,
+    "root": {
+     "axis": "h",
+     "ratio": 0.5,
+     "a": {
+      "tabs": [
+       {
+        "id": "t1",
+        "kind": "viewer"
+       }
+      ],
+      "active": 0,
+      "collapsed": false
+     },
+     "b": {
+      "tabs": [
+       {
+        "id": "t2",
+        "kind": "stack"
+       },
+       {
+        "id": "t3",
+        "kind": "debug"
+       }
+      ],
+      "active": 0,
+      "collapsed": false
+     }
+    }
+   },
+   "op": {
+    "type": "splitTab",
+    "area": "b",
+    "index": 5,
+    "axis": "h",
+    "ratio": 0.5
+   },
+   "expect": null
   }
  ],
  "validate": [

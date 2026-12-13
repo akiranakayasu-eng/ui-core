@@ -507,3 +507,6 @@
 .uw-pa:hover:not(:disabled) { background: var(--uw-accent-soft); }
 .uw-pa[aria-pressed='true'] { background: var(--uw-accent-soft); border-color: var(--uw-accent); }
 .uw-pa:disabled { opacity: 0.4; cursor: default; }
+
+/* language: English is the default; data-uw-lang="ja" shows Japanese only, "both" shows both (set on any ancestor; the renderer sets it on its root) */
+[data-uw-lang='en'] .uw-ja, [data-uw-lang='ja'] .uw-en { display: none; }

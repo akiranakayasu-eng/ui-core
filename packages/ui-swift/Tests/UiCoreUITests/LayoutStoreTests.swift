@@ -1,0 +1,100 @@
+// The Swift layout model and store against the shared vectors (the same cases the core and the Web build pass),
+// plus a render smoke test that needs no window.
+import AppKit
+import SwiftUI
+import XCTest
+import UiCore
+@testable import UiCoreUI
+
+@MainActor
+final class LayoutStoreTests: XCTestCase {
+    private func vectors() throws -> [String: Any] {
+        var url = URL(fileURLWithPath: #filePath)
+        for _ in 0..<5 { url.deleteLastPathComponent() } // file, UiCoreUITests, Tests, ui-swift, packages
+        url.appendPathComponent("vectors/layout-v2-vectors.json")
+        return try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+    }
+
+    private func registry(_ items: [[String: Any]]) -> PanelRegistry {
+        PanelRegistry(items.map { item in
+            PanelDefinition(kind: item["kind"] as? String ?? "", minInstances: item["minInstances"] as? Int,
+                            maxInstances: item["maxInstances"] as? Int, body: { _ in AnyView(EmptyView()) })
+        })
+    }
+
+    private func layout(_ any: Any) throws -> Layout {
+        try JSONDecoder().decode(Layout.self, from: JSONSerialization.data(withJSONObject: any))
+    }
+
+    func testEveryVectorGivesTheSameLayout() throws {
+        let file = try vectors()
+        let items = try XCTUnwrap(file["registry"] as? [[String: Any]])
+        let cases = try XCTUnwrap(file["cases"] as? [[String: Any]])
+        XCTAssertFalse(cases.isEmpty)
+        var failures: [String] = []
+        var checked = 0
+        for c in cases {
+            let name = c["name"] as? String ?? "?"
+            guard let input = try? layout(c["input"] as Any), let op = c["op"] as? [String: Any] else { continue }
+            let store = LayoutStore(layout: input, panels: registry(items))
+            let accepted = store.apply(op)
+            checked += 1
+            if let expect = c["expect"], !(expect is NSNull) {
+                let want = try layout(expect)
+                if !accepted || store.layout != want { failures.append("\(name): got \(store.layout)") }
+            } else if accepted || store.layout != input {
+                failures.append("\(name): should be refused")
+            }
+        }
+        XCTAssertGreaterThan(checked, cases.count * 9 / 10, "most vector inputs should decode")
+        XCTAssertEqual(failures, [])
+    }
+
+    func testEncodeThenDecodeGivesTheSameLayout() throws {
+        let file = try vectors()
+        for c in try XCTUnwrap(file["cases"] as? [[String: Any]]) {
+            guard let raw = c["input"], let model = try? layout(raw) else { continue }
+            let again = try JSONDecoder().decode(Layout.self, from: JSONEncoder().encode(model))
+            XCTAssertEqual(again, model, "\(c["name"] ?? "?")")
+        }
+    }
+
+    func testUndoRedoAndReopen() throws {
+        let file = try vectors()
+        let items = try XCTUnwrap(file["registry"] as? [[String: Any]])
+        let start = Layout(root: .split(axis: .h, ratio: 0.5,
+                                        a: .area(LayoutArea(tabs: [LayoutTab(id: "t1", kind: "viewer")])),
+                                        b: .area(LayoutArea(tabs: [LayoutTab(id: "t2", kind: "stack"), LayoutTab(id: "t3", kind: "debug")]))))
+        let store = LayoutStore(layout: start, panels: registry(items))
+        XCTAssertFalse(store.canUndo)
+        XCTAssertTrue(store.apply(["type": "resize", "split": "", "ratio": 0.3]))
+        XCTAssertTrue(store.canUndo)
+        XCTAssertTrue(store.undo())
+        XCTAssertEqual(store.layout, start)
+        XCTAssertTrue(store.redo())
+        XCTAssertTrue(store.apply(["type": "activate", "area": "b", "index": 1]))
+        XCTAssertTrue(store.undo(), "undo goes back over the resize, not the shown tab")
+        XCTAssertTrue(store.apply(["type": "closeTab", "area": "b", "index": 1]))
+        XCTAssertTrue(store.canReopenTab)
+        XCTAssertTrue(store.reopenClosedTab())
+        XCTAssertFalse(store.apply(["type": "closeTab", "area": "a", "index": 0]), "the required viewer cannot be closed")
+    }
+
+    func testTheViewRendersWithoutAWindow() throws {
+        let items = [["kind": "viewer"], ["kind": "stack"]] as [[String: Any]]
+        let panels = registry(items)
+        panels.register(PanelDefinition(kind: "viewer", titleJa: "表示", titleEn: "Viewer", maxInstances: 1,
+                                        body: { _ in AnyView(Text("viewer body")) }))
+        panels.register(PanelDefinition(kind: "stack", body: { _ in AnyView(Text("stack body")) }))
+        let layout = Layout(root: .split(axis: .h, ratio: 0.5,
+                                         a: .area(LayoutArea(tabs: [LayoutTab(id: "t1", kind: "viewer")])),
+                                         b: .area(LayoutArea(tabs: [LayoutTab(id: "t2", kind: "stack")]))))
+        let store = LayoutStore(layout: layout, panels: panels)
+        for lang in [UiLang.en, .ja, .both] {
+            let host = NSHostingView(rootView: LayoutView(store: store, lang: lang).frame(width: 800, height: 500))
+            host.frame = NSRect(x: 0, y: 0, width: 800, height: 500)
+            host.layoutSubtreeIfNeeded()
+            XCTAssertGreaterThan(host.fittingSize.width, 0)
+        }
+    }
+}

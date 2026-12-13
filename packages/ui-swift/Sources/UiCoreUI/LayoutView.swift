@@ -1,0 +1,220 @@
+// The Swift renderer of a ui-core layout: splits with draggable dividers, areas with a tab row, a menu per tab,
+// and the panels the app registered. Every change is an op sent through LayoutStore (so the rules are ui-core's).
+import SwiftUI
+
+public struct LayoutView: View {
+    @ObservedObject var store: LayoutStore
+    let theme: UiTheme?
+    let lang: UiLang
+    @Environment(\.colorScheme) private var scheme
+
+    public init(store: LayoutStore, theme: UiTheme? = nil, lang: UiLang = .en) {
+        self.store = store; self.theme = theme; self.lang = lang
+    }
+
+    public var body: some View {
+        let t = theme ?? UiTheme.standard(scheme)
+        NodeView(store: store, node: store.layout.root, path: "", theme: t, lang: lang)
+            .padding(t.divider / 2)
+            .background(t.background)
+    }
+}
+
+struct NodeView: View {
+    @ObservedObject var store: LayoutStore
+    let node: LayoutNode
+    let path: String
+    let theme: UiTheme
+    let lang: UiLang
+
+    var body: some View {
+        switch node {
+        case let .area(area):
+            AreaView(store: store, area: area, path: path, theme: theme, lang: lang)
+        case let .split(axis, ratio, a, b):
+            SplitView(store: store, axis: axis, ratio: ratio, a: a, b: b, path: path, theme: theme, lang: lang)
+        }
+    }
+}
+
+struct SplitView: View {
+    @ObservedObject var store: LayoutStore
+    let axis: LayoutAxis
+    let ratio: Double
+    let a: LayoutNode
+    let b: LayoutNode
+    let path: String
+    let theme: UiTheme
+    let lang: UiLang
+    @State private var dragRatio: Double?
+
+    var body: some View {
+        GeometryReader { geo in
+            let horizontal = axis == .h
+            let total = max(1, (horizontal ? geo.size.width : geo.size.height) - theme.divider)
+            let shown = min(max(dragRatio ?? ratio, 0.05), 0.95)
+            let first = total * shown
+            let layoutContent = Group {
+                NodeView(store: store, node: a, path: path + "a", theme: theme, lang: lang)
+                    .frame(width: horizontal ? first : nil, height: horizontal ? nil : first)
+                Divider2(horizontal: horizontal, theme: theme)
+                    .gesture(DragGesture(minimumDistance: 1, coordinateSpace: .named("split\(path)"))
+                        .onChanged { value in
+                            let pos = horizontal ? value.location.x : value.location.y
+                            dragRatio = min(max((pos - theme.divider / 2) / total, 0.05), 0.95)
+                        }
+                        .onEnded { _ in
+                            if let r = dragRatio { store.apply(["type": "resize", "split": path, "ratio": r]) }
+                            dragRatio = nil
+                        })
+                NodeView(store: store, node: b, path: path + "b", theme: theme, lang: lang)
+            }
+            Group {
+                if horizontal { HStack(spacing: 0) { layoutContent } } else { VStack(spacing: 0) { layoutContent } }
+            }
+            .coordinateSpace(name: "split\(path)")
+        }
+    }
+}
+
+struct Divider2: View {
+    let horizontal: Bool
+    let theme: UiTheme
+    @State private var hovering = false
+    var body: some View {
+        Rectangle()
+            .fill(hovering ? theme.accent.opacity(0.5) : Color.clear)
+            .frame(width: horizontal ? theme.divider : nil, height: horizontal ? nil : theme.divider)
+            .contentShape(Rectangle())
+            .onHover { hovering = $0 }
+            .accessibilityLabel(horizontal ? "Vertical divider" : "Horizontal divider")
+    }
+}
+
+struct AreaView: View {
+    @ObservedObject var store: LayoutStore
+    let area: LayoutArea
+    let path: String
+    let theme: UiTheme
+    let lang: UiLang
+
+    private func title(_ kind: String) -> String {
+        guard let def = store.panels.definition(for: kind) else { return kind }
+        switch lang {
+        case .en: return def.titleEn
+        case .ja: return def.titleJa
+        case .both: return def.titleJa == def.titleEn ? def.titleEn : "\(def.titleJa) / \(def.titleEn)"
+        }
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            tabRow
+            if !area.collapsed, area.tabs.indices.contains(area.active) {
+                let tab = area.tabs[area.active]
+                Group {
+                    if let def = store.panels.definition(for: tab.kind) {
+                        def.body(PanelContext(kind: tab.kind, area: path, tabID: tab.id))
+                    } else {
+                        Text(lang.text("未登録の種類: ", "Unknown panel: ") + tab.kind).foregroundColor(theme.textDim)
+                    }
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .id(tab.id)
+            }
+        }
+        .background(theme.surface)
+        .clipShape(RoundedRectangle(cornerRadius: theme.radius))
+        .overlay(RoundedRectangle(cornerRadius: theme.radius).stroke(theme.border, lineWidth: 1))
+        .foregroundColor(theme.text)
+        .font(theme.font)
+        .accessibilityElement(children: .contain)
+    }
+
+    private var tabRow: some View {
+        HStack(spacing: 2) {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 2) {
+                    ForEach(Array(area.tabs.enumerated()), id: \.element.id) { index, tab in
+                        TabButton(title: title(tab.kind), active: index == area.active, theme: theme) {
+                            store.apply(["type": "activate", "area": path, "index": index])
+                        }
+                        .contextMenu { tabMenu(index: index, tab: tab) }
+                    }
+                }
+            }
+            Spacer(minLength: 0)
+            Menu {
+                tabMenu(index: area.active, tab: area.tabs.indices.contains(area.active) ? area.tabs[area.active] : nil)
+            } label: {
+                Text("⋯").frame(minWidth: 24, minHeight: 24)
+            }
+            .menuStyle(.borderlessButton)
+            .menuIndicator(.hidden)
+            .fixedSize()
+            .accessibilityLabel(lang.text("パネルのメニュー", "Panel menu"))
+            .help(lang.text("パネルのメニュー", "Panel menu"))
+        }
+        .padding(.horizontal, theme.space1)
+        .frame(height: theme.headerHeight)
+        .background(theme.toolbar)
+        .contentShape(Rectangle())
+        .onTapGesture(count: 2) {
+            store.apply(["type": "setCollapsed", "area": path, "collapsed": !area.collapsed])
+        }
+    }
+
+    @ViewBuilder
+    private func tabMenu(index: Int, tab: LayoutTab?) -> some View {
+        if let tab = tab {
+            Button(lang.text("このタブを閉じる", "Close tab")) {
+                store.apply(["type": "closeTab", "area": path, "index": index])
+            }
+            Button(lang.text("右に分けて表示", "Split to the right")) {
+                store.apply(["type": "splitTab", "area": path, "index": index, "axis": "h", "ratio": 0.5])
+            }
+            Button(lang.text("下に分けて表示", "Split below")) {
+                store.apply(["type": "splitTab", "area": path, "index": index, "axis": "v", "ratio": 0.5])
+            }
+            Menu(lang.text("種類を変える", "Change type")) {
+                ForEach(store.panels.kinds, id: \.self) { kind in
+                    Button(title(kind)) { store.apply(["type": "setKind", "area": path, "index": index, "kind": kind]) }
+                        .disabled(kind == tab.kind)
+                }
+            }
+        }
+        Menu(lang.text("パネルを追加", "Add panel")) {
+            ForEach(store.panels.kinds, id: \.self) { kind in
+                Button(title(kind)) { store.apply(["type": "addTab", "area": path, "kind": kind]) }
+            }
+        }
+        Divider()
+        Button(lang.text("閉じたタブを開き直す", "Reopen closed tab")) { store.reopenClosedTab() }
+            .disabled(!store.canReopenTab)
+        Button(lang.text("パネルの操作を元に戻す", "Undo panel change")) { store.undo() }.disabled(!store.canUndo)
+        Button(lang.text("パネルの操作をやり直す", "Redo panel change")) { store.redo() }.disabled(!store.canRedo)
+    }
+}
+
+struct TabButton: View {
+    let title: String
+    let active: Bool
+    let theme: UiTheme
+    let action: () -> Void
+    @State private var hovering = false
+    var body: some View {
+        Button(action: action) {
+            Text(title)
+                .lineLimit(1)
+                .padding(.horizontal, 10)
+                .frame(minHeight: 24)
+                .foregroundColor(active ? theme.activeText : theme.textDim)
+                .background(active ? theme.accentSoft : (hovering ? theme.hover : Color.clear))
+                .clipShape(RoundedRectangle(cornerRadius: theme.radius / 2))
+        }
+        .buttonStyle(.plain)
+        .onHover { hovering = $0 }
+        .accessibilityAddTraits(active ? [.isSelected] : [])
+        .help(title)
+    }
+}

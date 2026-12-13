@@ -3,6 +3,8 @@
 [日本語](#日本語) | [English](#english)
 
 ## 日本語
+### 0.10.2
+- ui-web: 領域が狭いとき、操作ボタンよりタブ名を先に守る（ボタンが先に縮み、横スライドで届く。最低 1 個分は残す）。幅 768〜1600px でタブ名が省略される領域が減った。約 165px 未満の領域では、タブ名は省略記号になり、マウスを載せると全文が出る（仕様）。
 ### 0.10.1
 - ui-web: 0.10.0 で、操作ボタンの無いパネルでも狭い領域（幅 153px）で見出しがはみ出した不具合を修正。操作ボタンが無いとき、その欄を丸ごと出さない（余白もすき間も無し）。タブ名の最小幅 4rem はボタンがあるときだけ。
 ### 0.10.0
@@ -86,6 +88,8 @@
 - アプリは版を固定して取り込む。互換が切れる変更は major を上げ、ここに移行手順を書く。
 
 ## English
+### 0.10.2
+- ui-web: in narrow areas the tab names are protected before the action buttons (buttons shrink first and stay reachable by sideways scroll; at least one button width remains). Fewer ellipsized tab names at 768-1600px. Below about 165px an area still shortens names with an ellipsis (tooltip shows the full name; by design).
 ### 0.10.1
 - ui-web: fixed 0.10.0 making headers of panels without actions overflow in narrow areas (153px). With no actions the column is not rendered at all (no margin, no gap); the 4rem tab-list minimum applies only when buttons exist.
 ### 0.10.0

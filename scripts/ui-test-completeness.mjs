@@ -1,0 +1,141 @@
+// Completeness checks on the real test app (ui-web + real core wasm): maximize, narrow windows, auto-restore,
+// command palette, reduced motion, divider Ctrl snap / Shift link. Set SHOTS=<dir> to save screenshots.
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { pathToFileURL } from 'node:url';
+import path from 'node:path';
+let chromium;
+try { chromium = createRequire(import.meta.url)('playwright').chromium; }
+catch { try { chromium = createRequire('/opt/node-tools/x.js')('playwright').chromium; } catch { console.log('ui-test completeness: skipped (no playwright)'); process.exit(0); } }
+const shots = process.env.SHOTS;
+const browser = await chromium.launch();
+const url = pathToFileURL(path.resolve('apps/ui-test/index.html')).href;
+async function open(width = 1440, height = 900, opts = {}) {
+  const ctx = await browser.newContext({ viewport: { width, height }, ...opts });
+  const page = await ctx.newPage();
+  const errors = []; page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto(url);
+  await page.waitForFunction(() => window.__test && window.__test.layout && document.querySelector('#uiweb .uw-area'));
+  return { page, ctx, errors };
+}
+const shot = async (page, name, full = false) => { if (shots) await page.screenshot({ path: path.join(shots, name), fullPage: full }); };
+const sizes = (page) => page.$$eval('#uiweb .uw-area', (a) => a.filter((x) => x.offsetParent !== null).map((x) => [Math.round(x.getBoundingClientRect().width), Math.round(x.getBoundingClientRect().height)]));
+
+// 1. maximize: Ctrl+Space (and the menu item) really changes what is drawn; again restores
+{
+  const { page, ctx, errors } = await open();
+  const before = await sizes(page);
+  assert.ok(before.length >= 3);
+  await page.mouse.click(300, 300); // make an area active
+  await page.keyboard.press('Control+Space');
+  const max = await sizes(page);
+  assert.equal(max.length, 1, 'maximized: only one area is visible');
+  const root = await page.locator('#uiweb').boundingBox();
+  assert.ok(max[0][0] >= root.width - 4 && max[0][1] >= root.height - 4, `the maximized area fills the window (${max[0]} vs ${root.width}x${root.height})`);
+  await shot(page, 'max-after.png');
+  await page.keyboard.press('Control+Space');
+  assert.equal((await sizes(page)).length, before.length, 'Ctrl+Space again restores every area');
+  // via the area's ⋯ menu
+  const dots = (n) => page.locator('#uiweb .uw-area').nth(n).locator('summary.uw-more-btn:not(.uw-kind-btn)');
+  await dots(0).click();
+  await page.locator('#uiweb .uw-area').nth(0).locator('.uw-maximize').click();
+  assert.equal((await sizes(page)).length, 1, 'the menu item maximizes');
+  await page.locator('#uiweb .uw-area').nth(0).locator('summary.uw-more-btn:not(.uw-kind-btn)').click();
+  await page.locator('#uiweb .uw-area').nth(0).locator('.uw-maximize').click();
+  assert.equal((await sizes(page)).length, before.length, 'the menu item restores');
+  assert.deepEqual(errors, []); await ctx.close();
+}
+// 2. narrow windows: areas stack and stay readable (320 / 480 / 600), page does not scroll sideways
+for (const w of [320, 480, 600]) {
+  const { page, ctx } = await open(w, 800);
+  const s = await sizes(page);
+  assert.ok(s.every(([aw, ah]) => aw >= w - 24 && ah >= 150), `${w}px: every area is wide and tall enough to read (${JSON.stringify(s)})`);
+  const overflowX = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+  assert.equal(overflowX, false, `${w}px: no sideways page scroll`);
+  if (w === 320) await shot(page, 'narrow-320.png', true);
+  await ctx.close();
+}
+{ // wide again: not stacked
+  const { page, ctx } = await open(1000, 800);
+  assert.equal(await page.evaluate(() => document.querySelector('#uiweb').classList.contains('uw-narrow')), false);
+  await ctx.close();
+}
+// 3. auto-restore: a split survives a reload; Reset layout goes back to the standard
+{
+  const { page, ctx } = await open();
+  const n0 = (await sizes(page)).length;
+  await page.evaluate(() => window.__test.run('layout.area.split', { axis: 'v' }));
+  const n1 = (await sizes(page)).length;
+  assert.equal(n1, n0 + 1, 'split made a new area');
+  await page.reload();
+  await page.waitForFunction(() => window.__test && window.__test.layout && document.querySelector('#uiweb .uw-area'));
+  assert.equal((await sizes(page)).length, n1, 'after a reload the layout is restored');
+  await page.evaluate(() => window.__test.run('layout.workspace.reset', {}));
+  await page.reload();
+  await page.waitForFunction(() => window.__test && window.__test.layout && document.querySelector('#uiweb .uw-area'));
+  assert.equal((await sizes(page)).length, n0, 'after Reset layout and a reload the standard layout is back');
+  await ctx.close();
+}
+// 4. command palette: four shortcuts open it; filter, arrows, Enter runs, Esc closes
+{
+  const { page, ctx } = await open();
+  for (const k of ['Control+Shift+P', 'Control+K', 'F3', 'Control+P']) {
+    await page.keyboard.press(k);
+    assert.equal(await page.locator('.uw-palette').count(), 1, `${k} opens the palette`);
+    await page.keyboard.press('Escape');
+    assert.equal(await page.locator('.uw-palette').count(), 0, 'Esc closes it');
+  }
+  await page.keyboard.press('Control+Shift+P');
+  await page.keyboard.type('maxim');
+  const items = await page.locator('.uw-palette-item').allTextContents();
+  assert.ok(items.length >= 1 && /axim/i.test(items[0]), `filtering finds Maximize (${items.join('|')})`);
+  await shot(page, 'palette.png');
+  await page.keyboard.press('Enter');
+  assert.equal(await page.locator('.uw-palette').count(), 0, 'Enter runs the command and closes');
+  assert.equal((await sizes(page)).length, 1, 'the command maximized the area');
+  await ctx.close();
+}
+// 5. reduced motion: no transitions at all inside ui-web
+{
+  const { page, ctx } = await open(1440, 900, { reducedMotion: 'reduce' });
+  const bad = await page.$$eval('#uiweb *', (all) => all.filter((e) => { const z = (t) => !t || /^0s(, 0s)*$/.test(t); return !z(getComputedStyle(e).transitionDuration) || !z(getComputedStyle(e, '::after').transitionDuration) || !z(getComputedStyle(e, '::before').transitionDuration); }).length);
+  assert.equal(bad, 0, 'prefers-reduced-motion: no element has a transition');
+  const { page: p2, ctx: c2 } = await open(1440, 900, { reducedMotion: 'no-preference' });
+  const some = await p2.$$eval('#uiweb *', (all) => all.some((e) => !/^0s(, 0s)*$/.test(getComputedStyle(e, '::after').transitionDuration)));
+  assert.equal(some, true, 'without the setting the transitions are still there');
+  await ctx.close(); await c2.close();
+}
+// 6. divider drag: Ctrl snaps to round splits, Shift moves the aligned divider too
+{
+  const { page, ctx } = await open();
+  const root = await page.locator('#uiweb').boundingBox();
+  const bar = page.locator('#uiweb .uw-divider.h').first();
+  const b = await bar.boundingBox();
+  const ratioOf = () => page.evaluate(() => window.__test.layout.root.ratio);
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await page.mouse.down();
+  await page.keyboard.down('Control');
+  await page.mouse.move(root.x + root.width * 0.34 + 4, b.y + b.height / 2, { steps: 5 });
+  await page.keyboard.up('Control'); await page.mouse.up();
+  const r = await ratioOf();
+  assert.ok(Math.abs(r - 1 / 3) < 0.002, `Ctrl snaps near 0.34 to exactly 1/3 (${r})`);
+  // Shift: build two aligned dividers (a v-split whose two halves are h-splits) and drag one
+  await page.evaluate(() => {
+    const t = (id, k) => ({ tabs: [{ id, kind: k }], active: 0, collapsed: false });
+    const h = (a, b) => ({ axis: 'h', ratio: 0.5, a, b });
+    const l = { version: 2, root: { axis: 'v', ratio: 0.5, a: h(t('a1', 'viewport'), t('a2', 'properties')), b: h(t('b1', 'history'), t('b2', 'core')) } };
+    window.__test.layout.root = l.root; window.__test.layout.version = 2; window.__test.uiw.setLayout(window.__test.layout);
+  });
+  const bars = page.locator('#uiweb .uw-divider.h');
+  assert.equal(await bars.count(), 2);
+  const b2 = await bars.first().boundingBox();
+  await page.mouse.move(b2.x + b2.width / 2, b2.y + b2.height / 2); await page.mouse.down();
+  await page.keyboard.down('Shift');
+  await page.mouse.move(root.x + root.width * 0.7, b2.y + b2.height / 2, { steps: 5 });
+  await page.keyboard.up('Shift'); await page.mouse.up();
+  const rr = await page.evaluate(() => [window.__test.uiw.layout.root.a.ratio, window.__test.uiw.layout.root.b.ratio]);
+  assert.ok(Math.abs(rr[0] - rr[1]) < 0.01 && rr[0] > 0.6, `Shift: both aligned dividers moved together (${rr})`);
+  await shot(page, 'divider-shift.png');
+  await ctx.close();
+}
+await browser.close();
+console.log('ui-test completeness: ok (maximize, narrow 320/480/600, auto-restore, palette ×4 keys, reduced motion, Ctrl snap, Shift link)');

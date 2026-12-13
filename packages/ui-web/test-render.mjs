@@ -395,6 +395,19 @@ assert.ok(disposes > beforeClose, 'panels of a closed area are disposed');
   assert.equal(got.length, nb, 'the other tabs of the set follow into the new area');
   assert.ok(got.slice(1).every((c) => c.type === 'moveTab' && c.to === 'b'));
 }
+{ // maximize: the other branch is hidden (still mounted), only the chosen area is shown
+  r.setLayout(structuredClone(l0));
+  assert.equal(r.maximized, null);
+  r.setMaximized('b');
+  assert.equal(r.maximized, 'b');
+  const top = root.children[0];
+  assert.equal(top.children[0].style.display, 'none', 'the branch without the maximized area is hidden');
+  assert.equal(top.children[1].style.display, 'none', 'the divider is hidden');
+  assert.notEqual(top.children[2].style.display, 'none');
+  r.setMaximized('zz'); assert.equal(r.maximized, null, 'an unknown path means no maximize');
+  r.setMaximized('b'); r.setLayout({ version: 1, root: area(['main']) }); assert.equal(r.maximized, null, 'a maximized area that is gone resets it');
+  r.setLayout(structuredClone(l0));
+}
 { // minimum sizes and folded areas
   assert.equal(clampRatio(0.02, 1000, 160, 120), 0.16, 'the left side keeps its minimum');
   assert.equal(clampRatio(0.99, 1000, 160, 120), 0.88, 'the right side keeps its minimum');

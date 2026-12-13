@@ -19,6 +19,7 @@ public struct UiLayoutView: View {
             content(t)
                 .environment(\.uiRootSize, root.size)
                 .coordinateSpace(name: "uicore-root")
+                .onPreferenceChange(UiAreaFramesKey.self) { f in store.areaFrames = f }
                 .onAppear { store.setMetrics(size: root.size, header: t.headerHeight, divider: t.divider) }
                 .onChange(of: root.size) { size in store.setMetrics(size: size, header: t.headerHeight, divider: t.divider) }
                 .overlay { if let z = store.windowHint { DropHint(zone: z, theme: t, origin: .zero, rootSize: root.size) } }
@@ -51,11 +52,6 @@ public struct UiLayoutView: View {
             .padding(t.divider / 2)
             .background(t.background)
     }
-}
-
-struct UiSelfDrawnKey: PreferenceKey {
-    static var defaultValue: [UiSelfDrawn] = []
-    static func reduce(value: inout [UiSelfDrawn], nextValue: () -> [UiSelfDrawn]) { value.append(contentsOf: nextValue()) }
 }
 
 struct UiAreaFramesKey: PreferenceKey {
@@ -226,11 +222,6 @@ struct AreaView: View {
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                .background(GeometryReader { g in
-                    Color.clear.preference(key: UiSelfDrawnKey.self,
-                        value: store.panels.definition(for: tab.kind)?.drawsItself == true
-                            ? [UiSelfDrawn(area: path, kind: tab.kind, tabID: tab.id, rect: g.frame(in: .named("uicore-root")))] : [])
-                })
                 .id(tab.id)
             }
         }

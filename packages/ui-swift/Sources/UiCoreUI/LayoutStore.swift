@@ -18,6 +18,8 @@ public final class UiLayoutStore: ObservableObject {
     @Published public var maximizedArea: String?
     /// The area under the pointer (what the maximize key acts on).
     public var hoveredArea: String?
+    /// Rectangle of each area in the coordinates of `UiLayoutView` (kept by the view; used by the corner drag).
+    var areaFrames: [String: CGRect] = [:]
     /// Size of `UiLayoutView`, its header height and divider thickness, as the view last drew them (fed by the view).
     @Published private(set) var metrics: (size: CGSize, header: CGFloat, divider: CGFloat)?
     func setMetrics(size: CGSize, header: CGFloat, divider: CGFloat) {

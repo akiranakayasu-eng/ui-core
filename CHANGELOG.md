@@ -7,6 +7,7 @@
 - 配置の操作 `dropTab`: タブを（id を保ったまま）別の領域の縁に落として新しい領域にする。ui-web: タブのドラッグで領域の縁（新しい領域）・中央（タブとして入る）・境目（2 つの間に新しい領域）に落とせる。半透明の帯で落ち先を見せる。
 - ui-web のメニュー: 見出しの種類ボタンは種類の一覧だけ（追加は「…」に 1 行 + 矢印 4 つ）。1 つしか持てない種類を選ぶと、その領域と場所を入れ替える。できない操作は灰色にして理由を文字で出す。横スクロールバーを出さない。
 ### 未リリース
+- ui-web: タブ行の空いた所をダブルクリックで折りたたみ／開くを切り替え。折りたたんだ領域だけの列は、隙間を残さず縮み、開いている隣が広がる。
 - ui-web: 選択中の領域の青い枠を、見出しと本体の上に描く（以前は下になり、隣の領域との境で隠れた）。
 - ui-web `widgets.js`: 数値欄の共通部品 `scrubValue`（ラベルの左右ドラッグ。Shift=10 倍、Alt=細かく、Ctrl=刻みに吸着）と `keyValue`（↑↓キーで増減）。試験アプリの Properties で使用（離したら 1 回の Undo）。
 - ui-web: 分割線のダブルクリックで 50:50 に戻す。領域の右下の角をドラッグ: 内側へ＝その位置で分割、隣の領域へ＝結合。
@@ -63,6 +64,7 @@
 - New layout op `dropTab`: drop a tab (id kept) on the edge of another area to make a new area. ui-web: drag a tab onto an area edge (new area), the centre (joins as a tab) or a divider (new area between the neighbours); a translucent band shows the target.
 - ui-web menus: the header type button only lists panel types (add lives in ⋯ as one row with four arrow buttons). Choosing a once-only kind that is in use swaps places with that area. Refused actions are greyed out with the reason in text. No horizontal scrollbar.
 ### Unreleased
+- ui-web: double-click on the empty part of the tab bar to fold / unfold. A column made only of folded areas shrinks (no empty gap) and the open neighbour grows.
 - ui-web: the blue frame of the active area is drawn on top of its header and body (it used to sit underneath and was hidden at the border to neighbours).
 - ui-web `widgets.js`: shared number-field helpers `scrubValue` (drag the label sideways; Shift = 10x, Alt = finer, Ctrl = snap to steps) and `keyValue` (Up / Down keys). Used by the test app's Properties (one undo step on release).
 - ui-web: double-click a divider to reset it to 50:50. Drag an area's bottom-right corner: inward = split there, into the neighbouring area = join.

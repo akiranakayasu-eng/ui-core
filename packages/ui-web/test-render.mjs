@@ -317,6 +317,13 @@ assert.ok(disposes > beforeClose, 'panels of a closed area are disposed');
   box.ondrop(event({ clientX: 100, clientY: 50 }));
   assert.equal(calls.at(-1).type, 'moveTab', 'centre = the tab joins the area');
 }
+{ // double-click on a divider resets it to 0.5
+  const moved = structuredClone(l0); moved.root.ratio = 0.8;
+  r.setLayout(moved);
+  respond = (next) => next;
+  byClass(root, 'uw-divider').ondblclick();
+  lastOp({ type: 'resize', split: '', ratio: 0.5 });
+}
 { // minimum sizes and folded areas
   assert.equal(clampRatio(0.02, 1000, 160, 120), 0.16, 'the left side keeps its minimum');
   assert.equal(clampRatio(0.99, 1000, 160, 120), 0.88, 'the right side keeps its minimum');

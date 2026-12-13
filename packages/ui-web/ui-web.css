@@ -345,3 +345,17 @@
   border-radius: var(--uw-radius);
 }
 .uw-divider[data-drop='between'] { background: var(--uw-accent); }
+
+/* corner handle: drag inward = split here, drag into the neighbour = join */
+.uw-corner {
+  position: absolute;
+  inset-inline-end: 0;
+  inset-block-end: 0;
+  inline-size: 14px;
+  block-size: 14px;
+  z-index: 4;
+  cursor: crosshair;
+  background: linear-gradient(135deg, transparent 50%, var(--uw-border-strong) 50% 56%, transparent 56% 70%, var(--uw-border-strong) 70% 76%, transparent 76%);
+  opacity: 0.6;
+}
+.uw-corner:hover { opacity: 1; }

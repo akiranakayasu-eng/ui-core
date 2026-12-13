@@ -15,6 +15,29 @@ public struct UiLayoutView: View {
 
     public var body: some View {
         let t = theme ?? UiTheme.standard(scheme)
+        GeometryReader { root in
+            content(t)
+                .environment(\.uiRootSize, root.size)
+                .coordinateSpace(name: "uicore-root")
+        }
+        .background(shortcuts)
+    }
+
+    /// Hidden buttons that carry the key shortcuts (⌘↩ maximize the area under the pointer; ⌃⌥Z / ⌃⌥⇧Z panel Undo / Redo).
+    private var shortcuts: some View {
+        ZStack {
+            Button("") {
+                if store.maximizedArea != nil { store.maximizedArea = nil } else { store.maximizedArea = store.hoveredArea }
+            }.keyboardShortcut(.return, modifiers: .command)
+            Button("") { store.undo() }.keyboardShortcut("z", modifiers: [.control, .option])
+            Button("") { store.redo() }.keyboardShortcut("z", modifiers: [.control, .option, .shift])
+        }
+        .frame(width: 0, height: 0).opacity(0).allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
+    @ViewBuilder
+    private func content(_ t: UiTheme) -> some View {
         Group {
             if let m = store.maximizedArea, case .area? = store.layout.root.node(at: m) {
                 NodeView(store: store, node: store.layout.root.node(at: m) ?? store.layout.root, path: m, theme: t, lang: lang)
@@ -24,6 +47,14 @@ public struct UiLayoutView: View {
         }
             .padding(t.divider / 2)
             .background(t.background)
+    }
+}
+
+private struct UiRootSizeKey: EnvironmentKey { static let defaultValue = CGSize.zero }
+extension EnvironmentValues {
+    var uiRootSize: CGSize {
+        get { self[UiRootSizeKey.self] }
+        set { self[UiRootSizeKey.self] = newValue }
     }
 }
 
@@ -115,12 +146,16 @@ struct AreaView: View {
     }
 
     @State private var dropZone: DropZone?
+    @Environment(\.uiRootSize) private var rootSize
 
     var body: some View {
         GeometryReader { geo in
+            let frame = geo.frame(in: .named("uicore-root"))
             areaContent
+                .onHover { inside in if inside { store.hoveredArea = path } }
                 .onDrop(of: [UTType.plainText], delegate: AreaDropDelegate(
-                    store: store, path: path, tabCount: area.tabs.count, size: geo.size, zone: $dropZone))
+                    store: store, path: path, tabCount: area.tabs.count, size: geo.size,
+                    origin: frame.origin, rootSize: rootSize, zone: $dropZone))
                 .overlay { if let zone = dropZone { DropHint(zone: zone, theme: theme) } }
         }
     }

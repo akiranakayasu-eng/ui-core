@@ -5,9 +5,21 @@ import UniformTypeIdentifiers
 
 enum DropZone: Equatable {
     case center, left, right, top, bottom
+    /// Along a whole edge of the window (the point is within `windowEdge` points of it).
+    case windowLeft, windowRight, windowTop, windowBottom
+
+    static let windowEdge: CGFloat = 16
 
     /// The zone of a point inside an area of the given size: the outer quarter of each side is an edge.
-    static func at(_ p: CGPoint, in size: CGSize) -> DropZone {
+    /// `rootPoint` / `rootSize`: the same point and the whole layout's size, to find the window edges.
+    static func at(_ p: CGPoint, in size: CGSize, rootPoint: CGPoint? = nil, rootSize: CGSize? = nil) -> DropZone {
+        if let q = rootPoint, let r = rootSize, r.width > 0, r.height > 0 {
+            let e = windowEdge
+            if q.x < e { return .windowLeft }
+            if q.x > r.width - e { return .windowRight }
+            if q.y < e { return .windowTop }
+            if q.y > r.height - e { return .windowBottom }
+        }
         guard size.width > 0, size.height > 0 else { return .center }
         let fx = p.x / size.width, fy = p.y / size.height
         let dl = fx, dr = 1 - fx, dt = fy, db = 1 - fy
@@ -46,6 +58,14 @@ func dropOp(from: String, tab: Int, to: String, zone: DropZone, targetTabCount: 
         var op: [String: Any] = ["type": "dropTab", "from": from, "tab": tab, "to": to, "axis": "v", "ratio": 0.5]
         if zone == .top { op["side"] = "before" }
         return op
+    case .windowLeft:
+        return ["type": "dropTabWindow", "from": from, "tab": tab, "axis": "h", "ratio": 0.25, "side": "before"]
+    case .windowRight:
+        return ["type": "dropTabWindow", "from": from, "tab": tab, "axis": "h", "ratio": 0.75, "side": "after"]
+    case .windowTop:
+        return ["type": "dropTabWindow", "from": from, "tab": tab, "axis": "v", "ratio": 0.25, "side": "before"]
+    case .windowBottom:
+        return ["type": "dropTabWindow", "from": from, "tab": tab, "axis": "v", "ratio": 0.75, "side": "after"]
     }
 }
 
@@ -54,15 +74,22 @@ struct AreaDropDelegate: DropDelegate {
     let path: String
     let tabCount: Int
     let size: CGSize
+    /// Where this area's top-left corner is inside the whole layout, and the layout's size.
+    let origin: CGPoint
+    let rootSize: CGSize
     @Binding var zone: DropZone?
 
+    private func zoneAt(_ p: CGPoint) -> DropZone {
+        DropZone.at(p, in: size, rootPoint: CGPoint(x: origin.x + p.x, y: origin.y + p.y), rootSize: rootSize)
+    }
+
     func validateDrop(info: DropInfo) -> Bool { info.hasItemsConforming(to: [UTType.plainText]) }
-    func dropEntered(info: DropInfo) { zone = DropZone.at(info.location, in: size) }
-    func dropUpdated(info: DropInfo) -> DropProposal? { zone = DropZone.at(info.location, in: size); return DropProposal(operation: .move) }
+    func dropEntered(info: DropInfo) { zone = zoneAt(info.location) }
+    func dropUpdated(info: DropInfo) -> DropProposal? { zone = zoneAt(info.location); return DropProposal(operation: .move) }
     func dropExited(info: DropInfo) { zone = nil }
 
     func performDrop(info: DropInfo) -> Bool {
-        let target = DropZone.at(info.location, in: size)
+        let target = zoneAt(info.location)
         zone = nil
         guard let provider = info.itemProviders(for: [UTType.plainText]).first else { return false }
         let store = store, path = path, count = tabCount
@@ -87,6 +114,10 @@ struct DropHint: View {
             let rect: CGRect = {
                 switch zone {
                 case .center: return CGRect(x: 0, y: 0, width: w, height: h)
+                case .windowLeft: return CGRect(x: 0, y: 0, width: 8, height: h)
+                case .windowRight: return CGRect(x: w - 8, y: 0, width: 8, height: h)
+                case .windowTop: return CGRect(x: 0, y: 0, width: w, height: 8)
+                case .windowBottom: return CGRect(x: 0, y: h - 8, width: w, height: 8)
                 case .left: return CGRect(x: 0, y: 0, width: w / 2, height: h)
                 case .right: return CGRect(x: w / 2, y: 0, width: w / 2, height: h)
                 case .top: return CGRect(x: 0, y: 0, width: w, height: h / 2)

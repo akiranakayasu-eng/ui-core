@@ -226,6 +226,7 @@ await page.evaluate(() => window.__test.run('layout.workspace.reset', {}));
   await page.locator('.vp .obj').first().click();
   const x0 = await page.evaluate(() => window.__test.objs[window.__test.sel].x);
   const fx = page.locator('#uiweb input[data-px="x"]').first();
+  await fx.scrollIntoViewIfNeeded();
   const b = await fx.boundingBox();
   await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await page.mouse.down();
   await page.mouse.move(b.x + b.width / 2 + 40, b.y + b.height / 2, { steps: 6 });
@@ -270,5 +271,27 @@ const scheme = await page.$eval('#uiweb .uw-area', (e) => getComputedStyle(e).co
 assert.equal(scheme, 'dark', 'ui-web follows the theme button');
 // 5. every header menu can be opened, the page has no errors
 assert.deepEqual(errors, [], 'no page errors');
+// 2m. Layout presets: save the current layout, change it, switch back, rename, delete
+{
+  await page.evaluate(() => window.__test.run('layout.workspace.reset', {}));
+  const count = () => page.evaluate(() => window.__test.layout.root.axis + ':' + JSON.stringify(window.__test.layout).length);
+  const std = await count();
+  await page.locator('#presetbar .uw-preset-save').click();
+  await page.locator('#presetbar .uw-preset-name').fill('Mine');
+  await page.keyboard.press('Enter');
+  assert.ok(await page.locator('#presetbar .uw-preset-on').filter({ hasText: 'Mine' }).count(), 'the saved preset is active');
+  await page.evaluate(() => window.__test.run('layout.area.collapse', {}));
+  await page.locator('#presetbar .uw-preset[data-preset="standard"]').click();
+  assert.equal(await count(), std, 'the standard preset restores the standard layout');
+  await page.locator('#presetbar .uw-preset', { hasText: 'Mine' }).click();
+  assert.ok(await page.locator('#presetbar .uw-preset-on', { hasText: 'Mine' }).count(), 'switching back selects it');
+  await page.locator('#presetbar .uw-preset-rename').click();
+  await page.locator('#presetbar .uw-preset-name').fill('Renamed');
+  await page.keyboard.press('Enter');
+  assert.ok(await page.locator('#presetbar .uw-preset', { hasText: 'Renamed' }).count(), 'renamed');
+  await page.locator('#presetbar .uw-preset-delete').click();
+  assert.equal(await page.locator('#presetbar .uw-preset').count(), 1, 'deleted: only the standard preset is left');
+  assert.ok(await page.locator('#presetbar .uw-preset-delete').isDisabled(), 'the standard preset cannot be deleted');
+}
 await browser.close();
 console.log('ui-test ui-web view: ok (kind button, add on 4 sides, move tab out, dark/light)');

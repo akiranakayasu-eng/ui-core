@@ -4,6 +4,7 @@
 
 ## 日本語
 ### 0.7.0
+- ui-web: 配置のプリセット（`createPresets` / `createPresetBar`）。今の配置を名前を付けて保存、切り替え、上書き、名前変更、削除、ファイルへの書き出し・読み込み。標準の配置は常にあり、消せない。保存するのは配置だけ。試験アプリの上部に表示。
 - 配置の操作 `dropTabWindow`: タブを、ウィンドウ全体の上下左右の端に沿った新しい領域として落とす（幅いっぱい／高さいっぱい。元の領域が空になれば消える）。ui-web: ドラッグ中に外周 16px 以内へ持っていくと、全体の 4 分の 1 の帯で落ち先を見せる。タブが 1 つの領域でも、見出しの空きをドラッグして動かせる。
 - 試験アプリ: 数値欄のドラッグ中にビューポートの四角へ即反映。ビューポートの表示をホイールで拡大縮小、中ボタン／Space+ドラッグで移動、ダブルクリックで元に戻す。
 ### 0.6.0
@@ -71,6 +72,7 @@
 
 ## English
 ### 0.7.0
+- ui-web: layout presets (`createPresets` / `createPresetBar`): save the current layout under a name, switch, overwrite, rename, delete, export to / import from a file. The standard layout is always there and cannot be deleted. Only layouts are stored. Shown at the top of the test app.
 - New layout op `dropTabWindow`: drop a tab as a new area along a whole window edge (full width / full height; the source area disappears if emptied). ui-web: while dragging, within 16px of the outer border a quarter-window band shows the target. A one-tab area can also be moved by dragging the empty part of its tab bar.
 - Test app: the viewport rectangle follows number scrubbing live; viewport zoom (wheel), pan (middle button / Space+drag), double-click to reset.
 ### 0.6.0

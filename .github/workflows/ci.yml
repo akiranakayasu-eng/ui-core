@@ -10,6 +10,7 @@ jobs:
       - run: tools/check-core-neutral.sh
       - run: node packages/ui-web/test-render.mjs
       - run: node packages/ui-web/test-widgets.mjs
+      - run: node packages/ui-web/test-presets.mjs
       - run: cargo test --workspace
       - run: cargo clippy --workspace --all-targets -- -D warnings
       # outside the workspace (needs crates.io); the Swift package itself is tested on a Mac

@@ -155,24 +155,23 @@ final class LayoutStoreTests: XCTestCase {
                                          a: .area(UiLayoutArea(tabs: [UiLayoutTab(id: "t1", kind: "preview")])),
                                          b: .area(UiLayoutArea(tabs: [UiLayoutTab(id: "t2", kind: "debug")]))))
         let store = UiLayoutStore(layout: layout, panels: panels)
-        let host = NSHostingView(rootView: UiLayoutView(store: store).frame(width: 800, height: 500))
-        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 800, height: 500), styleMask: [.titled], backing: .buffered, defer: false)
-        window.contentView = host
-        window.orderFrontRegardless()
-        func settle() { for _ in 0..<10 { host.layoutSubtreeIfNeeded(); host.displayIfNeeded(); RunLoop.main.run(until: Date().addingTimeInterval(0.15)) } }
-        settle()
-        let first = try XCTUnwrap(store.rects(ofKind: "preview").first, "the preview body is reported")
-        XCTAssertGreaterThan(first.width, 300); XCTAssertLessThan(first.width, 420)
-        XCTAssertGreaterThan(first.height, 400); XCTAssertEqual(first.minX, 4, accuracy: 6)
-        XCTAssertTrue(store.rects(ofKind: "debug").isEmpty, "only drawsItself kinds are reported")
+        let size = CGSize(width: 800, height: 500)
+        func rects() -> [CGRect] { store.selfDrawn(rootSize: size, header: 26, divider: 8).filter { $0.kind == "preview" }.map(\.rect) }
+        let first = try XCTUnwrap(rects().first, "the preview body is reported")
+        // inner window 792 wide, divider 8: the left part is 396 - 4 = 392 wide; its body starts below the 26pt header
+        XCTAssertEqual(first.minX, 4, accuracy: 1e-6); XCTAssertEqual(first.width, 392, accuracy: 1e-6)
+        XCTAssertEqual(first.minY, 4 + 26, accuracy: 1e-6); XCTAssertEqual(first.height, 492 - 26, accuracy: 1e-6)
+        XCTAssertTrue(store.selfDrawn(rootSize: size, header: 26, divider: 8).allSatisfy { $0.kind == "preview" }, "only drawsItself kinds are reported")
         // the split moves: the rectangle follows
         XCTAssertTrue(store.apply(["type": "resize", "split": "", "ratio": 0.25]))
-        settle()
-        let narrower = try XCTUnwrap(store.rects(ofKind: "preview").first)
+        let narrower = try XCTUnwrap(rects().first)
         XCTAssertLessThan(narrower.width, first.width - 100)
         // folded: no body, no rectangle
         XCTAssertTrue(store.apply(["type": "setCollapsed", "area": "a", "collapsed": true]))
-        settle()
-        XCTAssertTrue(store.rects(ofKind: "preview").isEmpty)
+        XCTAssertTrue(rects().isEmpty)
+        // maximized: the whole inner window
+        XCTAssertTrue(store.apply(["type": "setCollapsed", "area": "a", "collapsed": false]))
+        store.maximizedArea = "a"
+        XCTAssertEqual(try XCTUnwrap(rects().first).width, 792, accuracy: 1e-6)
     }
 }

@@ -19,8 +19,8 @@ public struct UiLayoutView: View {
             content(t)
                 .environment(\.uiRootSize, root.size)
                 .coordinateSpace(name: "uicore-root")
-                .onPreferenceChange(UiAreaFramesKey.self) { f in store.areaFrames = f }
-                .onPreferenceChange(UiSelfDrawnKey.self) { list in DispatchQueue.main.async { store.setSelfDrawn(list.sorted { $0.area < $1.area }) } }
+                .onAppear { store.setMetrics(size: root.size, header: t.headerHeight, divider: t.divider) }
+                .onChange(of: root.size) { size in store.setMetrics(size: size, header: t.headerHeight, divider: t.divider) }
                 .overlay { if let z = store.windowHint { DropHint(zone: z, theme: t, origin: .zero, rootSize: root.size) } }
         }
         .background(shortcuts)
@@ -104,27 +104,14 @@ struct SplitView: View {
     let lang: UiLang
     @State private var dragRatio: Double?
 
-    /// Height of a node that is wholly folded (an area folded, or a vertical split whose parts are both folded), else nil.
-    static func foldedHeight(_ n: UiLayoutNode, header: CGFloat, divider: CGFloat) -> CGFloat? {
-        switch n {
-        case let .area(x): return x.collapsed ? header + 2 : nil
-        case let .split(axis, _, a, b):
-            guard axis == .v, let ha = foldedHeight(a, header: header, divider: divider),
-                  let hb = foldedHeight(b, header: header, divider: divider) else { return nil }
-            return ha + hb + divider
-        }
-    }
-
     var body: some View {
         GeometryReader { geo in
             let horizontal = axis == .h
             let length = max(1, horizontal ? geo.size.width : geo.size.height)
-            let parts = UiLayoutGeometry.splitParts(length: length, ratio: min(max(dragRatio ?? ratio, 0.05), 0.95), handle: theme.divider)
-            let total = max(1, length - theme.divider)
             // A folded area shrinks to its header (vertical splits), and the sibling takes the rest.
-            let fa = axis == .v ? SplitView.foldedHeight(a, header: theme.headerHeight, divider: theme.divider) : nil
-            let fb = axis == .v ? SplitView.foldedHeight(b, header: theme.headerHeight, divider: theme.divider) : nil
-            let first = fa.map { min($0, total) } ?? fb.map { max(0, total - $0) } ?? parts.first
+            let parts = UiLayoutGeometry.parts(axis: axis, ratio: min(max(dragRatio ?? ratio, 0.05), 0.95), a: a, b: b, length: length,
+                                               handle: theme.divider, fold: theme.headerHeight + 2)
+            let first = parts.first
             let layoutContent = Group {
                 NodeView(store: store, node: a, path: path + "a", theme: theme, lang: lang)
                     .frame(width: horizontal ? first : nil, height: horizontal ? nil : first)

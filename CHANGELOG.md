@@ -3,6 +3,10 @@
 [日本語](#日本語) | [English](#english)
 
 ## 日本語
+### 0.9.0
+- 配置の操作 `addTab {area, kind, id?}`: 領域の末尾にタブを足して表示（タブの複製・閉じたタブの開き直しに使う。必要な単独の種類、最大数に達した種類、使用済みの id は拒否）。試験データ 7 件、仕様 11。
+- ui-web: パネルの Undo / Redo（`undoLayout()` / `redoLayout()` / `canUndoLayout` / `canRedoLayout`）。物体などのアプリ側の Undo とは別の履歴で、レンダラー経由とホストの `setLayout` の配置変更が対象（タブの切り替えは対象外、100 件まで）。`reopenClosedTab()` と、タブメニューの「このタブを複製」「閉じたタブを開き直す」。
+- 試験アプリ: Edit メニューに Undo / Redo panel change（Ctrl+Alt+Z / Ctrl+Alt+Shift+Z）と Reopen closed tab。
 ### 0.8.0
 - 配置の操作 `closeTab {area, index}`: タブを 1 枚だけ閉じる（最後の 1 枚ならパネルごと。必要な種類は拒否）。ui-web: タブの右クリック（メニューキー・Shift+F10 でも）メニュー（このタブを閉じる／ほかを閉じる／右側を閉じる／種類を変える／このタブを分けて表示／最大化）、タブの中ボタンで閉じる、タブのダブルクリックで最大化と元に戻す。できない項目は灰色にして理由を出す。
 - 試験アプリ: Viewport が複数あるとき、数値欄のドラッグと四角のドラッグが全部の Viewport に逐次反映される。
@@ -76,6 +80,10 @@
 - アプリは版を固定して取り込む。互換が切れる変更は major を上げ、ここに移行手順を書く。
 
 ## English
+### 0.9.0
+- New layout op `addTab {area, kind, id?}`: append a tab to an area and show it (duplicate a tab, reopen a closed one; refused for required single kinds, kinds at their maximum, used ids). 7 vectors, spec item 11.
+- ui-web: panel Undo / Redo (`undoLayout()` / `redoLayout()` / `canUndoLayout` / `canRedoLayout`), a history separate from the app's own Undo, covering layout changes made through the renderer and the host's `setLayout` (switching the shown tab is not recorded; 100 steps). `reopenClosedTab()` and the tab menu items "Duplicate tab" / "Reopen closed tab".
+- Test app: Edit menu gets Undo / Redo panel change (Ctrl+Alt+Z / Ctrl+Alt+Shift+Z) and Reopen closed tab.
 ### 0.8.0
 - New layout op `closeTab {area, index}`: close a single tab (the whole area when it was the last one; required kinds are refused). ui-web: tab right-click menu (also the menu key / Shift+F10): close tab, close others, close tabs to the right, change type, move this tab out beside, maximize; middle click closes a tab; double click on a tab maximizes / restores its area. Refused items are greyed with the reason.
 - Test app: with several Viewports, number-field scrubbing and square dragging update every Viewport live.

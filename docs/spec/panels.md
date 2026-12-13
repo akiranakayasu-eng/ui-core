@@ -59,6 +59,8 @@ The layout tree (Layout/Workspace shape and operations) comes from SyncPlayer's 
 
 **10. closeTab (0.8.0).** `closeTab {area, index}` closes one tab of an area, keeping the shown tab shown when it can (index shifts; closing the shown tab shows its neighbour). The last tab of an area closes the area like `close`. `null` (refused) for a bad index, a required single kind (min 1 and max 1), or when fewer than `minInstances` of the kind would be left.
 
+**11. addTab (0.9.0).** `addTab {area, kind, id?}` appends a tab of `kind` to the area and shows it; `id` (optional) must be unused, else a fresh id is made. `null` (refused) for an unknown area or kind, a required single kind (min 1 and max 1), a kind already at `maxInstances`, or a used id. Used for "duplicate tab" and "reopen closed tab". **Panel Undo** is not a core op: the renderer keeps its own history of layouts (separate from the app's Undo).
+
 **6. Display data.** A registered panel may carry `title`, `icon`, `minSize {w,h}` (≥ 0). The core reads and keeps them but never uses them; a renderer does. A negative or missing-side `minSize` is refused. 日本語: 表示用の情報（title・icon・minSize）を登録に持てる。核は使わず、描画側が読む。
 
 **5. setKind (0.4.0).** Layout op `{type:"setKind", area, index, kind}` changes an open tab's kind in place; the tab id is kept (so per-tab app state stays addressable). Refused (null) when the new or old kind is single-instance, the new kind is unregistered, or the new kind is at its `maxInstances`. Same kind = no change. 日本語: 開いたパネルの種類をタブ id を保ったまま入れ替える。単一の種類・未登録・最大数到達は拒否。

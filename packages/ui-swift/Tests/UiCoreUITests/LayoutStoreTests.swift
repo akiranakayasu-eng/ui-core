@@ -158,7 +158,8 @@ final class LayoutStoreTests: XCTestCase {
         let host = NSHostingView(rootView: UiLayoutView(store: store).frame(width: 800, height: 500))
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 800, height: 500), styleMask: [.titled], backing: .buffered, defer: false)
         window.contentView = host
-        func settle() { for _ in 0..<6 { host.layoutSubtreeIfNeeded(); RunLoop.main.run(until: Date().addingTimeInterval(0.1)) } }
+        window.orderFrontRegardless()
+        func settle() { for _ in 0..<10 { host.layoutSubtreeIfNeeded(); host.displayIfNeeded(); RunLoop.main.run(until: Date().addingTimeInterval(0.15)) } }
         settle()
         let first = try XCTUnwrap(store.rects(ofKind: "preview").first, "the preview body is reported")
         XCTAssertGreaterThan(first.width, 300); XCTAssertLessThan(first.width, 420)

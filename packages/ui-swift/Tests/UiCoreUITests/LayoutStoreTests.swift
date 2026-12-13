@@ -22,8 +22,8 @@ final class LayoutStoreTests: XCTestCase {
         })
     }
 
-    private func layout(_ any: Any) throws -> Layout {
-        try JSONDecoder().decode(Layout.self, from: JSONSerialization.data(withJSONObject: any))
+    private func layout(_ any: Any) throws -> UiLayout {
+        try JSONDecoder().decode(UiLayout.self, from: JSONSerialization.data(withJSONObject: any))
     }
 
     func testEveryVectorGivesTheSameLayout() throws {
@@ -54,7 +54,7 @@ final class LayoutStoreTests: XCTestCase {
         let file = try vectors()
         for c in try XCTUnwrap(file["cases"] as? [[String: Any]]) {
             guard let raw = c["input"], let model = try? layout(raw) else { continue }
-            let again = try JSONDecoder().decode(Layout.self, from: JSONEncoder().encode(model))
+            let again = try JSONDecoder().decode(UiLayout.self, from: JSONEncoder().encode(model))
             XCTAssertEqual(again, model, "\(c["name"] ?? "?")")
         }
     }
@@ -62,7 +62,7 @@ final class LayoutStoreTests: XCTestCase {
     func testUndoRedoAndReopen() throws {
         let file = try vectors()
         let items = try XCTUnwrap(file["registry"] as? [[String: Any]])
-        let start = Layout(root: .split(axis: .h, ratio: 0.5,
+        let start = UiLayout(root: .split(axis: .h, ratio: 0.5,
                                         a: .area(LayoutArea(tabs: [LayoutTab(id: "t1", kind: "viewer")])),
                                         b: .area(LayoutArea(tabs: [LayoutTab(id: "t2", kind: "stack"), LayoutTab(id: "t3", kind: "debug")]))))
         let store = LayoutStore(layout: start, panels: registry(items))
@@ -86,7 +86,7 @@ final class LayoutStoreTests: XCTestCase {
         panels.register(PanelDefinition(kind: "viewer", titleJa: "表示", titleEn: "Viewer", maxInstances: 1,
                                         body: { _ in AnyView(Text("viewer body")) }))
         panels.register(PanelDefinition(kind: "stack", body: { _ in AnyView(Text("stack body")) }))
-        let layout = Layout(root: .split(axis: .h, ratio: 0.5,
+        let layout = UiLayout(root: .split(axis: .h, ratio: 0.5,
                                          a: .area(LayoutArea(tabs: [LayoutTab(id: "t1", kind: "viewer")])),
                                          b: .area(LayoutArea(tabs: [LayoutTab(id: "t2", kind: "stack")]))))
         let store = LayoutStore(layout: layout, panels: panels)

@@ -6,16 +6,16 @@ import UiCore
 
 @MainActor
 public final class LayoutStore: ObservableObject {
-    @Published public private(set) var layout: Layout
+    @Published public private(set) var layout: UiLayout
     public let panels: PanelRegistry
     /// Called after every accepted change, with the op that caused it.
-    public var onChange: ((Layout, [String: Any]) -> Void)?
-    private var undoStack: [Layout] = []
-    private var redoStack: [Layout] = []
+    public var onChange: ((UiLayout, [String: Any]) -> Void)?
+    private var undoStack: [UiLayout] = []
+    private var redoStack: [UiLayout] = []
     private var closedTabs: [LayoutTab] = []
     private let limit = 100
 
-    public init(layout: Layout, panels: PanelRegistry) {
+    public init(layout: UiLayout, panels: PanelRegistry) {
         self.layout = layout
         self.panels = panels
     }
@@ -46,7 +46,7 @@ public final class LayoutStore: ObservableObject {
     }
 
     /// A layout from the host (loading a saved one, a preset): replaces the current one and can be undone.
-    public func setLayout(_ next: Layout) {
+    public func setLayout(_ next: UiLayout) {
         if next == layout { return }
         undoStack.append(layout)
         if undoStack.count > limit { undoStack.removeFirst() }
@@ -71,7 +71,7 @@ public final class LayoutStore: ObservableObject {
         return false
     }
 
-    private func run(_ op: [String: Any], on current: Layout) -> Layout? {
+    private func run(_ op: [String: Any], on current: UiLayout) -> UiLayout? {
         guard let layoutObject = try? JSONSerialization.jsonObject(with: JSONEncoder().encode(current)) else { return nil }
         let request: [String: Any] = ["layout": layoutObject, "registry": panels.coreJSON, "op": op]
         guard let data = try? JSONSerialization.data(withJSONObject: request) else { return nil }
@@ -80,6 +80,6 @@ public final class LayoutStore: ObservableObject {
         guard let object = try? JSONSerialization.jsonObject(with: Data(reply.utf8)) as? [String: Any],
               object["ok"] as? Bool == true, let layoutValue = object["layout"], !(layoutValue is NSNull),
               let layoutData = try? JSONSerialization.data(withJSONObject: layoutValue) else { return nil }
-        return try? JSONDecoder().decode(Layout.self, from: layoutData)
+        return try? JSONDecoder().decode(UiLayout.self, from: layoutData)
     }
 }

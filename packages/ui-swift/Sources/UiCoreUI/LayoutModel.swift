@@ -61,7 +61,7 @@ extension LayoutNode: Codable {
     }
 }
 
-public struct Layout: Codable, Equatable, Sendable {
+public struct UiLayout: Codable, Equatable, Sendable {
     public var version: Int
     public var root: LayoutNode
     public init(version: Int = 2, root: LayoutNode) { self.version = version; self.root = root }

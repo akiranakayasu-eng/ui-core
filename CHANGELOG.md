@@ -3,6 +3,8 @@
 [日本語](#日本語) | [English](#english)
 
 ## 日本語
+### 0.10.1
+- ui-web: 0.10.0 で、操作ボタンの無いパネルでも狭い領域（幅 153px）で見出しがはみ出した不具合を修正。操作ボタンが無いとき、その欄を丸ごと出さない（余白もすき間も無し）。タブ名の最小幅 4rem はボタンがあるときだけ。
 ### 0.10.0
 - ui-web: パネルごとの操作ボタン。パネル登録に `actions(ctx)`（`{id, icon, ja, en, run, disabled?, why?, pressed?}` の配列）を足すと、表示中のタブの右（⋯ の左）にボタンが並ぶ。できない操作は灰色にして理由を出し、切り替えは `aria-pressed` で状態を示す。幅が足りないときはボタンだけが横にスライドする（ホイール、Shift+ホイール、Ctrl+ホイール。隠れた側に薄いフェード）。タブ名は動かない。`refreshPanelActions()` で再計算。
 - ui-web: タブ見出しの空きをドラッグして、タブのまとまりごと動かす機能をやめた（動かすのはタブのドラッグだけ）。空きのダブルクリックで折りたたむ動作は残す。
@@ -84,6 +86,8 @@
 - アプリは版を固定して取り込む。互換が切れる変更は major を上げ、ここに移行手順を書く。
 
 ## English
+### 0.10.1
+- ui-web: fixed 0.10.0 making headers of panels without actions overflow in narrow areas (153px). With no actions the column is not rendered at all (no margin, no gap); the 4rem tab-list minimum applies only when buttons exist.
 ### 0.10.0
 - ui-web: per-panel action buttons. A panel registration may provide `actions(ctx)` (array of `{id, icon, ja, en, run, disabled?, why?, pressed?}`); the buttons sit to the right of the shown tab, left of ⋯. Unavailable actions are greyed with a reason; toggles show state via `aria-pressed`. When there is not enough width only the buttons slide sideways (wheel, Shift+wheel, Ctrl+wheel, with a faint fade at the hidden side); tab names stay put. `refreshPanelActions()` recomputes them.
 - ui-web: removed dragging the empty part of the tab row to move the whole tab set (only tabs drag now). Double-clicking the empty part still folds the area.

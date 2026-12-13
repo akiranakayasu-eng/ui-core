@@ -19,6 +19,11 @@ for (const w of [900, 1024]) for (const aw of [175, 120, 90, 70]) {
   // tabs may scroll inside the tab list, but a lone/active tab must not poke out of the area
   const poke = await p.evaluate((aw) => { const a = document.querySelector('.uw-area'); const ab = a.getBoundingClientRect(); const t = a.querySelector('.uw-tab.active'); const r = t.getBoundingClientRect(); return r.left < ab.right - 1 && r.right > ab.right + 0.5 ? t.textContent : null; }, aw);
   if (poke) bad.push(`${w}/${aw}: ${poke}`);
+  // headers of areas without panel buttons must not overflow at 153px
+  if (aw === 175) {
+    const ov = await p.evaluate(() => { const out = []; for (const a of document.querySelectorAll('.uw-area')) { a.style.flex = 'none'; a.style.width = '153px'; const bar = a.querySelector('.uw-tabs'); const ab = a.getBoundingClientRect(); const last = bar.lastElementChild.getBoundingClientRect(); if (bar.scrollWidth > bar.clientWidth || last.right > ab.right) out.push(a.textContent.slice(0, 10)); } return out; });
+    if (ov.length) bad.push(`${w}/153 header overflow: ${ov.join(',')}`);
+  }
   await p.close();
 }
 await b.close();

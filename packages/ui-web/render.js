@@ -586,7 +586,7 @@ export function createRenderer({ core, registry, panels, root, onChange = () => 
     areaEls.set(path, box);
     fillActions(path);
     fadeActions(pa.inline);
-    areaRO?.observe?.(box);
+    areaRO?.observe?.(box); areaRO?.observe?.(pa.inline);
     if (!a.collapsed) box.append(drawCorner(a, path, box, paths, kinds));
     return box;
   }
@@ -674,7 +674,7 @@ export function createRenderer({ core, registry, panels, root, onChange = () => 
     closeTabMenu();
     actionHosts.clear();
     areaRO?.disconnect?.();
-    if (typeof doc.defaultView?.ResizeObserver === 'function') areaRO = new doc.defaultView.ResizeObserver((entries) => { for (const e of entries) { const h = actionHosts.get(e.target.dataset?.path); if (h) fadeActions(h.inline); } });
+    if (typeof doc.defaultView?.ResizeObserver === 'function') areaRO = new doc.defaultView.ResizeObserver((entries) => { for (const e of entries) { const h = actionHosts.get(e.target.dataset?.path ?? e.target.closest?.('.uw-area')?.dataset?.path); if (h) fadeActions(h.inline); } });
     tabButtons.clear();
     areaEls.clear();
     menus = [];

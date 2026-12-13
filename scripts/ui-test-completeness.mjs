@@ -333,6 +333,7 @@ for (const w of [320, 480, 600]) {
   await first.evaluate((e) => { e.style.flex = '0 0 150px'; e.style.inlineSize = '150px'; e.style.minInlineSize = '0'; }); // a narrow area (the window width is not what matters)
   const inline = first.locator('.uw-pa-inline');
   assert.equal(await inline.isVisible(), true, 'the buttons stay in the tab row');
+  await inline.evaluate((e) => new Promise((r) => { const t0 = Date.now(); const w = () => (e.classList.contains('uw-fade-end') || Date.now() - t0 > 2000 ? r() : requestAnimationFrame(w)); w(); })); // the fade follows the next layout
   const m = await inline.evaluate((e) => ({ over: e.scrollWidth > e.clientWidth, fadeEnd: e.classList.contains('uw-fade-end'), fadeStart: e.classList.contains('uw-fade-start') }));
   assert.ok(m.over, 'they do not all fit at this width');
   assert.ok(m.fadeEnd && !m.fadeStart, 'a fade marks the hidden right side');

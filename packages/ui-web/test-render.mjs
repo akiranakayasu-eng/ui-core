@@ -345,6 +345,7 @@ assert.ok(disposes > beforeClose, 'panels of a closed area are disposed');
   r.setLayout(folded);
   assert.equal(pane('b').style.flex, '0 0 auto', 'a folded area shrinks to its tab row');
   assert.notEqual(pane('a').style.flex, '0 0 auto');
+  { const d0 = byClass(root, 'uw-divider'); const n0 = calls.length; d0.onpointerdown({ pointerId: 1 }); doc.emit('pointermove', { clientX: 30 }); doc.emit('pointerup'); assert.equal(calls.length, n0, 'dragging a divider next to a folded area does nothing'); }
   nodeAt(folded.root, 'a').collapsed = true;
   r.setLayout(folded);
   assert.equal(pane('a').style.flex, '0 0 auto', 'both folded: both shrink to their tab rows');

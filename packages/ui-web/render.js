@@ -516,6 +516,7 @@ export function createRenderer({ core, registry, panels, root, onChange = () => 
     // double-click: back to an even split (the way Blender / VS Code reset a divider)
     bar.ondblclick = () => { if (Math.abs(n.ratio - 0.5) > 0.001) apply({ type: 'resize', split: path, ratio: 0.5 }); };
     bar.onpointerdown = (ev) => {
+      if (allFolded(n.a) || allFolded(n.b)) return; // a folded side stays folded: nothing to resize
       try { bar.setPointerCapture?.(ev.pointerId); } catch {}
       ev.preventDefault?.();
       const r = wrap.getBoundingClientRect();

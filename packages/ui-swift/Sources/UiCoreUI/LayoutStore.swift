@@ -18,6 +18,8 @@ public final class UiLayoutStore: ObservableObject {
     @Published public var maximizedArea: String?
     /// The area under the pointer (what the maximize key acts on).
     public var hoveredArea: String?
+    /// Rectangle of each area in the coordinates of `UiLayoutView` (kept by the view; used by the corner drag).
+    var areaFrames: [String: CGRect] = [:]
     /// Where the body of each area that shows a `drawsItself` kind is, in the coordinates of `UiLayoutView`
     /// (put the app's own drawing in a ZStack over the view and position it with these). Empty while the tab is
     /// hidden or the area is folded.

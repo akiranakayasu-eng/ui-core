@@ -19,6 +19,7 @@ public struct UiLayoutView: View {
             content(t)
                 .environment(\.uiRootSize, root.size)
                 .coordinateSpace(name: "uicore-root")
+                .onPreferenceChange(UiAreaFramesKey.self) { f in store.areaFrames = f }
                 .onPreferenceChange(UiSelfDrawnKey.self) { list in DispatchQueue.main.async { store.setSelfDrawn(list.sorted { $0.area < $1.area }) } }
                 .overlay { if let z = store.windowHint { DropHint(zone: z, theme: t, origin: .zero, rootSize: root.size) } }
         }
@@ -55,6 +56,11 @@ public struct UiLayoutView: View {
 struct UiSelfDrawnKey: PreferenceKey {
     static var defaultValue: [UiSelfDrawn] = []
     static func reduce(value: inout [UiSelfDrawn], nextValue: () -> [UiSelfDrawn]) { value.append(contentsOf: nextValue()) }
+}
+
+struct UiAreaFramesKey: PreferenceKey {
+    static var defaultValue: [String: CGRect] = [:]
+    static func reduce(value: inout [String: CGRect], nextValue: () -> [String: CGRect]) { value.merge(nextValue()) { $1 } }
 }
 
 struct UiTabFramesKey: PreferenceKey {
@@ -180,6 +186,8 @@ struct AreaView: View {
         GeometryReader { geo in
             let frame = geo.frame(in: .named("uicore-root"))
             areaContent
+                .preference(key: UiAreaFramesKey.self, value: [path: frame])
+                .overlay(alignment: .bottomTrailing) { if !area.collapsed { corner } }
                 .onHover { inside in if inside { store.hoveredArea = path } }
                 .onDrop(of: [UTType.plainText], delegate: AreaDropDelegate(
                     store: store, path: path, tabCount: area.tabs.count, size: geo.size,
@@ -189,6 +197,33 @@ struct AreaView: View {
                 .onChange(of: dropZone) { z in store.windowHint = (z?.isWindowEdge == true) ? z : nil }
         }
         .zIndex(dropZone == nil ? 0 : 10)
+    }
+
+    /// The corner handle (bottom right): drag inward = split here, drag into the neighbour = join. Same rule as the Web build.
+    private static let cornerMin: CGFloat = 24
+    private var corner: some View {
+        Text("◢").font(.system(size: 9)).foregroundColor(theme.textDim.opacity(0.5))
+            .frame(width: 16, height: 16)
+            .contentShape(Rectangle())
+            .help(lang.text("角をドラッグ: 内側へ＝分割、隣の領域へ＝結合", "Drag the corner: inward = split, into the neighbour = join"))
+            .gesture(DragGesture(minimumDistance: 0, coordinateSpace: .named("uicore-root"))
+                .onEnded { value in cornerDrop(start: value.startLocation, end: value.location) })
+    }
+
+    private func cornerDrop(start: CGPoint, end: CGPoint) {
+        let sibling = path.isEmpty ? nil : String(path.dropLast()) + (path.hasSuffix("a") ? "b" : "a")
+        if let sibling, let sr = store.areaFrames[sibling], sr.contains(end) {
+            _ = store.apply(["type": "join", "keep": path, "remove": sibling]); return
+        }
+        let dx = end.x - start.x, dy = end.y - start.y
+        guard max(abs(dx), abs(dy)) >= AreaView.cornerMin, !(dx > 0 && dy > 0), let r = store.areaFrames[path] else { return }
+        let axis = abs(dx) >= abs(dy) ? "h" : "v"
+        let ratio = axis == "h" ? (end.x - r.minX) / r.width : (end.y - r.minY) / r.height
+        // the new area gets the same kind when the core allows it, else the first kind it allows
+        let want = area.tabs.indices.contains(area.active) ? area.tabs[area.active].kind : ""
+        for kind in [want] + store.panels.kinds.filter({ $0 != want }) where store.panels.kinds.contains(kind) {
+            if store.apply(["type": "split", "area": path, "axis": axis, "ratio": min(0.95, max(0.05, Double(ratio))), "kind": kind]) { return }
+        }
     }
 
     private var areaContent: some View {

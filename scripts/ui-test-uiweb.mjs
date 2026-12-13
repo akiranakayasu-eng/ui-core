@@ -162,6 +162,21 @@ await page.evaluate(() => window.__test.run('layout.workspace.reset', {}));
   assert.ok((await area.boundingBox()).height > h1 * 2, 'double-click again unfolds');
   await page.evaluate(() => window.__test.run('layout.workspace.reset', {}));
 }
+// 2j. History: clicking (initial) goes back to the first state, a later row redoes
+{
+  await page.evaluate(() => window.__test.run('layout.workspace.reset', {}));
+  await page.evaluate(() => { window.__test.run('scene.object.add', {}); });
+  const cur = () => page.evaluate(() => window.__test.H.cur);
+  assert.ok((await cur()) > 0, 'an edit made history');
+  {
+    await page.locator('.uw-tab', { hasText: 'History' }).first().click();
+    await page.locator('[data-hstep="0"]').first().click();
+    assert.equal(await cur(), 0, 'clicking (initial) goes back to the first state');
+    await page.locator('[data-hstep="1"]').first().click();
+    assert.equal(await cur(), 1, 'clicking a later row goes forward again');
+  }
+  await page.evaluate(() => window.__test.run('layout.workspace.reset', {}));
+}
 // 3. Join two areas, then move one tab out again (the reverse of Join)
 await page.evaluate(() => window.__test.run('layout.workspace.reset', {}));
 const base = await areas();

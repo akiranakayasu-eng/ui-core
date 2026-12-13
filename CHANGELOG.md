@@ -3,6 +3,8 @@
 [日本語](#日本語) | [English](#english)
 
 ## 日本語
+### 0.12.1
+- ui-web: 画面試験の指摘（コントラストと押す大きさ）。パネルの操作ボタンは最小 24px 四方（以前は 18px のことがあった）。使用中のプリセットの文字色をトークンの「選択中」の組（`--uw-accent-soft` 上に `--uw-active-text`）にし、ダークでも 4.5:1 を保つ。試験アプリの色（Clear ボタン、ヒント文字、履歴の現在行）も 4.5:1 以上に直し、明暗 2 テーマで「文字 4.5:1・ボタン 20px 以上」を CI で確認する。
 ### 0.12.0
 - ui-web: 言語の切り替え。既定は英語。`data-uw-lang="en" | "ja" | "both"` を祖先に付けるか、`createRenderer({ lang })` / `renderer.setLang()` で切り替える（CSS が `.uw-ja` / `.uw-en` の片方を隠す。アプリ側 CSS の隠し規則は不要）。ツールチップ・aria-label・選択肢の文字は 1 言語だけ（以前は「日本語 / English」を連結）。「すでに開いています」の選択肢は言語ごとに正しく出る。パネル登録に `titleJa` / `titleEn`（無ければ `title`）。「パネルの種類」メニューの英語側は id でなくパネルの英語名。パレットとプリセットの既定の文言も言語に従う（標準プリセットの名前は `Standard`）。
 - THIRD-PARTY.md: Swift 版（xcframework）が使う Rust クレートの一覧と、uniffi（MPL-2.0）の配布時の義務。CI の `scripts/third-party.mjs` が許可リストと照合。
@@ -95,6 +97,8 @@
 - アプリは版を固定して取り込む。互換が切れる変更は major を上げ、ここに移行手順を書く。
 
 ## English
+### 0.12.1
+- ui-web: fixes from the screen test (contrast and target size). Panel action buttons are at least 24px square (they could be 18px). The active preset uses the token pair for "selected" (`--uw-active-text` on `--uw-accent-soft`), keeping 4.5:1 in dark too. The test app's colours (Clear button, hint text, current history row) now meet 4.5:1, and CI checks "text 4.5:1, buttons at least 20px" in both light and dark.
 ### 0.12.0
 - ui-web: language switch, English by default. Set `data-uw-lang="en" | "ja" | "both"` on an ancestor, or use `createRenderer({ lang })` / `renderer.setLang()` (the CSS hides one of `.uw-ja` / `.uw-en`; apps no longer need their own hiding rule). Tooltips, aria-labels and `<option>` texts are one language only (they used to join "日本語 / English"). The "already open" option reads correctly per language. Panels may provide `titleJa` / `titleEn` (falling back to `title`). The English side of the "Panel type" menu shows the panel's English name, not its id. Palette and preset defaults follow the language (the standard preset is named `Standard`).
 - THIRD-PARTY.md: the Rust crates behind the Swift build (xcframework) and the obligations of uniffi (MPL-2.0) when distributing. CI's `scripts/third-party.mjs` checks them against an allow list.

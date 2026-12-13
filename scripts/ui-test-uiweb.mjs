@@ -129,6 +129,25 @@ await page.evaluate(() => window.__test.run('layout.workspace.reset', {}));
   assert.equal(await areas(), n - 1, 'dragging the corner into the neighbour joins the two areas');
   await page.evaluate(() => window.__test.run('layout.workspace.reset', {}));
 }
+// 2g. number field: drag the label sideways (one undo step), Up / Down keys step the value
+{
+  await page.evaluate(() => window.__test.run('layout.workspace.reset', {}));
+  await page.locator('.uw-tab', { hasText: 'Widgets' }).first().click();
+  const lab = page.locator('#uiweb .row > label', { hasText: 'opacity' }).first();
+  const val = () => page.evaluate(() => window.__test.P.opacity);
+  const v0 = await val();
+  const lb = await lab.boundingBox();
+  await page.mouse.move(lb.x + 5, lb.y + lb.height / 2); await page.mouse.down();
+  await page.mouse.move(lb.x + 5 - 40, lb.y + lb.height / 2, { steps: 6 }); await page.mouse.up();
+  const v1 = await val();
+  assert.ok(v1 < v0, `dragging the label left lowers the value (${v0} -> ${v1})`);
+  const input = page.locator('#uiweb input[data-pt="opacity"]').first();
+  await input.focus();
+  await page.keyboard.press('ArrowUp');
+  const v2 = await val();
+  assert.ok(v2 > v1, `ArrowUp raises the value (${v1} -> ${v2})`);
+  await page.evaluate(() => window.__test.run('layout.workspace.reset', {}));
+}
 // 3. Join two areas, then move one tab out again (the reverse of Join)
 await page.evaluate(() => window.__test.run('layout.workspace.reset', {}));
 const base = await areas();

@@ -1010,7 +1010,33 @@ function createRenderer({ core, registry, panels, root, onChange = () => {}, lay
   return { get layout() { return layout; }, setLayout(l) { layout = l; draw(); }, destroy };
 }
 
-return {createRenderer,areaPaths,nodeAt,ratioFromDrag};
+// Number-field helpers shared by every app's Properties panel (plan R01 / R02 / A01 / A02). Pure functions: no DOM needed.
+// 日本語: 数値欄の共通部品。ラベルを左右ドラッグして値を変える（Shift=10 倍、Alt=細かく、Ctrl=刻みに吸着）、↑↓キーで増減。
+
+const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
+const decimals = (step) => { const s = String(step); const i = s.indexOf('.'); return i < 0 ? 0 : s.length - i - 1; };
+const round = (v, step) => Number(v.toFixed(Math.min(10, decimals(step) + 2)));
+
+/**
+ * Value after dragging `dx` pixels from `start`. 1 step per `pxPerStep` pixels; Shift = 10x, Alt = 0.1x,
+ * Ctrl = snap to multiples of `step`. Result is clamped to [min, max].
+ */
+function scrubValue(start, dx, { min = -Infinity, max = Infinity, step = 1, pxPerStep = 4, shift = false, ctrl = false, alt = false } = {}) {
+  const mult = shift ? 10 : alt ? 0.1 : 1;
+  let v = start + (dx / pxPerStep) * step * mult;
+  if (ctrl) v = Math.round(v / step) * step;
+  return round(clamp(v, min, max), step * (alt ? 0.1 : 1));
+}
+
+/** Value after an arrow key: Up / Down change it by one step (Shift = 10 steps, Alt = a tenth). null for other keys. */
+function keyValue(key, value, { min = -Infinity, max = Infinity, step = 1, shift = false, alt = false } = {}) {
+  const dir = key === 'ArrowUp' ? 1 : key === 'ArrowDown' ? -1 : 0;
+  if (!dir) return null;
+  const mult = shift ? 10 : alt ? 0.1 : 1;
+  return round(clamp(value + dir * step * mult, min, max), step * (alt ? 0.1 : 1));
+}
+
+return {createRenderer,areaPaths,nodeAt,ratioFromDrag,scrubValue,keyValue};
 })();
 /*UIWEB-JS:END*/
 /* ---- debug log ---- */
@@ -1164,7 +1190,7 @@ function kindBody(k){
  if(k==='operators')return `<table><tr><th>id</th><th>flags</th><th></th></tr>${Object.values(OPS).map(o=>`<tr><td>${o.id}<br><span class="kbd">${o.label}</span></td><td class="kbd">${Object.entries(o.flags).filter(x=>x[1]).map(x=>x[0]).join(',')}</td><td>${o.args?'<span class="kbd">needs args</span>':opBtn(o.id,null,'run')}</td></tr>`).join('')}</table>`;
  if(k==='properties'||k==='gallery')return propsBody(k==='gallery');
  return '';}
-function numRow(d,sc){const v=(sc?objs[sel].p:P)[d.name];return `<div class="row"><label>${d.name}</label><div class="ctl"><input type="range" data-ui="prop:${d.name}:slider" data-p="${d.name}" data-sc="${sc||''}" min="${d.min}" max="${d.max}" step="${d.step||.01}" value="${v}" title="double-click = reset"><input type="text" data-ui="prop:${d.name}:text" data-pt="${d.name}" data-sc="${sc||''}" value="${esc(fmtP(d,v))}" title="click to type, Enter to apply (e.g. 50%, 2s, 120ms)"><button data-ui="prop:${d.name}:reset" data-reset="${d.name}" data-sc="${sc||''}">⟲</button></div></div>`;}
+function numRow(d,sc){const v=(sc?objs[sel].p:P)[d.name];return `<div class="row"><label style="cursor:ew-resize" title="左右にドラッグで値を変える（Shift=10倍・Alt=細かく・Ctrl=刻み） / drag sideways to change">${d.name}</label><div class="ctl"><input type="range" data-ui="prop:${d.name}:slider" data-p="${d.name}" data-sc="${sc||''}" min="${d.min}" max="${d.max}" step="${d.step||.01}" value="${v}" title="double-click = reset"><input type="text" data-ui="prop:${d.name}:text" data-pt="${d.name}" data-sc="${sc||''}" value="${esc(fmtP(d,v))}" title="click to type, Enter to apply (e.g. 50%, 2s, 120ms)"><button data-ui="prop:${d.name}:reset" data-reset="${d.name}" data-sc="${sc||''}">⟲</button></div></div>`;}
 function objProps(){if(sel<0||!objs[sel])return `<h4>Properties</h4><div class="kbd">Viewport の四角を 1 つ選ぶと、その設定がここに出ます / Select a rectangle in the Viewport to edit its settings here.</div>`;
  const o=objs[sel],q=o.p,sc='o';
  let h=`<h4>Properties — ${esc(q.name)} <span class="kbd">(rect ${o.id})</span></h4>`;
@@ -1261,6 +1287,13 @@ root.addEventListener('input',e=>{const t=e.target;if(t.dataset.p){const d=PDm[t
  /* colour, name and visible apply while you change them, not only when you let go */
  else if(t.dataset.pc||t.dataset.pb||t.dataset.ps){const name=t.dataset.pc||t.dataset.pb||t.dataset.ps;const value=t.dataset.pb?t.checked:t.value;noRender=true;run('prop.set',{scope:(t.dataset.sc||''),name,value});noRender=false;paintObjs();}});
 function paintObjs(){document.querySelectorAll('.vp .obj').forEach(el=>{const o=objs[+el.dataset.sel];if(!o)return;el.style.background=o.p.color;el.style.opacity=o.p.visible?o.p.opacity:0.12;el.style.transform=`translate(-50%,-50%) rotate(${o.p.rotation}deg)`;el.title=o.p.name;});}
+// number fields: drag the label sideways to change the value (one undo step on release); Up / Down keys step it
+root.addEventListener('pointerdown',e=>{const lab=e.target.closest&&e.target.closest('.row > label');if(!lab)return;const tx=lab.parentElement.querySelector('[data-pt]');if(!tx)return;const d=PDm[tx.dataset.pt],sc=tx.dataset.sc||'';const r0=parseP(d,tx.value);if(!r0.ok)return;e.preventDefault();lab.setPointerCapture?.(e.pointerId);const x0=e.clientX,v0=r0.value;let v=v0;
+ const opt=ev=>({min:d.min,max:d.max,step:d.step||.01,shift:ev.shiftKey,ctrl:ev.ctrlKey||ev.metaKey,alt:ev.altKey});
+ const mv=ev=>{v=UiWeb.scrubValue(v0,ev.clientX-x0,opt(ev));tx.value=fmtP(d,v);const sl=lab.parentElement.querySelector('input[type=range]');if(sl)sl.value=v;};
+ const up=ev=>{lab.removeEventListener('pointermove',mv);lab.removeEventListener('pointerup',up);if(v!==v0)run('prop.set',{scope:sc,name:d.name,value:v});};
+ lab.addEventListener('pointermove',mv);lab.addEventListener('pointerup',up);});
+root.addEventListener('keydown',e=>{const t=e.target;if(!t.dataset||!t.dataset.pt||(e.key!=='ArrowUp'&&e.key!=='ArrowDown'))return;const d=PDm[t.dataset.pt],r=parseP(d,t.value);if(!r.ok)return;const v=UiWeb.keyValue(e.key,r.value,{min:d.min,max:d.max,step:d.step||.01,shift:e.shiftKey,alt:e.altKey});if(v==null)return;e.preventDefault();t.value=fmtP(d,v);run('prop.set',{scope:(t.dataset.sc||''),name:d.name,value:v});});
 root.addEventListener('dblclick',e=>{const t=e.target;if(t.dataset.p)run('prop.reset',{scope:(t.dataset.sc||''),name:t.dataset.p});});
 /* dividers + viewport drag */
 let drag=null;

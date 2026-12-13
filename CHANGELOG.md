@@ -3,6 +3,8 @@
 [日本語](#日本語) | [English](#english)
 
 ## 日本語
+### 0.13.1
+- ui-web: 折りたたみボタンを足したことで、幅 768px の 4 タブの領域でタブ名が 4〜8px 切れた退行を直す。タブ名が切れるときは折りたたみボタンを隠す（⋯ メニューには残る）。十分に広がれば戻る。
 ### 0.13.0
 - ui-web: 画面試験の指摘 5 点。(1) タブ列が窓の上端に近くても、タブをほかのタブの上へ落とすと並べ替えになる（窓の縁の「新しい領域」にならない）。(2) パネルの見出しの左端に、いつも見える折りたたみボタン ▾/▸。Ctrl/Cmd+クリックで他の領域をすべて畳む（すでに畳んでいれば全部開く）。(3) 操作部品（ボタン・選択・入力）の枠の色トークン `--uw-border-control`（面に対して 3:1 以上、コントラストテーマでは白／黒）。プリセットのボタンと選択に使う。(4) コマンドパレットの各項目に割り当てキー（`keys`）を表示し、キー名でも検索できる。(5) 試験アプリ: ` キー（Backquote）でポインタ下のパネルを最大化／元へ戻す、ボタンの枠を 3:1 に。
 ### 未リリース（Swift 描画部品・核の変更なし）
@@ -101,6 +103,8 @@
 - アプリは版を固定して取り込む。互換が切れる変更は major を上げ、ここに移行手順を書く。
 
 ## English
+### 0.13.1
+- ui-web: fixes a regression from the fold button where four tab names were clipped by 4-8px at 768px. The fold button now yields (it stays in the ⋯ menu) as soon as a tab name would be clipped, and returns once there is clear room.
 ### 0.13.0
 - ui-web: five fixes from screen tests. (1) Dropping a tab on another tab reorders even when the tab row sits near the window's top edge (it no longer becomes a new window-edge area). (2) An always-visible fold button ▾/▸ at the start of each panel header; Ctrl/Cmd+click folds all other areas (or unfolds them all when already folded). (3) A control-outline token `--uw-border-control` (at least 3:1 against the surface; white/black in the contrast themes), used by preset buttons and selects. (4) The command palette shows each command's keys (`keys`) and can search by them. (5) Test app: the ` key (Backquote) maximizes / restores the panel under the pointer; button outlines at 3:1.
 ### Unreleased (Swift renderer; no core change)

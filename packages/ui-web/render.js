@@ -693,7 +693,11 @@ export function createRenderer({ core, registry, panels, root, onChange = () => 
     closeTabMenu();
     actionHosts.clear();
     areaRO?.disconnect?.();
-    if (typeof doc.defaultView?.ResizeObserver === 'function') areaRO = new doc.defaultView.ResizeObserver((entries) => { for (const e of entries) { const w = e.contentRect?.width; if (w !== undefined && e.target.classList?.contains('uw-area')) { if (w < 176) e.target.classList.add('uw-narrow'); else if (w > 200) e.target.classList.remove('uw-narrow'); } const h = actionHosts.get(e.target.dataset?.path ?? e.target.closest?.('.uw-area')?.dataset?.path); if (h) fadeActions(h.inline); } });
+    if (typeof doc.defaultView?.ResizeObserver === 'function') areaRO = new doc.defaultView.ResizeObserver((entries) => { for (const e of entries) { const w = e.contentRect?.width; if (w !== undefined && e.target.classList?.contains('uw-area')) { const nar = e.target.classList.contains('uw-narrow');
+          // the fold button yields to the tab names: hide it under 176px, or as soon as a tab name would be clipped (and bring it back once there is clearly room)
+          const clipped = !nar && [...e.target.querySelectorAll('.uw-tab')].some((t) => t.scrollWidth > t.clientWidth + 1);
+          if (w < 176 || clipped) { if (!nar) e.target.dataset.narrowAt = String(Math.round(w)); e.target.classList.add('uw-narrow'); }
+          else if (nar && w > Math.max(200, Number(e.target.dataset.narrowAt || 0) + 40)) e.target.classList.remove('uw-narrow'); } const h = actionHosts.get(e.target.dataset?.path ?? e.target.closest?.('.uw-area')?.dataset?.path); if (h) fadeActions(h.inline); } });
     tabButtons.clear();
     areaEls.clear();
     menus = [];

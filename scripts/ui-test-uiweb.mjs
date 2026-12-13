@@ -195,6 +195,36 @@ await page.evaluate(() => window.__test.run('layout.workspace.reset', {}));
   assert.equal(await areas(), n0, 'the old area is gone, the new one exists');
   await page.evaluate(() => window.__test.run('layout.workspace.reset', {}));
 }
+// 2k. After Effects style: drag the number itself sideways, click it to type (position x / y, vec3, opacity)
+{
+  await page.evaluate(() => window.__test.run('layout.workspace.reset', {}));
+  await page.evaluate(() => { window.__test.run('scene.object.add', {}); });
+  await page.locator('.vp .obj').first().click();
+  const x0 = await page.evaluate(() => window.__test.objs[window.__test.sel].x);
+  const fx = page.locator('#uiweb input[data-px="x"]').first();
+  const b = await fx.boundingBox();
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await page.mouse.down();
+  await page.mouse.move(b.x + b.width / 2 + 40, b.y + b.height / 2, { steps: 6 }); await page.mouse.up();
+  const x1 = await page.evaluate(() => window.__test.objs[window.__test.sel].x);
+  assert.ok(x1 > x0, `dragging the position x number to the right raises it (${x0} -> ${x1})`);
+  const hist = await page.evaluate(() => window.__test.H.steps.length);
+  await page.locator('#uiweb input[data-px="x"]').first().click();
+  assert.ok(await page.evaluate(() => document.activeElement && document.activeElement.dataset.px === 'x'), 'a plain click puts the number in edit mode');
+  await page.keyboard.type('50');
+  await page.keyboard.press('Enter');
+  const x2 = await page.evaluate(() => window.__test.objs[window.__test.sel].x);
+  assert.equal(x2, 50, 'typing a value and Enter sets it');
+  assert.ok(hist >= 1, 'the drag made an undo step');
+  // opacity number in Properties
+  const op0 = await page.evaluate(() => window.__test.objs[window.__test.sel].p.opacity);
+  const fo = page.locator('#uiweb input[data-pt="opacity"]').first();
+  const ob = await fo.boundingBox();
+  await page.mouse.move(ob.x + ob.width / 2, ob.y + ob.height / 2); await page.mouse.down();
+  await page.mouse.move(ob.x + ob.width / 2 - 30, ob.y + ob.height / 2, { steps: 6 }); await page.mouse.up();
+  const op1 = await page.evaluate(() => window.__test.objs[window.__test.sel].p.opacity);
+  assert.ok(op1 < op0, `dragging the opacity number left lowers it (${op0} -> ${op1})`);
+  await page.evaluate(() => window.__test.run('layout.workspace.reset', {}));
+}
 // 3. Join two areas, then move one tab out again (the reverse of Join)
 await page.evaluate(() => window.__test.run('layout.workspace.reset', {}));
 const base = await areas();

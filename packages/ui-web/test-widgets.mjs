@@ -7,7 +7,7 @@ assert.equal(scrubValue(0.5, 4, { ...d, shift: true }), 0.6, 'Shift = 10x');
 assert.equal(scrubValue(0.5, 40, { ...d, alt: true }), 0.51, 'Alt = a tenth');
 assert.equal(scrubValue(0.5, 1000, d), 1, 'clamped to max');
 assert.equal(scrubValue(0.5, -1000, d), 0, 'clamped to min');
-assert.equal(scrubValue(0.504, 4, { ...d, ctrl: true }), 0.51, 'Ctrl snaps to steps');
+assert.equal(scrubValue(0.5, 40, { ...d, ctrl: true }), 0.51, 'Ctrl / Cmd = a tenth (After Effects)');
 assert.equal(keyValue('ArrowUp', 0.5, d), 0.51);
 assert.equal(keyValue('ArrowDown', 0.5, { ...d, shift: true }), 0.4);
 assert.equal(keyValue('ArrowUp', 0.995, d), 1, 'clamped');

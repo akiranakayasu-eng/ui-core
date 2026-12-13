@@ -7,8 +7,16 @@ enum DropZone: Equatable {
     case center, left, right, top, bottom
     /// Along a whole edge of the window (the point is within `windowEdge` points of it).
     case windowLeft, windowRight, windowTop, windowBottom
+    /// Over the tab row: the tab would be inserted before tab `index` (x = where to draw the mark). Reorders; never splits.
+    case tabSlot(index: Int, x: CGFloat)
 
     static let windowEdge: CGFloat = 16
+    /// The slot in a tab row for a pointer at `x`, given the tabs' frames (in the same space), in tab order.
+    static func slot(at x: CGFloat, frames: [CGRect]) -> DropZone {
+        let index = frames.filter { $0.midX < x }.count
+        let mark = index < frames.count ? frames[index].minX : (frames.last?.maxX ?? 0)
+        return .tabSlot(index: index, x: mark)
+    }
     var isWindowEdge: Bool { self == .windowLeft || self == .windowRight || self == .windowTop || self == .windowBottom }
 
     /// The zone of a point inside an area of the given size: the outer quarter of each side is an edge.
@@ -67,6 +75,10 @@ func dropOp(from: String, tab: Int, to: String, zone: DropZone, targetTabCount: 
         return ["type": "dropTabWindow", "from": from, "tab": tab, "axis": "v", "ratio": 0.25, "side": "before"]
     case .windowBottom:
         return ["type": "dropTabWindow", "from": from, "tab": tab, "axis": "v", "ratio": 0.75, "side": "after"]
+    case let .tabSlot(index, _):
+        // the core takes an insertion index after the tab is removed from its source
+        let adjusted = (from == to && tab < index) ? index - 1 : index
+        return ["type": "moveTab", "from": from, "tab": tab, "to": to, "index": adjusted]
     }
 }
 
@@ -79,9 +91,15 @@ struct AreaDropDelegate: DropDelegate {
     let origin: CGPoint
     let rootSize: CGSize
     @Binding var zone: DropZone?
+    var headerHeight: CGFloat = 0
+    var tabFrames: [CGRect] = []
 
     private func zoneAt(_ p: CGPoint) -> DropZone {
-        DropZone.at(p, in: size, rootPoint: CGPoint(x: origin.x + p.x, y: origin.y + p.y), rootSize: rootSize)
+        // the tab row reorders / moves tabs, even where it touches the window's edge
+        if headerHeight > 0, p.y >= 0, p.y < headerHeight, !tabFrames.isEmpty {
+            return DropZone.slot(at: p.x, frames: tabFrames.sorted { $0.minX < $1.minX })
+        }
+        return DropZone.at(p, in: size, rootPoint: CGPoint(x: origin.x + p.x, y: origin.y + p.y), rootSize: rootSize)
     }
 
     func validateDrop(info: DropInfo) -> Bool { info.hasItemsConforming(to: [UTType.plainText]) }
@@ -98,6 +116,7 @@ struct AreaDropDelegate: DropDelegate {
             guard let text = item as? String, let drag = TabDrag.parse(text) else { return }
             DispatchQueue.main.async {
                 if drag.area == path && target == .center { return } // dropped back where it was
+                if case let .tabSlot(index, _) = target, drag.area == path, index == drag.index || index == drag.index + 1 { return } // same place
                 store.apply(dropOp(from: drag.area, tab: drag.index, to: path, zone: target, targetTabCount: count))
             }
         }
@@ -111,6 +130,7 @@ struct DropHint: View {
     let theme: UiTheme
     var origin: CGPoint = .zero
     var rootSize: CGSize = .zero
+    var hh: CGFloat = 26
     var body: some View {
         GeometryReader { geo in
             let w = geo.size.width, h = geo.size.height
@@ -119,6 +139,7 @@ struct DropHint: View {
             let rect: CGRect = {
                 switch zone {
                 case .center: return CGRect(x: 0, y: 0, width: w, height: h)
+                case let .tabSlot(_, x): return CGRect(x: x - 1.5, y: 2, width: 3, height: max(0, hh - 4))
                 case .windowLeft: return CGRect(x: -origin.x, y: -origin.y, width: 8, height: rh)
                 case .windowRight: return CGRect(x: rw - 8 - origin.x, y: -origin.y, width: 8, height: rh)
                 case .windowTop: return CGRect(x: -origin.x, y: -origin.y, width: rw, height: 8)

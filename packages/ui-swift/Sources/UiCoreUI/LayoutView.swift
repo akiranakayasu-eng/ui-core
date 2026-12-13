@@ -51,6 +51,11 @@ public struct UiLayoutView: View {
     }
 }
 
+struct UiTabFramesKey: PreferenceKey {
+    static var defaultValue: [Int: CGRect] = [:]
+    static func reduce(value: inout [Int: CGRect], nextValue: () -> [Int: CGRect]) { value.merge(nextValue()) { $1 } }
+}
+
 private struct UiRootSizeKey: EnvironmentKey { static let defaultValue = CGSize.zero }
 extension EnvironmentValues {
     var uiRootSize: CGSize {
@@ -161,6 +166,7 @@ struct AreaView: View {
     }
 
     @State private var dropZone: DropZone?
+    @State private var tabFrames: [Int: CGRect] = [:]
     @Environment(\.uiRootSize) private var rootSize
 
     var body: some View {
@@ -170,8 +176,9 @@ struct AreaView: View {
                 .onHover { inside in if inside { store.hoveredArea = path } }
                 .onDrop(of: [UTType.plainText], delegate: AreaDropDelegate(
                     store: store, path: path, tabCount: area.tabs.count, size: geo.size,
-                    origin: frame.origin, rootSize: rootSize, zone: $dropZone))
-                .overlay { if let zone = dropZone, !zone.isWindowEdge { DropHint(zone: zone, theme: theme) } }
+                    origin: frame.origin, rootSize: rootSize, zone: $dropZone,
+                    headerHeight: theme.headerHeight, tabFrames: Array(tabFrames.values)))
+                .overlay { if let zone = dropZone, !zone.isWindowEdge { DropHint(zone: zone, theme: theme, hh: theme.headerHeight) } }
                 .onChange(of: dropZone) { z in store.windowHint = (z?.isWindowEdge == true) ? z : nil }
         }
         .zIndex(dropZone == nil ? 0 : 10)
@@ -199,6 +206,8 @@ struct AreaView: View {
         .foregroundColor(theme.text)
         .font(theme.font)
         .accessibilityElement(children: .contain)
+        .coordinateSpace(name: "uicore-area-\(path)")
+        .onPreferenceChange(UiTabFramesKey.self) { tabFrames = $0 }
     }
 
     private var tabRow: some View {
@@ -209,6 +218,9 @@ struct AreaView: View {
                         TabButton(title: title(tab.kind), active: index == area.active, theme: theme) {
                             store.apply(["type": "activate", "area": path, "index": index])
                         }
+                        .background(GeometryReader { g in
+                            Color.clear.preference(key: UiTabFramesKey.self, value: [index: g.frame(in: .named("uicore-area-\(path)"))])
+                        })
                         .onDrag { TabDrag.payload(area: path, index: index) }
                         .contextMenu { tabMenu(index: index, tab: tab) }
                     }

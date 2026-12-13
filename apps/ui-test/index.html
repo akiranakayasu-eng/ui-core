@@ -586,6 +586,16 @@ h4{margin:8px 0 4px;font-size:13px;font-weight:600}
 'use strict';
 /*UIWEB-JS:BEGIN*/
 const UiWeb=(()=>{
+// Language of ui-web's own texts. English is the default. Set data-uw-lang="en" | "ja" | "both" on any ancestor of the layout
+// (createRenderer also sets it on its root through setLang). The CSS hides the other language's spans; texts that cannot hold
+// spans (tooltips, aria-labels, <option>) are picked here. "both" shows "日本語 / English".
+const LANGS = ['en', 'ja', 'both'];
+function langOf(node) {
+  const v = node?.closest?.('[data-uw-lang]')?.getAttribute('data-uw-lang');
+  return LANGS.includes(v) ? v : 'en';
+}
+function pick(lang, ja, en) { return lang === 'ja' ? ja : lang === 'both' ? `${ja} / ${en}` : en; }
+
 // Reference browser renderer for ui-core layouts (app-neutral, plain ES module, no dependencies).
 // The renderer owns DOM only. Layout changes go through the core; panel contents come from the host:
 //   panels.get(kind) -> { title, mount(container, ctx) -> dispose, actions?(ctx) -> [{ id, icon, ja, en, run(ctx), disabled?, why?, pressed? }] }, ctx = { kind, area, tabId } (tabId is null for version 1 layouts)   (docs/spec/embedding.md section 2)
@@ -644,15 +654,14 @@ function clampRatio(ratio, size, minA, minB) {
  * - Narrow windows (root narrower than 640px): areas stack in one column, each a readable height, and the window scrolls.
  * - extraItems: [{ id, icon, ja, en, onSelect(path) }] added at the bottom of every area's \u22ef menu (host actions such as "reset layout").
  */
-import { langOf, pick, LANGS } from './lang.js';
 
-function createRenderer({ core, registry, panels, root, onChange = () => {}, onMaximize = () => {}, layout: initial, context = {}, extraItems = [] }) {
+function createRenderer({ core, registry, panels, root, onChange = () => {}, onMaximize = () => {}, layout: initial, context = {}, extraItems = [], lang: langOption }) {
   const doc = root.ownerDocument;
   // the drop band of a window edge is drawn inside root, so root must be a positioning context
   if (doc.defaultView?.getComputedStyle?.(root).position === 'static') root.style.position = 'relative';
   let layout = initial;
-  let lang = LANGS.includes(root.getAttribute?.('data-uw-lang')) ? root.getAttribute('data-uw-lang') : langOf(root);
-  if (!root.hasAttribute?.('data-uw-lang') && !root.closest?.('[data-uw-lang]')) root.setAttribute('data-uw-lang', lang);
+  let lang = LANGS.includes(langOption) ? langOption : LANGS.includes(root.getAttribute?.('data-uw-lang')) ? root.getAttribute('data-uw-lang') : langOf(root);
+  if (LANGS.includes(langOption) || (!root.hasAttribute?.('data-uw-lang') && !root.closest?.('[data-uw-lang]'))) root.setAttribute('data-uw-lang', lang); // English unless the host says otherwise
   const L = (ja, en) => pick(lang, ja, en); // text for tooltips, aria-labels and <option>
   let maximized = null; // area path shown alone, or null
   // Panel contents stay mounted while their tab stays in the layout (tab id in version 2): dividers, tab
@@ -1537,7 +1546,6 @@ function createAutosave({ storage, key = 'uiweb.layout' }) {
   };
 }
 
-import { langOf, pick } from './lang.js';
 // A small bar for layout presets: one button per preset (the active one highlighted), plus Save as…, Update, Rename, Delete,
 // Export and Import. DOM only; the host decides how a layout is applied (read it back through core.loadLayout) and read.
 // createPresetBar({ presets, root, getLayout, apply, notify? }) -> { redraw() }
@@ -1600,7 +1608,6 @@ function createPresetBar({ presets, root, getLayout, apply, notify = () => {} })
   return { redraw };
 }
 
-import { langOf, pick } from './lang.js';
 // Command palette: a search box over a list of commands (type, ↑↓, Enter, Esc). App-neutral: the host supplies the commands.
 // createCommandPalette({ doc, commands, keys? }) -> { open(), close(), destroy() }
 //   commands(): [{ id, label, hint?, disabled? , run() }] — called each time the palette opens, so availability is current.

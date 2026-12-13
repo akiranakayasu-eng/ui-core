@@ -16,7 +16,7 @@ jobs:
       - run: cargo clippy --workspace --all-targets -- -D warnings
       # outside the workspace (needs crates.io); the Swift package itself is tested on a Mac
       - run: cargo clippy --manifest-path crates/ui-core-uniffi/Cargo.toml --locked --all-targets -- -D warnings
-      - run: node scripts/third-party.mjs --md
+      - run: node scripts/third-party.mjs
   wasm:
     runs-on: ubuntu-latest
     steps:

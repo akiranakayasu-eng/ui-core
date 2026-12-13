@@ -28,6 +28,9 @@
 ### 1b. パネルの操作ボタン（ui-web、0.10.0）
 パネル登録に `actions(ctx)` を足せる（`ctx = {kind, area, tabId}`）。返す配列の各要素は `{id, icon, ja, en, run(ctx), disabled?, why?, pressed?}`。ui-web は表示中のタブの右にボタンとして並べる。核は関与しない（描画側の約束）。幅が足りないときはボタンだけが横にスライドする。タブ見出しの空きをドラッグしてタブのまとまりを動かす機能はない（動かすのはタブのドラッグだけ）。
 
+### 1c. 言語（ui-web、0.12.0）
+既定は英語。`data-uw-lang="en|ja|both"`（祖先）か `createRenderer({ lang })` / `setLang()`。パネル登録の `titleJa` / `titleEn` は言語ごとの名前（無ければ `title`）。`actions(ctx)` の `ja` / `en` も同じ。
+
 ### 2. 検証と直し方
 `validate(layout, registry, context) → { layout, issues[] }`。SyncPlayer の読み込みの決まり（元資料の「決まり」）に合わせ、**壊れた配置は部分的に直さず、登録表の標準配置に戻す**（`issues` に理由を残す）。標準配置に戻す場合:
 - JSON の形が違う、知らない版・軸、未登録の `kind` を含む。

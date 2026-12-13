@@ -8,8 +8,8 @@ const ok = /^(MIT|Apache-2\.0|MPL-2\.0|BSD-[23]-Clause|ISC|Unicode-3\.0|Unicode-
 const bad = [];
 const rows = pkgs.map((p) => {
   const lic = p.license || (p.license_file ? `(file ${p.license_file})` : 'UNKNOWN');
-  const tokens = lic.replace(/[()]/g, ' ').split(/\s+(?:OR|AND|WITH)\s+|\s+/).filter(Boolean);
-  const any = lic.includes(' OR ') ? tokens.some((t) => ok.test(t)) : tokens.every((t) => ok.test(t));
+  const tokens = lic.replace(/[()]/g, ' ').split(/\s+(?:OR|AND|WITH)\s+|\s+|\//).filter(Boolean);
+  const any = (lic.includes(' OR ') || lic.includes('/')) ? tokens.some((t) => ok.test(t)) : tokens.every((t) => ok.test(t));
   if (!any) bad.push(`${p.name} ${p.version}: ${lic}`);
   return { name: p.name, version: p.version, lic, repo: p.repository || '' };
 });

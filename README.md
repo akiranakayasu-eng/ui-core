@@ -14,7 +14,7 @@ Akira さんのアプリ（SyncPlayer、nodebase、組版ソフトなど）が�
 - [docs/spec/embedding.md](docs/spec/embedding.md) アプリへの組み込みと nodebase パネルの接続
 - [vectors/](vectors/README.md) 共通の試験データ
 
-**ライセンス:** MIT または Apache-2.0 の好きな方で使える（[LICENSE-MIT](LICENSE-MIT)、[LICENSE-APACHE](LICENSE-APACHE)）。
+**ライセンス:** MIT または Apache-2.0 の好きな方で使える（[LICENSE-MIT](LICENSE-MIT)、[LICENSE-APACHE](LICENSE-APACHE)）。使う外部クレートと MPL-2.0 の義務は [THIRD-PARTY.md](THIRD-PARTY.md)。
 
 **素材とコードの出どころの注意:** Blender（GPL）の**コードは一切複製しない**。設計の考え方だけを自分の言葉で書き直す。ArtCraft（MIT/Apache-2.0）のコードを流用するときは、著作権表示と出典を付け、素材（フォント・アイコン・名前・ロゴ）は持ち込まない。
 
@@ -23,6 +23,6 @@ The shared UI foundation for Akira's apps (SyncPlayer, nodebase, the typesetting
 
 Currently **spec v0 plus a first Rust core** (`crates/ui-core`, dependency-free; `cargo test` runs the shared `vectors/`). It also has layout-tree operations, a wasm entry (`crates/ui-core-wasm`), a UniFFI binding for Swift (`crates/ui-core-uniffi`, `packages/ui-swift`) and a reference browser renderer (`packages/ui-web`). See [CHANGELOG.md](CHANGELOG.md), the specs linked above and [vectors/](vectors/README.md).
 
-**License:** MIT or Apache-2.0, at your option ([LICENSE-MIT](LICENSE-MIT), [LICENSE-APACHE](LICENSE-APACHE)).
+**License:** MIT or Apache-2.0, at your option ([LICENSE-MIT](LICENSE-MIT), [LICENSE-APACHE](LICENSE-APACHE)). External crates and MPL-2.0 obligations: [THIRD-PARTY.md](THIRD-PARTY.md).
 
 **Provenance note:** no **code** from Blender (GPL) is copied; only design ideas, rewritten in our own words. Code reused from ArtCraft (MIT/Apache-2.0) carries its copyright notice and attribution; assets (fonts, icons, names, logos) are never brought in.

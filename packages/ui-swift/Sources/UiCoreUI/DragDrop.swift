@@ -99,7 +99,7 @@ struct AreaDropDelegate: DropDelegate {
         if headerHeight > 0, p.y >= 0, p.y < headerHeight, !tabFrames.isEmpty {
             return DropZone.slot(at: p.x, frames: tabFrames.sorted { $0.minX < $1.minX })
         }
-        DropZone.at(p, in: size, rootPoint: CGPoint(x: origin.x + p.x, y: origin.y + p.y), rootSize: rootSize)
+        return DropZone.at(p, in: size, rootPoint: CGPoint(x: origin.x + p.x, y: origin.y + p.y), rootSize: rootSize)
     }
 
     func validateDrop(info: DropInfo) -> Bool { info.hasItemsConforming(to: [UTType.plainText]) }

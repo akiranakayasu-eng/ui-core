@@ -7,6 +7,7 @@
 - 配置の操作 `dropTab`: タブを（id を保ったまま）別の領域の縁に落として新しい領域にする。ui-web: タブのドラッグで領域の縁（新しい領域）・中央（タブとして入る）・境目（2 つの間に新しい領域）に落とせる。半透明の帯で落ち先を見せる。
 - ui-web のメニュー: 見出しの種類ボタンは種類の一覧だけ（追加は「…」に 1 行 + 矢印 4 つ）。1 つしか持てない種類を選ぶと、その領域と場所を入れ替える。できない操作は灰色にして理由を文字で出す。横スクロールバーを出さない。
 ### 未リリース
+- ui-web: 折りたたんだ領域はタブ行の大きさまで縮む。分割線のドラッグは、領域の最小の大きさ（登録の `minSize`、無ければ 96px）を守って止まる。
 - ui-web: 狭い領域ではタブの文字を「…」で省略して領域内に収める（見出しの種類ボタンの分、行が詰まるため）。`scripts/ui-web-tab-fit.mjs` で確認。
 - Swift: `UNIVERSAL=1 ./build.sh` と CI（`ui-swift.yml`）で Apple Silicon + Intel のユニバース版 xcframework（zip とチェックサム）を作る。
 - `PanelDef` が任意の `title`・`icon`・`minSize` を読んで持つ（核は使わず、描画側が読む）。不正な `minSize` は拒否。
@@ -59,6 +60,7 @@
 - New layout op `dropTab`: drop a tab (id kept) on the edge of another area to make a new area. ui-web: drag a tab onto an area edge (new area), the centre (joins as a tab) or a divider (new area between the neighbours); a translucent band shows the target.
 - ui-web menus: the header type button only lists panel types (add lives in ⋯ as one row with four arrow buttons). Choosing a once-only kind that is in use swaps places with that area. Refused actions are greyed out with the reason in text. No horizontal scrollbar.
 ### Unreleased
+- ui-web: a folded area shrinks to its tab row. Dragging a divider stops at each side's minimum size (the registered `minSize`, else 96px).
 - ui-web: in narrow areas tab labels shrink with an ellipsis so the tab row stays inside the area (the panel-type button took row space). Checked by `scripts/ui-web-tab-fit.mjs`.
 - Swift: `UNIVERSAL=1 ./build.sh` and CI (`ui-swift.yml`) build a universal xcframework (Apple Silicon + Intel), zipped with a checksum.
 - `PanelDef` reads optional `title`, `icon`, `minSize` (the core only carries them; a renderer reads them); a bad `minSize` is refused.

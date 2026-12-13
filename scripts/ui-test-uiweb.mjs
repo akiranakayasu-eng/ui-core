@@ -74,6 +74,28 @@ await page.evaluate(() => window.__test.run('layout.workspace.reset', {}));
   assert.ok((await alone.boundingBox()).y > tb.y, 'the new area is below the Properties area');
   assert.equal(await page.locator('.uw-dropband').count(), 0, 'the band goes away after the drop');
 }
+// 2d. folding shrinks the area to its tab row; dragging a divider to the very end stops at the minimum size
+await page.evaluate(() => window.__test.run('layout.workspace.reset', {}));
+{
+  const hist = page.locator('.uw-area', { has: page.locator('.uw-tab.active', { hasText: 'History' }) }).first();
+  const h0 = (await hist.boundingBox()).height;
+  await hist.locator('.uw-more-btn:not(.uw-kind-btn)').click();
+  await page.locator('.uw-more[open] .uw-collapse').click();
+  const h1 = (await hist.boundingBox()).height;
+  assert.ok(h1 < 60 && h1 < h0 / 2, `a folded area shrinks to its tab row (${h0} -> ${h1})`);
+  await hist.locator('.uw-more-btn:not(.uw-kind-btn)').click();
+  await page.locator('.uw-more[open] .uw-collapse').click(); // unfold again
+  const div = page.locator('#uiweb > .uw-flow-h > .uw-divider');
+  const db = await div.boundingBox();
+  await page.mouse.move(db.x + db.width / 2, db.y + db.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(db.x + db.width / 2 + 2000, db.y + db.height / 2, { steps: 8 });
+  await page.mouse.up();
+  const right = page.locator('#uiweb > .uw-flow-h > .uw-area, #uiweb > .uw-flow-h > .uw-split').last();
+  const rw = (await right.boundingBox()).width;
+  assert.ok(rw >= 90, `the right side keeps its minimum width (${rw}px)`);
+  await page.evaluate(() => window.__test.run('layout.workspace.reset', {}));
+}
 // 3. Join two areas, then move one tab out again (the reverse of Join)
 await page.evaluate(() => window.__test.run('layout.workspace.reset', {}));
 const base = await areas();

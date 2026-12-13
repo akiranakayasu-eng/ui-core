@@ -1,6 +1,6 @@
 // Renderer behaviour with a tiny fake DOM and a stub core (no browser, no wasm): node packages/ui-web/test-render.mjs
 import assert from 'node:assert/strict';
-import { createRenderer, nodeAt, dropZone } from './render.js';
+import { createRenderer, nodeAt, dropZone, clampRatio } from './render.js';
 
 function fakeDoc() {
   const doc = {};
@@ -316,6 +316,17 @@ assert.ok(disposes > beforeClose, 'panels of a closed area are disposed');
   drag(tabs('b')[0]);
   box.ondrop(event({ clientX: 100, clientY: 50 }));
   assert.equal(calls.at(-1).type, 'moveTab', 'centre = the tab joins the area');
+}
+{ // minimum sizes and folded areas
+  assert.equal(clampRatio(0.02, 1000, 160, 120), 0.16, 'the left side keeps its minimum');
+  assert.equal(clampRatio(0.99, 1000, 160, 120), 0.88, 'the right side keeps its minimum');
+  assert.equal(clampRatio(0.5, 1000, 160, 120), 0.5);
+  assert.equal(clampRatio(0.02, 100, 96, 96), 0.05, 'when both minimums cannot fit, fall back to 0.05-0.95');
+  const folded = structuredClone(l0);
+  nodeAt(folded.root, 'b').collapsed = true;
+  r.setLayout(folded);
+  assert.equal(pane('b').style.flex, '0 0 auto', 'a folded area shrinks to its tab row');
+  assert.notEqual(pane('a').style.flex, '0 0 auto');
 }
 r.destroy();
 assert.equal(disposes, mounts);

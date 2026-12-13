@@ -448,6 +448,12 @@ function ratioFromDrag(pos, start, size) {
   return Math.min(0.95, Math.max(0.05, r));
 }
 
+/** Keep both sides of a dragged divider at least minA / minB pixels; when they cannot both fit, fall back to 0.05-0.95. Pure. */
+function clampRatio(ratio, size, minA, minB) {
+  if (!(size > 0) || minA + minB >= size) return Math.min(0.95, Math.max(0.05, ratio));
+  return Math.min(1 - minB / size, Math.max(minA / size, ratio));
+}
+
 /**
  * createRenderer({ core, registry, panels, root, layout, context?, onChange? }) -> { layout, setLayout(l), destroy() }
  * - registry: ui-core PanelDef list; panels: Map kind -> { title, mount }.
@@ -850,13 +856,31 @@ function createRenderer({ core, registry, panels, root, onChange = () => {}, lay
     return box;
   }
 
+  // Smallest size (px) of a subtree along an axis: the registry minSize of its panels, at least enough for a tab row and the menu buttons.
+  const MIN_PX = 96;
+  function minAlong(node, axis) {
+    if (!node.axis) {
+      let m = MIN_PX;
+      for (const t of node.tabs) {
+        const d = registry.find((x) => x.kind === kindOf(t));
+        const v = d?.minSize?.[axis === 'h' ? 'w' : 'h'];
+        if (typeof v === 'number' && v > m) m = v;
+      }
+      return m;
+    }
+    const x = minAlong(node.a, axis), y = minAlong(node.b, axis);
+    return node.axis === axis ? x + y : Math.max(x, y);
+  }
+
   function drawNode(n, path, wanted, paths, kinds) {
     if (!n.axis) return drawArea(n, path, wanted, paths, kinds);
     const wrap = el('div', 'uw-split ' + (n.axis === 'h' ? 'uw-flow-h' : 'uw-flow-v'));
     wrap.style.display = 'flex'; wrap.style.flexDirection = n.axis === 'h' ? 'row' : 'column';
     const a = drawNode(n.a, path + 'a', wanted, paths, kinds);
     const b = drawNode(n.b, path + 'b', wanted, paths, kinds);
-    a.style.flex = `${n.ratio} 1 0`; b.style.flex = `${1 - n.ratio} 1 0`;
+    // a folded area shrinks to its tab row (its height, or its width in a side-by-side split); the other side takes the rest
+    const flexOf = (node, share) => (!node.axis && node.collapsed ? '0 0 auto' : `${share} 1 0`);
+    a.style.flex = flexOf(n.a, n.ratio); b.style.flex = flexOf(n.b, 1 - n.ratio);
     const bar = el('div', 'uw-divider ' + n.axis); bar.dataset.path = path;
     allowDividerDrop(bar, n.axis, path);
     bar.onpointerdown = (ev) => {
@@ -864,7 +888,9 @@ function createRenderer({ core, registry, panels, root, onChange = () => {}, lay
       ev.preventDefault?.();
       const r = wrap.getBoundingClientRect();
       const move = (e) => {
-        const ratio = n.axis === 'h' ? ratioFromDrag(e.clientX, r.left, r.width) : ratioFromDrag(e.clientY, r.top, r.height);
+        const size = n.axis === 'h' ? r.width : r.height;
+        const raw = n.axis === 'h' ? ratioFromDrag(e.clientX, r.left, r.width) : ratioFromDrag(e.clientY, r.top, r.height);
+        const ratio = clampRatio(raw, size, minAlong(n.a, n.axis), minAlong(n.b, n.axis));
         a.style.flex = `${ratio} 1 0`; b.style.flex = `${1 - ratio} 1 0`; bar._ratio = ratio;
       };
       const up = () => { doc.removeEventListener('pointermove', move); doc.removeEventListener('pointerup', up); doc.removeEventListener('pointercancel', up); if (bar._ratio != null) apply({ type: 'resize', split: path, ratio: bar._ratio }); };

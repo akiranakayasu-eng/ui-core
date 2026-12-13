@@ -351,12 +351,9 @@ export function createRenderer({ core, registry, panels, root, onChange = () => 
         let run = op;
         if (kind === current) b.setAttribute('aria-current', 'true');
         else if (!allowed) {
-          // the kind is in use somewhere else and may only exist once: swap places with that area when both hold one panel
+          // a kind that may exist only once and is already shown cannot be chosen: close it first (panels move by dragging tabs)
           const other = where(kind);
-          const swapOp = other && { type: 'swap', a: path, b: other };
-          if (other && a.tabs.length === 1 && nodeAt(layout.root, other).tabs.length === 1 && core.canLayoutOp?.({ layout, registry, op: swapOp }) !== false) {
-            run = swapOp; note = '使用中: 入れ替える / In use: swap places';
-          } else if (other) note = '別の領域で使用中 / In use in another area';
+          if (other) note = '使用中（どこかで閉じると選べます） / In use: close it first';
           else note = 'このパネルは必要数が決まっていて変えられません / Required, cannot change';
         }
         const refused = !allowed && run === op;

@@ -9,6 +9,7 @@ enum DropZone: Equatable {
     case windowLeft, windowRight, windowTop, windowBottom
 
     static let windowEdge: CGFloat = 16
+    var isWindowEdge: Bool { self == .windowLeft || self == .windowRight || self == .windowTop || self == .windowBottom }
 
     /// The zone of a point inside an area of the given size: the outer quarter of each side is an edge.
     /// `rootPoint` / `rootSize`: the same point and the whole layout's size, to find the window edges.

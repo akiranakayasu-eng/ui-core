@@ -11,6 +11,8 @@ public final class UiLayoutStore: ObservableObject {
     @Published public var maximizedArea: String?
     /// The area under the pointer (what the maximize key acts on).
     public var hoveredArea: String?
+    /// A window-edge drop bar being shown (drawn once, above everything, by the root view).
+    @Published var windowHint: DropZone?
     public let panels: UiPanelRegistry
     /// Called after every accepted change, with the op that caused it.
     public var onChange: ((UiLayout, [String: Any]) -> Void)?

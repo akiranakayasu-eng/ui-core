@@ -19,6 +19,7 @@ public struct UiLayoutView: View {
             content(t)
                 .environment(\.uiRootSize, root.size)
                 .coordinateSpace(name: "uicore-root")
+                .overlay { if let z = store.windowHint { DropHint(zone: z, theme: t, origin: .zero, rootSize: root.size) } }
         }
         .background(shortcuts)
     }
@@ -86,9 +87,15 @@ struct SplitView: View {
     let lang: UiLang
     @State private var dragRatio: Double?
 
-    static func isFolded(_ n: UiLayoutNode) -> Bool {
-        if case let .area(x) = n { return x.collapsed }
-        return false
+    /// Height of a node that is wholly folded (an area folded, or a vertical split whose parts are both folded), else nil.
+    static func foldedHeight(_ n: UiLayoutNode, header: CGFloat, divider: CGFloat) -> CGFloat? {
+        switch n {
+        case let .area(x): return x.collapsed ? header + 2 : nil
+        case let .split(axis, _, a, b):
+            guard axis == .v, let ha = foldedHeight(a, header: header, divider: divider),
+                  let hb = foldedHeight(b, header: header, divider: divider) else { return nil }
+            return ha + hb + divider
+        }
     }
 
     var body: some View {
@@ -97,9 +104,9 @@ struct SplitView: View {
             let total = max(1, (horizontal ? geo.size.width : geo.size.height) - theme.divider)
             let shown = min(max(dragRatio ?? ratio, 0.05), 0.95)
             // A folded area shrinks to its header (vertical splits), and the sibling takes the rest.
-            let foldedA = axis == .v && SplitView.isFolded(a)
-            let foldedB = axis == .v && SplitView.isFolded(b)
-            let first = foldedA ? min(theme.headerHeight + 2, total) : (foldedB ? max(0, total - theme.headerHeight - 2) : total * shown)
+            let fa = axis == .v ? SplitView.foldedHeight(a, header: theme.headerHeight, divider: theme.divider) : nil
+            let fb = axis == .v ? SplitView.foldedHeight(b, header: theme.headerHeight, divider: theme.divider) : nil
+            let first = fa.map { min($0, total) } ?? fb.map { max(0, total - $0) } ?? total * shown
             let layoutContent = Group {
                 NodeView(store: store, node: a, path: path + "a", theme: theme, lang: lang)
                     .frame(width: horizontal ? first : nil, height: horizontal ? nil : first)
@@ -164,7 +171,8 @@ struct AreaView: View {
                 .onDrop(of: [UTType.plainText], delegate: AreaDropDelegate(
                     store: store, path: path, tabCount: area.tabs.count, size: geo.size,
                     origin: frame.origin, rootSize: rootSize, zone: $dropZone))
-                .overlay { if let zone = dropZone { DropHint(zone: zone, theme: theme, origin: frame.origin, rootSize: rootSize) } }
+                .overlay { if let zone = dropZone, !zone.isWindowEdge { DropHint(zone: zone, theme: theme) } }
+                .onChange(of: dropZone) { z in store.windowHint = (z?.isWindowEdge == true) ? z : nil }
         }
         .zIndex(dropZone == nil ? 0 : 10)
     }

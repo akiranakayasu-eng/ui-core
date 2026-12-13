@@ -424,7 +424,7 @@
 .uw-palette-empty { padding: 0.75rem; opacity: 0.7; }
 
 /* tab menu (right click on a tab) */
-.uw-tabmenu { z-index: 40; min-inline-size: 14rem; display: flex; flex-direction: column; padding: 0.25rem; background: var(--uw-surface); color: var(--uw-text); border: 1px solid var(--uw-border, #8886); border-radius: var(--uw-radius); box-shadow: 0 8px 28px #0005; font-size: var(--uw-font); }
+.uw-tabmenu { z-index: 40; min-inline-size: 14rem; max-inline-size: 20rem; display: flex; flex-direction: column; padding: 0.25rem; background: var(--uw-surface); color: var(--uw-text); border: 1px solid var(--uw-border, #8886); border-radius: var(--uw-radius); box-shadow: 0 8px 28px #0005; font-size: var(--uw-font); }
 .uw-tabmenu-item { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.75rem; font: inherit; color: inherit; background: transparent; border: 0; text-align: start; padding: 0.3125rem 0.5rem; border-radius: calc(var(--uw-radius) / 2); cursor: pointer; }
 .uw-tabmenu-item:hover:not(:disabled), .uw-tabmenu-item:focus-visible { background: var(--uw-accent-soft); outline: none; }
 .uw-tabmenu-item:disabled { opacity: 0.5; cursor: default; }

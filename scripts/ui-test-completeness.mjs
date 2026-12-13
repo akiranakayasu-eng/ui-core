@@ -167,7 +167,7 @@ for (const w of [320, 480, 600]) {
 // 8. tab menu: right click, menu key, close / close others / change type; middle click closes; double click maximizes
 {
   const { page, ctx, errors } = await open();
-  const tabsOf = () => page.$$eval('#uiweb .uw-area:first-child .uw-tab', (t) => t.map((x) => x.textContent));
+  const tabsOf = () => page.locator('#uiweb .uw-area').first().locator('.uw-tab').allTextContents();
   const tab = (name) => page.locator('#uiweb .uw-tab', { hasText: name }).first();
   assert.deepEqual(await tabsOf(), ['Viewport', 'Widgets']);
   await tab('Widgets').click({ button: 'right' });

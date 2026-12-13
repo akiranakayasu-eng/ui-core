@@ -369,6 +369,32 @@ assert.ok(disposes > beforeClose, 'panels of a closed area are disposed');
   assert.equal(calls[n1 + 1].to, 'ab', 'the other tabs follow into the new area');
   bar.ondragstart({ target: tabs('b')[0], dataTransfer: dragData });
 }
+{ // a single-tab area can be moved by its tab bar too
+  r.setLayout(structuredClone(l0));
+  assert.equal(nodeAt(l0.root, 'a').tabs.length, 1);
+  const b1 = find(pane('a'), (n) => n.className === 'uw-tabs');
+  assert.ok(b1.draggable, 'a one-tab area drags by its empty tab bar');
+}
+{ // the outer edge of the window takes a dragged tab: a new area along the whole edge
+  const { windowZone } = await import('./render.js');
+  assert.equal(windowZone({ left: 0, top: 0, width: 400, height: 300 }, 5, 150), 'left');
+  assert.equal(windowZone({ left: 0, top: 0, width: 400, height: 300 }, 200, 295), 'bottom');
+  assert.equal(windowZone({ left: 0, top: 0, width: 400, height: 300 }, 200, 150), null);
+  const l = structuredClone(l0);
+  r.setLayout(l);
+  const bar = find(pane('b'), (n) => n.className === 'uw-tabs');
+  const nb = nodeAt(l.root, 'b').tabs.length;
+  root.getBoundingClientRect = () => ({ left: 0, top: 0, width: 400, height: 300 });
+  bar.ondragstart({ target: bar, dataTransfer: dragData });
+  const n0 = calls.length;
+  respond = (next) => next;
+  root.emit('drop', event({ clientX: 200, clientY: 296 }));
+  const got = calls.slice(n0);
+  assert.equal(got[0].type, 'dropTabWindow');
+  assert.deepEqual([got[0].axis, got[0].side, got[0].ratio, got[0].from], ['v', 'after', 0.75, 'b']);
+  assert.equal(got.length, nb, 'the other tabs of the set follow into the new area');
+  assert.ok(got.slice(1).every((c) => c.type === 'moveTab' && c.to === 'b'));
+}
 { // minimum sizes and folded areas
   assert.equal(clampRatio(0.02, 1000, 160, 120), 0.16, 'the left side keeps its minimum');
   assert.equal(clampRatio(0.99, 1000, 160, 120), 0.88, 'the right side keeps its minimum');

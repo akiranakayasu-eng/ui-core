@@ -3,6 +3,10 @@
 [日本語](#日本語) | [English](#english)
 
 ## 日本語
+### 0.7.0
+- ui-web: 配置のプリセット（`createPresets` / `createPresetBar`）。今の配置を名前を付けて保存、切り替え、上書き、名前変更、削除、ファイルへの書き出し・読み込み。標準の配置は常にあり、消せない。保存するのは配置だけ。試験アプリの上部に表示。
+- 配置の操作 `dropTabWindow`: タブを、ウィンドウ全体の上下左右の端に沿った新しい領域として落とす（幅いっぱい／高さいっぱい。元の領域が空になれば消える）。ui-web: ドラッグ中に外周 16px 以内へ持っていくと、全体の 4 分の 1 の帯で落ち先を見せる。タブが 1 つの領域でも、見出しの空きをドラッグして動かせる。
+- 試験アプリ: 数値欄のドラッグ中にビューポートの四角へ即反映。ビューポートの表示をホイールで拡大縮小、中ボタン／Space+ドラッグで移動、ダブルクリックで元に戻す。
 ### 0.6.0
 - 配置の操作 `dropTab`: タブを（id を保ったまま）別の領域の縁に落として新しい領域にする。ui-web: タブのドラッグで領域の縁（新しい領域）・中央（タブとして入る）・境目（2 つの間に新しい領域）に落とせる。半透明の帯で落ち先を見せる。
 - ui-web のメニュー: 見出しの種類ボタンは種類の一覧だけ（追加は「…」に 1 行 + 矢印 4 つ）。できない操作は灰色にして理由を文字で出す。横スクロールバーを出さない。
@@ -67,6 +71,10 @@
 - アプリは版を固定して取り込む。互換が切れる変更は major を上げ、ここに移行手順を書く。
 
 ## English
+### 0.7.0
+- ui-web: layout presets (`createPresets` / `createPresetBar`): save the current layout under a name, switch, overwrite, rename, delete, export to / import from a file. The standard layout is always there and cannot be deleted. Only layouts are stored. Shown at the top of the test app.
+- New layout op `dropTabWindow`: drop a tab as a new area along a whole window edge (full width / full height; the source area disappears if emptied). ui-web: while dragging, within 16px of the outer border a quarter-window band shows the target. A one-tab area can also be moved by dragging the empty part of its tab bar.
+- Test app: the viewport rectangle follows number scrubbing live; viewport zoom (wheel), pan (middle button / Space+drag), double-click to reset.
 ### 0.6.0
 - New layout op `dropTab`: drop a tab (id kept) on the edge of another area to make a new area. ui-web: drag a tab onto an area edge (new area), the centre (joins as a tab) or a divider (new area between the neighbours); a translucent band shows the target.
 - ui-web menus: the header type button only lists panel types (add lives in ⋯ as one row with four arrow buttons). Refused actions are greyed out with the reason in text. No horizontal scrollbar.

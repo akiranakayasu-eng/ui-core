@@ -199,6 +199,37 @@ await page.evaluate(() => window.__test.run('layout.workspace.reset', {}));
   assert.equal(await areas(), n0, 'the old area is gone, the new one exists');
   await page.evaluate(() => window.__test.run('layout.workspace.reset', {}));
 }
+// 2n. Window edge: drag a tab onto the outer edge of the window -> a new area along the whole edge
+{
+  await page.evaluate(() => window.__test.run('layout.workspace.reset', {}));
+  const root = await page.locator('#uiweb').boundingBox();
+  const tab = page.locator('#uiweb .uw-tab', { hasText: 'Properties' }).first();
+  await tab.dragTo(page.locator('#uiweb'), { targetPosition: { x: root.width / 2, y: root.height - 6 } });
+  const l = await page.evaluate(() => window.__test.layout.root);
+  assert.equal(l.axis, 'v', 'dropping on the bottom edge wraps the whole window in a vertical split');
+  assert.ok(l.b.tabs && l.b.tabs.length === 1 && /properties/.test(JSON.stringify(l.b.tabs)), 'the dragged tab is the new area along the bottom');
+  await page.evaluate(() => window.__test.run('layout.workspace.reset', {}));
+}
+// 2l. Viewport view: wheel zoom, middle-button pan, double-click reset (display only, no undo step)
+{
+  await page.evaluate(() => window.__test.run('layout.workspace.reset', {}));
+  const vp = page.locator('#uiweb .vp').first();
+  const bb = await vp.boundingBox();
+  const h0 = await page.evaluate(() => window.__test.H.steps.length);
+  await page.mouse.move(bb.x + bb.width / 2, bb.y + bb.height / 2);
+  await page.mouse.wheel(0, -300);
+  const z = await page.evaluate(() => window.__test.VW.z);
+  assert.ok(z > 1, `wheel up zooms in (${z})`);
+  await page.mouse.move(bb.x + 40, bb.y + 40); await page.mouse.down({ button: 'middle' });
+  await page.mouse.move(bb.x + 90, bb.y + 70, { steps: 4 }); await page.mouse.up({ button: 'middle' });
+  const pan = await page.evaluate(() => ({ x: window.__test.VW.x, y: window.__test.VW.y }));
+  const bb2 = await vp.boundingBox();
+  assert.ok(pan.x !== 0 || pan.y !== 0, 'middle-button drag pans');
+  await page.mouse.dblclick(bb2.x + 20, bb2.y + 20);
+  const r = await page.evaluate(() => ({ ...window.__test.VW, h: window.__test.H.steps.length }));
+  assert.deepEqual([r.z, r.x, r.y], [1, 0, 0], 'double-click on empty space resets the view');
+  assert.equal(r.h, h0, 'zoom/pan add no undo steps');
+}
 // 2k. After Effects style: drag the number itself sideways, click it to type (position x / y, vec3, opacity)
 {
   await page.evaluate(() => window.__test.run('layout.workspace.reset', {}));
@@ -206,6 +237,7 @@ await page.evaluate(() => window.__test.run('layout.workspace.reset', {}));
   await page.locator('.vp .obj').first().click();
   const x0 = await page.evaluate(() => window.__test.objs[window.__test.sel].x);
   const fx = page.locator('#uiweb input[data-px="x"]').first();
+  await fx.scrollIntoViewIfNeeded();
   const b = await fx.boundingBox();
   await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await page.mouse.down();
   await page.mouse.move(b.x + b.width / 2 + 40, b.y + b.height / 2, { steps: 6 });
@@ -250,5 +282,27 @@ const scheme = await page.$eval('#uiweb .uw-area', (e) => getComputedStyle(e).co
 assert.equal(scheme, 'dark', 'ui-web follows the theme button');
 // 5. every header menu can be opened, the page has no errors
 assert.deepEqual(errors, [], 'no page errors');
+// 2m. Layout presets: save the current layout, change it, switch back, rename, delete
+{
+  await page.evaluate(() => window.__test.run('layout.workspace.reset', {}));
+  const count = () => page.evaluate(() => window.__test.layout.root.axis + ':' + JSON.stringify(window.__test.layout).length);
+  const std = await count();
+  await page.locator('#presetbar .uw-preset-save').click();
+  await page.locator('#presetbar .uw-preset-name').fill('Mine');
+  await page.keyboard.press('Enter');
+  assert.ok(await page.locator('#presetbar .uw-preset-on').filter({ hasText: 'Mine' }).count(), 'the saved preset is active');
+  await page.evaluate(() => window.__test.run('layout.area.collapse', {}));
+  await page.locator('#presetbar .uw-preset[data-preset="standard"]').click();
+  assert.equal(await count(), std, 'the standard preset restores the standard layout');
+  await page.locator('#presetbar .uw-preset', { hasText: 'Mine' }).click();
+  assert.ok(await page.locator('#presetbar .uw-preset-on', { hasText: 'Mine' }).count(), 'switching back selects it');
+  await page.locator('#presetbar .uw-preset-rename').click();
+  await page.locator('#presetbar .uw-preset-name').fill('Renamed');
+  await page.keyboard.press('Enter');
+  assert.ok(await page.locator('#presetbar .uw-preset', { hasText: 'Renamed' }).count(), 'renamed');
+  await page.locator('#presetbar .uw-preset-delete').click();
+  assert.equal(await page.locator('#presetbar .uw-preset').count(), 1, 'deleted: only the standard preset is left');
+  assert.ok(await page.locator('#presetbar .uw-preset-delete').isDisabled(), 'the standard preset cannot be deleted');
+}
 await browser.close();
 console.log('ui-test ui-web view: ok (kind button, add on 4 sides, move tab out, dark/light)');

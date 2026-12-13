@@ -178,6 +178,35 @@ impl Layout {
         }
     }
 
+    /// Moves the tab at `index` of `from` into a new area along a whole edge of the window: the new area sits
+    /// before (left / top) or after (right / bottom) everything else, spanning the full height or width.
+    /// `ratio` is the share of the first child. An area left empty is removed. With only one area holding only
+    /// this tab there is nothing to do (None).
+    pub fn move_tab_to_window_edge(&self, from: &str, tab: usize, axis: &str, ratio: f64, before: bool) -> Option<Layout> {
+        if (axis != "h" && axis != "v") || !ratio.is_finite() {
+            return None;
+        }
+        let (st, sa, sc) = self.area(from)?;
+        if tab >= st.len() || (st.len() == 1 && from.is_empty()) {
+            return None;
+        }
+        let mut rest = st.clone();
+        let moved = rest.remove(tab);
+        let next = if rest.is_empty() {
+            self.removing(from)?
+        } else {
+            let active = if sa > tab { sa - 1 } else { sa.min(rest.len() - 1) };
+            self.replacing(from, Node::Area { tabs: rest, active, collapsed: sc })?
+        };
+        if next.area_paths().iter().any(|p| p.len() >= MAX_DEPTH) {
+            return None;
+        }
+        let new = Node::Area { tabs: vec![moved], active: 0, collapsed: false };
+        let old = next.root;
+        let root = if before { split_node(axis, clamp(ratio), new, old) } else { split_node(axis, clamp(ratio), old, new) };
+        Some(Layout { root })
+    }
+
     /// Two areas of the same split become one: `keep` takes over `remove`'s tabs.
     pub fn join(&self, keep: &str, remove: &str) -> Option<Layout> {
         if !valid_path(keep) || !valid_path(remove) || keep == remove || keep.is_empty() || remove.is_empty() || keep[..keep.len() - 1] != remove[..remove.len() - 1] {

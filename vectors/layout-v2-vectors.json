@@ -1724,6 +1724,230 @@
     "side": "middle"
    },
    "expect": null
+  },
+  {
+   "name": "dropTabWindow puts a tab along the whole bottom edge (full width), keeping its id",
+   "input": {
+    "version": 2,
+    "root": {
+     "axis": "h",
+     "ratio": 0.5,
+     "a": {
+      "tabs": [
+       {
+        "id": "t1",
+        "kind": "viewer"
+       }
+      ],
+      "active": 0,
+      "collapsed": false
+     },
+     "b": {
+      "tabs": [
+       {
+        "id": "t2",
+        "kind": "stack"
+       },
+       {
+        "id": "t3",
+        "kind": "debug"
+       }
+      ],
+      "active": 0,
+      "collapsed": false
+     }
+    }
+   },
+   "op": {
+    "type": "dropTabWindow",
+    "from": "b",
+    "tab": 1,
+    "axis": "v",
+    "ratio": 0.75,
+    "side": "after"
+   },
+   "expect": {
+    "version": 2,
+    "root": {
+     "axis": "v",
+     "ratio": 0.75,
+     "a": {
+      "axis": "h",
+      "ratio": 0.5,
+      "a": {
+       "tabs": [
+        {
+         "id": "t1",
+         "kind": "viewer"
+        }
+       ],
+       "active": 0,
+       "collapsed": false
+      },
+      "b": {
+       "tabs": [
+        {
+         "id": "t2",
+         "kind": "stack"
+        }
+       ],
+       "active": 0,
+       "collapsed": false
+      }
+     },
+     "b": {
+      "tabs": [
+       {
+        "id": "t3",
+        "kind": "debug"
+       }
+      ],
+      "active": 0,
+      "collapsed": false
+     }
+    }
+   }
+  },
+  {
+   "name": "dropTabWindow from a one-tab area removes it and puts the tab along the whole left edge",
+   "input": {
+    "version": 2,
+    "root": {
+     "axis": "h",
+     "ratio": 0.5,
+     "a": {
+      "tabs": [
+       {
+        "id": "t1",
+        "kind": "viewer"
+       }
+      ],
+      "active": 0,
+      "collapsed": false
+     },
+     "b": {
+      "tabs": [
+       {
+        "id": "t2",
+        "kind": "stack"
+       },
+       {
+        "id": "t3",
+        "kind": "debug"
+       }
+      ],
+      "active": 0,
+      "collapsed": false
+     }
+    }
+   },
+   "op": {
+    "type": "dropTabWindow",
+    "from": "a",
+    "tab": 0,
+    "axis": "h",
+    "ratio": 0.25,
+    "side": "before"
+   },
+   "expect": {
+    "version": 2,
+    "root": {
+     "axis": "h",
+     "ratio": 0.25,
+     "a": {
+      "tabs": [
+       {
+        "id": "t1",
+        "kind": "viewer"
+       }
+      ],
+      "active": 0,
+      "collapsed": false
+     },
+     "b": {
+      "tabs": [
+       {
+        "id": "t2",
+        "kind": "stack"
+       },
+       {
+        "id": "t3",
+        "kind": "debug"
+       }
+      ],
+      "active": 0,
+      "collapsed": false
+     }
+    }
+   }
+  },
+  {
+   "name": "dropTabWindow refuses when the only area holds only this tab",
+   "input": {
+    "version": 2,
+    "root": {
+     "tabs": [
+      {
+       "id": "t1",
+       "kind": "viewer"
+      }
+     ],
+     "active": 0,
+     "collapsed": false
+    }
+   },
+   "op": {
+    "type": "dropTabWindow",
+    "from": "",
+    "tab": 0,
+    "axis": "h",
+    "ratio": 0.25,
+    "side": "before"
+   },
+   "expect": null
+  },
+  {
+   "name": "dropTabWindow refuses an unknown side",
+   "input": {
+    "version": 2,
+    "root": {
+     "axis": "h",
+     "ratio": 0.5,
+     "a": {
+      "tabs": [
+       {
+        "id": "t1",
+        "kind": "viewer"
+       }
+      ],
+      "active": 0,
+      "collapsed": false
+     },
+     "b": {
+      "tabs": [
+       {
+        "id": "t2",
+        "kind": "stack"
+       },
+       {
+        "id": "t3",
+        "kind": "debug"
+       }
+      ],
+      "active": 0,
+      "collapsed": false
+     }
+    }
+   },
+   "op": {
+    "type": "dropTabWindow",
+    "from": "b",
+    "tab": 1,
+    "axis": "v",
+    "ratio": 0.75,
+    "side": "up"
+   },
+   "expect": null
   }
  ],
  "validate": [

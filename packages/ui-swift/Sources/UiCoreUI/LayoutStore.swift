@@ -9,6 +9,8 @@ public final class UiLayoutStore: ObservableObject {
     @Published public private(set) var layout: UiLayout
     /// Path of the area shown alone (maximized), or nil. The other areas stay in the layout.
     @Published public var maximizedArea: String?
+    /// The area under the pointer (what the maximize key acts on).
+    public var hoveredArea: String?
     public let panels: UiPanelRegistry
     /// Called after every accepted change, with the op that caused it.
     public var onChange: ((UiLayout, [String: Any]) -> Void)?

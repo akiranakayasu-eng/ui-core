@@ -14,6 +14,12 @@ export function windowZone(rect, x, y, edge = 16) {
   const d = [['left', x - rect.left], ['right', rect.left + rect.width - x], ['top', y - rect.top], ['bottom', rect.top + rect.height - y]].sort((p, q) => p[1] - q[1])[0];
   return d[1] >= 0 && d[1] <= edge ? d[0] : null;
 }
+/** Ctrl while dragging a divider: the nearest round split (1/4, 1/3, 1/2, 2/3, 3/4) when within 3% of it. Pure. */
+export function snapRatio(r) {
+  let best = r, d = 0.03;
+  for (const t of [1 / 4, 1 / 3, 1 / 2, 2 / 3, 3 / 4]) if (Math.abs(r - t) <= d) { best = t; d = Math.abs(r - t); }
+  return best;
+}
 const ZONE_OP = { left: ['h', 'before'], right: ['h', 'after'], top: ['v', 'before'], bottom: ['v', 'after'] };
 
 export function areaPaths(node, path = '') {
@@ -41,13 +47,17 @@ export function clampRatio(ratio, size, minA, minB) {
  * createRenderer({ core, registry, panels, root, layout, context?, onChange? }) -> { layout, setLayout(l), destroy() }
  * - registry: ui-core PanelDef list; panels: Map kind -> { title, mount }.
  * - onChange(layout, op) is called after each user operation the core accepted.
+ * - Maximize: setMaximized(path | null) shows one area over the whole window (the others stay mounted, only hidden); `maximized` reads it;
+ *   onMaximize(path | null) is called when the user toggles it in an area's \u22ef menu.
+ * - Narrow windows (root narrower than 640px): areas stack in one column, each a readable height, and the window scrolls.
  * - extraItems: [{ id, icon, ja, en, onSelect(path) }] added at the bottom of every area's \u22ef menu (host actions such as "reset layout").
  */
-export function createRenderer({ core, registry, panels, root, onChange = () => {}, layout: initial, context = {}, extraItems = [] }) {
+export function createRenderer({ core, registry, panels, root, onChange = () => {}, onMaximize = () => {}, layout: initial, context = {}, extraItems = [] }) {
   const doc = root.ownerDocument;
   // the drop band of a window edge is drawn inside root, so root must be a positioning context
   if (doc.defaultView?.getComputedStyle?.(root).position === 'static') root.style.position = 'relative';
   let layout = initial;
+  let maximized = null; // area path shown alone, or null
   // Panel contents stay mounted while their tab stays in the layout (tab id in version 2): dividers, tab
   // switches and menus never remount them, so a panel keeps its own view state (zoom, scroll).
   const live = new Map(); // key -> { body, dispose }
@@ -432,6 +442,15 @@ export function createRenderer({ core, registry, panels, root, onChange = () => 
       r.append(swap);
       controls.append(r);
     }
+    if (paths.length > 1 || maximized !== null) {
+      const r = row(maximized === path ? '\u2922' : '\u2921');
+      const b = el('button', 'uw-maximize uw-act'); b.type = 'button';
+      const [ja, en] = maximized === path ? ['元の大きさに戻す', 'Restore'] : ['最大化', 'Maximize'];
+      b.append(el('span', 'uw-ja', ja), el('span', 'uw-en', en)); named(b, ja, en);
+      b.setAttribute('aria-pressed', String(maximized === path));
+      b.onclick = () => { setMaximized(maximized === path ? null : path); onMaximize(maximized); };
+      r.append(b); controls.append(r);
+    }
     const col = a.collapsed
       ? action('uw-collapse', '\u25b8', '開く', 'Expand', { type: 'setCollapsed', area: path, collapsed: false })
       : action('uw-collapse', '\u25be', '折りたたむ', 'Collapse', { type: 'setCollapsed', area: path, collapsed: true });
@@ -519,7 +538,8 @@ export function createRenderer({ core, registry, panels, root, onChange = () => 
   }
 
   function drawArea(a, path, wanted, paths, kinds) {
-    const box = el('div', 'uw-area'); box.dataset.path = path;
+    const box = el('div', 'uw-area' + (path === maximized ? ' uw-max' : '')); box.dataset.path = path;
+    if (a.collapsed) box.dataset.collapsed = 'true';
     allowAreaDrop(box, path, a);
     const bar = el('div', 'uw-tabs');
     // dragging the empty part of the tab bar moves the whole set of tabs
@@ -603,15 +623,43 @@ export function createRenderer({ core, registry, panels, root, onChange = () => 
       try { bar.setPointerCapture?.(ev.pointerId); } catch {}
       ev.preventDefault?.();
       const r = wrap.getBoundingClientRect();
+      // Shift: the other dividers of the same direction that line up with this one (within 3px) move with it.
+      const along = (x) => (n.axis === 'h' ? x.getBoundingClientRect().left : x.getBoundingClientRect().top);
+      const here = along(bar);
+      const aligned = [];
+      for (const other of root.querySelectorAll?.(`.uw-divider.${n.axis}`) || []) {
+        if (other === bar || Math.abs(along(other) - here) > 3 || !other.dataset.path || !other.parentNode) continue;
+        const nn = nodeAt(layout.root, other.dataset.path);
+        if (nn && nn.axis === n.axis) aligned.push({ bar: other, node: nn, wrap: other.parentNode, a: other.parentNode.children[0], b: other.parentNode.children[2] });
+      }
+      const place = (t, raw) => { // -> ratio for one divider
+        const wr = t.wrap.getBoundingClientRect();
+        const size = n.axis === 'h' ? wr.width : wr.height;
+        const q = n.axis === 'h' ? ratioFromDrag(raw, wr.left, wr.width) : ratioFromDrag(raw, wr.top, wr.height);
+        return clampRatio(q, size, minAlong(t.node.a, n.axis), minAlong(t.node.b, n.axis));
+      };
       const move = (e) => {
         const size = n.axis === 'h' ? r.width : r.height;
         const raw = n.axis === 'h' ? ratioFromDrag(e.clientX, r.left, r.width) : ratioFromDrag(e.clientY, r.top, r.height);
-        const ratio = clampRatio(raw, size, minAlong(n.a, n.axis), minAlong(n.b, n.axis));
+        let ratio = clampRatio(raw, size, minAlong(n.a, n.axis), minAlong(n.b, n.axis));
+        // Ctrl (Cmd): snap to a round split (1/4, 1/3, 1/2, 2/3, 3/4) when close
+        if (e.ctrlKey || e.metaKey) ratio = snapRatio(ratio);
         a.style.flex = `${ratio} 1 0`; b.style.flex = `${1 - ratio} 1 0`; bar._ratio = ratio;
+        for (const t of aligned) {
+          if (e.shiftKey) { const q = place(t, n.axis === 'h' ? r.left + ratio * r.width : r.top + ratio * r.height); t.ratio = q; t.a.style.flex = `${q} 1 0`; t.b.style.flex = `${1 - q} 1 0`; }
+          else if (t.ratio != null) { t.ratio = null; const q = t.node.ratio; t.a.style.flex = `${q} 1 0`; t.b.style.flex = `${1 - q} 1 0`; }
+        }
       };
-      const up = () => { doc.removeEventListener('pointermove', move); doc.removeEventListener('pointerup', up); doc.removeEventListener('pointercancel', up); if (bar._ratio != null) apply({ type: 'resize', split: path, ratio: bar._ratio }); };
+      const up = () => { doc.removeEventListener('pointermove', move); doc.removeEventListener('pointerup', up); doc.removeEventListener('pointercancel', up); for (const t of aligned) if (t.ratio != null) apply({ type: 'resize', split: t.bar.dataset.path, ratio: t.ratio });
+        if (bar._ratio != null) apply({ type: 'resize', split: path, ratio: bar._ratio }); };
       doc.addEventListener('pointermove', move); doc.addEventListener('pointerup', up); doc.addEventListener('pointercancel', up);
     };
+    if (maximized && maximized.startsWith(path)) {
+      // an area is maximized somewhere below: hide the branch that does not hold it (it stays mounted), the other fills the split
+      const inA = maximized.startsWith(path + 'a');
+      const [keep, hide] = inA ? [a, b] : [b, a];
+      hide.style.display = 'none'; bar.style.display = 'none'; keep.style.flex = '1 1 auto';
+    }
     wrap.append(a, bar, b);
     return wrap;
   }
@@ -622,6 +670,8 @@ export function createRenderer({ core, registry, panels, root, onChange = () => 
     areaEls.clear();
     menus = [];
     const wanted = new Set();
+    if (maximized !== null && !areaPaths(layout.root).includes(maximized)) maximized = null;
+    root.classList?.toggle('uw-has-max', maximized !== null);
     const tree = drawNode(layout.root, '', wanted, areaPaths(layout.root), core.kinds(registry, context));
     for (const [key, m] of live) if (!wanted.has(key)) { m.dispose(); live.delete(key); }
     root.textContent = '';
@@ -657,6 +707,7 @@ export function createRenderer({ core, registry, panels, root, onChange = () => 
   function destroy() {
     doc.removeEventListener?.('pointerdown', onDocPointer, true);
     doc.removeEventListener?.('keydown', onDocKey);
+    ro?.disconnect?.();
     endDrag();
     tabButtons.clear();
     for (const m of live.values()) m.dispose();
@@ -664,5 +715,12 @@ export function createRenderer({ core, registry, panels, root, onChange = () => 
     root.textContent = '';
   }
   draw();
-  return { get layout() { return layout; }, setLayout(l) { layout = l; draw(); }, destroy };
+  function setMaximized(p) { maximized = p && areaPaths(layout.root).includes(p) ? p : null; draw(); }
+  // narrow window: stacked, scrolling (the class only changes when the width crosses the line)
+  const NARROW_PX = 640;
+  const fit = () => { const w = root.clientWidth; if (w) root.classList?.toggle('uw-narrow', w < NARROW_PX); };
+  let ro;
+  if (typeof doc.defaultView?.ResizeObserver === 'function') { ro = new doc.defaultView.ResizeObserver(fit); ro.observe(root); }
+  fit();
+  return { get layout() { return layout; }, get maximized() { return maximized; }, setMaximized, setLayout(l) { layout = l; draw(); }, destroy };
 }

@@ -11,6 +11,7 @@ jobs:
       - run: node packages/ui-web/test-render.mjs
       - run: node packages/ui-web/test-widgets.mjs
       - run: node packages/ui-web/test-presets.mjs
+      - run: node packages/ui-web/test-palette.mjs
       - run: cargo test --workspace
       - run: cargo clippy --workspace --all-targets -- -D warnings
       # outside the workspace (needs crates.io); the Swift package itself is tested on a Mac
@@ -52,4 +53,5 @@ jobs:
       - run: node scripts/ui-test-core-coverage.mjs
       - run: node scripts/ui-test-menu-audit.mjs
       - run: node scripts/ui-test-uiweb.mjs
+      - run: node scripts/ui-test-completeness.mjs
       - run: node scripts/build-ui-test.mjs --check

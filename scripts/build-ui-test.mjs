@@ -10,8 +10,9 @@ const render = fs.readFileSync('packages/ui-web/render.js', 'utf8').replace(/^ex
 const widgets = fs.readFileSync('packages/ui-web/widgets.js', 'utf8').replace(/^export /gm, '');
 const presets = fs.readFileSync('packages/ui-web/presets.js', 'utf8').replace(/^export /gm, '');
 const presetBar = fs.readFileSync('packages/ui-web/preset-bar.js', 'utf8').replace(/^export /gm, '');
+const palette = fs.readFileSync('packages/ui-web/palette.js', 'utf8').replace(/^export /gm, '');
 const css = fs.readFileSync('packages/ui-web/ui-web.css', 'utf8');
-const js = `const UiWeb=(()=>{\n${render}\n${widgets}\n${presets}\n${presetBar}\nreturn {createPresets,createPresetBar,createRenderer,areaPaths,nodeAt,ratioFromDrag,scrubValue,keyValue};\n})();`;
+const js = `const UiWeb=(()=>{\n${render}\n${widgets}\n${presets}\n${presetBar}\n${palette}\nreturn {createCommandPalette,searchCommands,createAutosave,snapRatio,createPresets,createPresetBar,createRenderer,areaPaths,nodeAt,ratioFromDrag,scrubValue,keyValue};\n})();`;
 const swap = (text, tag, body) => {
   const re = new RegExp(`(/\\*${tag}:BEGIN\\*/)[\\s\\S]*?(/\\*${tag}:END\\*/)`);
   if (!re.test(text)) throw new Error(`marker ${tag} missing in ${page}`);

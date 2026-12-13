@@ -80,6 +80,24 @@ final class LayoutStoreTests: XCTestCase {
         XCTAssertFalse(store.apply(["type": "closeTab", "area": "a", "index": 0]), "the required viewer cannot be closed")
     }
 
+    func testDropZonesAndOps() {
+        let size = CGSize(width: 400, height: 300)
+        XCTAssertEqual(DropZone.at(CGPoint(x: 200, y: 150), in: size), .center)
+        XCTAssertEqual(DropZone.at(CGPoint(x: 10, y: 150), in: size), .left)
+        XCTAssertEqual(DropZone.at(CGPoint(x: 390, y: 150), in: size), .right)
+        XCTAssertEqual(DropZone.at(CGPoint(x: 200, y: 5), in: size), .top)
+        XCTAssertEqual(DropZone.at(CGPoint(x: 200, y: 295), in: size), .bottom)
+        XCTAssertEqual(TabDrag.parse("uicore-tab|ab|2")?.area, "ab")
+        XCTAssertEqual(TabDrag.parse("uicore-tab|ab|2")?.index, 2)
+        XCTAssertNil(TabDrag.parse("hello"))
+        let op = dropOp(from: "b", tab: 1, to: "a", zone: .left, targetTabCount: 1)
+        XCTAssertEqual(op["type"] as? String, "dropTab")
+        XCTAssertEqual(op["side"] as? String, "before")
+        XCTAssertEqual(op["axis"] as? String, "h")
+        XCTAssertNil(dropOp(from: "b", tab: 1, to: "a", zone: .right, targetTabCount: 1)["side"])
+        XCTAssertEqual(dropOp(from: "b", tab: 1, to: "a", zone: .center, targetTabCount: 3)["index"] as? Int, 3)
+    }
+
     func testTheViewRendersWithoutAWindow() throws {
         let items = [["kind": "viewer"], ["kind": "stack"]] as [[String: Any]]
         let panels = registry(items)

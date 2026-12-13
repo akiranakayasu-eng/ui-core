@@ -1,6 +1,7 @@
 // The Swift renderer of a ui-core layout: splits with draggable dividers, areas with a tab row, a menu per tab,
 // and the panels the app registered. Every change is an op sent through LayoutStore (so the rules are ui-core's).
 import SwiftUI
+import UniformTypeIdentifiers
 
 public struct LayoutView: View {
     @ObservedObject var store: LayoutStore
@@ -107,7 +108,18 @@ struct AreaView: View {
         }
     }
 
+    @State private var dropZone: DropZone?
+
     var body: some View {
+        GeometryReader { geo in
+            areaContent
+                .onDrop(of: [UTType.plainText], delegate: AreaDropDelegate(
+                    store: store, path: path, tabCount: area.tabs.count, size: geo.size, zone: $dropZone))
+                .overlay { if let zone = dropZone { DropHint(zone: zone, theme: theme) } }
+        }
+    }
+
+    private var areaContent: some View {
         VStack(spacing: 0) {
             tabRow
             if !area.collapsed, area.tabs.indices.contains(area.active) {
@@ -139,6 +151,7 @@ struct AreaView: View {
                         TabButton(title: title(tab.kind), active: index == area.active, theme: theme) {
                             store.apply(["type": "activate", "area": path, "index": index])
                         }
+                        .onDrag { TabDrag.payload(area: path, index: index) }
                         .contextMenu { tabMenu(index: index, tab: tab) }
                     }
                 }

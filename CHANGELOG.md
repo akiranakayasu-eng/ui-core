@@ -68,7 +68,7 @@
 - ui-web menus: the header type button only lists panel types (add lives in ⋯ as one row with four arrow buttons). Choosing a once-only kind that is in use swaps places with that area. Refused actions are greyed out with the reason in text. No horizontal scrollbar.
 ### Unreleased
 - Test app: clicking "(initial)" in History goes back to the first state (like the other rows).
-- ui-web: room at the end of the scroll (`--uw-scroll-end`, default 0.5rem) so the last control no longer touches the panel edge.
+- ui-web: room at the end of the scroll (`--uw-scroll-end`, default 1.5rem) so the last control no longer touches the panel edge.
 - ui-web: dragging a divider next to a folded area no longer opens it (nothing happens).
 - ui-web: double-click on the empty part of the tab bar to fold / unfold. A column made only of folded areas shrinks (no empty gap) and the open neighbour grows.
 - ui-web: the blue frame of the active area is drawn on top of its header and body (it used to sit underneath and was hidden at the border to neighbours).

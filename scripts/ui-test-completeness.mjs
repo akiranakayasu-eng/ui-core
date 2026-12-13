@@ -309,12 +309,31 @@ for (const w of [320, 480, 600]) {
   await shot(page, 'panel-actions.png');
   assert.deepEqual(errors, []); await ctx.close();
 }
+{ // language: English by default; the CSS hides the other language; tooltips use one language
+  const { page, ctx } = await open();
+  const state = () => page.evaluate(() => {
+    const vis = (sel) => [...document.querySelectorAll(sel)].some((e) => getComputedStyle(e).display !== 'none' && e.offsetParent !== null);
+    const t = document.querySelector('#uiweb .uw-area .uw-split-h, #uiweb .uw-area .uw-act')?.title || '';
+    return { ja: vis('#uiweb .uw-ja'), en: vis('#uiweb .uw-en'), lang: document.querySelector('#uiweb')?.closest('[data-uw-lang]')?.getAttribute('data-uw-lang') || null, title: t };
+  });
+  // open an area's more menu so its rows exist
+  await page.locator('#uiweb .uw-more-btn').first().click();
+  let st = await state();
+  assert.equal(st.lang, 'en', 'English by default'); assert.equal(st.ja, false, 'Japanese spans hidden by default'); assert.equal(st.en, true);
+  assert.ok(!/ \/ /.test(st.title), 'tooltip is one language: ' + st.title);
+  await page.evaluate(() => window.__test.uiw.setLang('ja')); await page.locator('#uiweb .uw-more-btn').first().click();
+  st = await state(); assert.equal(st.ja, true); assert.equal(st.en, false, 'Japanese only');
+  await page.evaluate(() => window.__test.uiw.setLang('both')); await page.locator('#uiweb .uw-more-btn').first().click();
+  st = await state(); assert.ok(st.ja && st.en, 'both languages');
+  await ctx.close();
+}
 { // narrow area: only the buttons scroll sideways (wheel, Shift+wheel, Ctrl+wheel); the tab names stay; a faint fade marks the hidden side
   const { page, ctx } = await open(1440, 800);
   const first = page.locator('#uiweb .uw-area').first();
   await first.evaluate((e) => { e.style.flex = '0 0 150px'; e.style.inlineSize = '150px'; e.style.minInlineSize = '0'; }); // a narrow area (the window width is not what matters)
   const inline = first.locator('.uw-pa-inline');
   assert.equal(await inline.isVisible(), true, 'the buttons stay in the tab row');
+  await inline.evaluate((e) => new Promise((r) => { const t0 = Date.now(); const w = () => (e.classList.contains('uw-fade-end') || Date.now() - t0 > 2000 ? r() : requestAnimationFrame(w)); w(); })); // the fade follows the next layout
   const m = await inline.evaluate((e) => ({ over: e.scrollWidth > e.clientWidth, fadeEnd: e.classList.contains('uw-fade-end'), fadeStart: e.classList.contains('uw-fade-start') }));
   assert.ok(m.over, 'they do not all fit at this width');
   assert.ok(m.fadeEnd && !m.fadeStart, 'a fade marks the hidden right side');

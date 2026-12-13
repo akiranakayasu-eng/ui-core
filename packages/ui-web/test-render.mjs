@@ -62,7 +62,7 @@ const core = {
 
 const extraCalls = [];
 const r = createRenderer({
-  core, registry: [...panels.keys()].map((kind) => ({ kind })), panels, root, layout: l0,
+  core, registry: [...panels.keys()].map((kind) => ({ kind })), panels, root, layout: l0, lang: 'both',
   onChange: (layout, op) => changes.push({ layout, op }),
   extraItems: [{ id: 'reset', icon: '\u21ba', ja: '配置を最初に戻す', en: 'Reset layout', onSelect: (path) => { extraCalls.push(path); } }],
 });
@@ -449,6 +449,32 @@ assert.ok(disposes > beforeClose, 'panels of a closed area are disposed');
   nodeAt(folded.root, 'a').collapsed = true;
   r.setLayout(folded);
   assert.equal(pane('a').style.flex, '0 0 auto', 'both folded: both shrink to their tab rows');
+}
+{ // language: English by default, Japanese or both on request; tooltips and aria-labels use ONE language; panel titles per language
+  const lp = new Map(['main', 'log'].map((k) => [k, { title: k, titleJa: k + '-ja', titleEn: k + '-en', mount() { return () => {}; } }]));
+  const mk = (opt) => { const rt = doc.createElement('div'); const rr = createRenderer({ core, registry: [{ kind: 'main' }, { kind: 'log' }], panels: lp, root: rt, layout: structuredClone(l0), ...opt }); return { rt, rr }; };
+  const ctl = (rt, cls) => byClass(find(rt, (n) => n.className === 'uw-area' && n.dataset.path === 'a'), cls);
+  const d = mk({});
+  assert.equal(d.rr.lang, 'en', 'English is the default');
+  assert.equal(d.rt.attributes['data-uw-lang'], 'en', 'and the root carries the attribute the CSS reads');
+  assert.equal(ctl(d.rt, 'uw-split-h').title, 'Add panel right');
+  assert.equal(ctl(d.rt, 'uw-split-h').attributes['aria-label'], 'Add panel right', 'aria-label is one language');
+  const j = mk({ lang: 'ja' });
+  assert.equal(ctl(j.rt, 'uw-split-h').title, '右にパネルを追加');
+  d.rr.setLang('ja');
+  assert.equal(d.rr.lang, 'ja'); assert.equal(d.rt.attributes['data-uw-lang'], 'ja');
+  assert.equal(ctl(d.rt, 'uw-split-h').title, '右にパネルを追加', 'setLang redraws');
+  d.rr.setLang('both');
+  assert.match(ctl(d.rt, 'uw-split-h').title, /右にパネルを追加 \/ Add panel right/);
+  d.rr.setLang('xx'); assert.equal(d.rr.lang, 'both', 'an unknown language is ignored');
+  // the panel type menu: the English span shows the panel's English title, not its id
+  const kr = find(d.rt, (n) => n.className === 'uw-kindrow uw-act' && n.dataset.kind === 'log');
+  assert.ok(kr, 'a kind row exists');
+  assert.equal(kr.children[0].text, 'log-ja'); assert.equal(kr.children[1].text, 'log-en');
+  // the "already open" option text keeps both halves when both are asked for, one language otherwise
+  d.rr.setLang('en');
+  assert.ok(!/ \/ /.test(ctl(d.rt, 'uw-add').children[0].text), 'no mixed-language option in English');
+  d.rr.destroy(); j.rr.destroy();
 }
 r.destroy();
 assert.equal(disposes, mounts);

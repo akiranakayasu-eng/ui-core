@@ -3,6 +3,13 @@
 [日本語](#日本語) | [English](#english)
 
 ## 日本語
+### 0.12.0
+- ui-web: 言語の切り替え。既定は英語。`data-uw-lang="en" | "ja" | "both"` を祖先に付けるか、`createRenderer({ lang })` / `renderer.setLang()` で切り替える（CSS が `.uw-ja` / `.uw-en` の片方を隠す。アプリ側 CSS の隠し規則は不要）。ツールチップ・aria-label・選択肢の文字は 1 言語だけ（以前は「日本語 / English」を連結）。「すでに開いています」の選択肢は言語ごとに正しく出る。パネル登録に `titleJa` / `titleEn`（無ければ `title`）。「パネルの種類」メニューの英語側は id でなくパネルの英語名。パレットとプリセットの既定の文言も言語に従う（標準プリセットの名前は `Standard`）。
+- THIRD-PARTY.md: Swift 版（xcframework）が使う Rust クレートの一覧と、uniffi（MPL-2.0）の配布時の義務。CI の `scripts/third-party.mjs` が許可リストと照合。
+### 0.11.0
+- ui-web: デザイントークンを拡張（見た目の持ち主は ui-core 1 か所）。間隔 `--uw-space-1..5`（4・8・12・16・24px）、文字 `--uw-font-1..5`（11・12・13・15・18px）と行の高さ `--uw-line` / `--uw-line-tight`、角丸 `--uw-radius-lg`、影 `--uw-shadow-soft` / `--uw-shadow-deep`、枠 `--uw-border-w` / `--uw-border-w-strong` / `--uw-focus-w`、動き `--uw-dur-fast`(100ms) / `--uw-dur`(150ms) / `--uw-dur-slow`(250ms)（reduced-motion で 0ms）、状態色 `--uw-state-*`（hover・pressed・focus・selected・selected-text・disabled-opacity・error・error-bg）。既存の名前は変えていない。
+- ui-web: 密度 `data-uw-density="compact" | "roomy"`（既定は標準）。テーマに高コントラスト `data-uw-theme="contrast"`（暗）/ `"contrast-light"` を追加。OS が「コントラストを上げる」のとき（`prefers-contrast: more`）でテーマ未指定なら自動で高コントラスト。
+- 試験 `scripts/ui-web-tokens.mjs`（CI）: 4 テーマで文字 4.5:1・焦点 3:1（高コントラストは枠 7:1）、トークンの存在、3 密度で切れ・はみ出し無し、reduced-motion で動き 0、prefers-contrast。
 ### 0.10.2
 - ui-web: 領域が狭いとき、操作ボタンよりタブ名を先に守る（ボタンが先に縮み、横スライドで届く。最低 1 個分は残す）。幅 768〜1600px でタブ名が省略される領域が減った。約 165px 未満の領域では、タブ名は省略記号になり、マウスを載せると全文が出る（仕様）。
 ### 0.10.1
@@ -88,6 +95,13 @@
 - アプリは版を固定して取り込む。互換が切れる変更は major を上げ、ここに移行手順を書く。
 
 ## English
+### 0.12.0
+- ui-web: language switch, English by default. Set `data-uw-lang="en" | "ja" | "both"` on an ancestor, or use `createRenderer({ lang })` / `renderer.setLang()` (the CSS hides one of `.uw-ja` / `.uw-en`; apps no longer need their own hiding rule). Tooltips, aria-labels and `<option>` texts are one language only (they used to join "日本語 / English"). The "already open" option reads correctly per language. Panels may provide `titleJa` / `titleEn` (falling back to `title`). The English side of the "Panel type" menu shows the panel's English name, not its id. Palette and preset defaults follow the language (the standard preset is named `Standard`).
+- THIRD-PARTY.md: the Rust crates behind the Swift build (xcframework) and the obligations of uniffi (MPL-2.0) when distributing. CI's `scripts/third-party.mjs` checks them against an allow list.
+### 0.11.0
+- ui-web: extended design tokens (ui-core is the single owner of the look). Spacing `--uw-space-1..5` (4/8/12/16/24px), type `--uw-font-1..5` (11/12/13/15/18px) with `--uw-line` / `--uw-line-tight`, `--uw-radius-lg`, `--uw-shadow-soft` / `--uw-shadow-deep`, borders `--uw-border-w` / `--uw-border-w-strong` / `--uw-focus-w`, motion `--uw-dur-fast` (100ms) / `--uw-dur` (150ms) / `--uw-dur-slow` (250ms) (0ms under reduced motion), state colours `--uw-state-*` (hover, pressed, focus, selected, selected-text, disabled-opacity, error, error-bg). Existing names are unchanged.
+- ui-web: density `data-uw-density="compact" | "roomy"` (default is standard). High-contrast themes `data-uw-theme="contrast"` (dark) / `"contrast-light"`; with `prefers-contrast: more` and no forced theme the high-contrast set applies automatically.
+- Test `scripts/ui-web-tokens.mjs` (CI): 4 themes keep text 4.5:1 and focus 3:1 (contrast themes also borders 7:1), tokens exist, 3 densities without clipping or overflow, motion 0 under reduced motion, prefers-contrast.
 ### 0.10.2
 - ui-web: in narrow areas the tab names are protected before the action buttons (buttons shrink first and stay reachable by sideways scroll; at least one button width remains). Fewer ellipsized tab names at 768-1600px. Below about 165px an area still shortens names with an ellipsis (tooltip shows the full name; by design).
 ### 0.10.1

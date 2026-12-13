@@ -114,6 +114,14 @@ final class LayoutStoreTests: XCTestCase {
         XCTAssertEqual(op["axis"] as? String, "h")
         XCTAssertNil(dropOp(from: "b", tab: 1, to: "a", zone: .right, targetTabCount: 1)["side"])
         XCTAssertEqual(dropOp(from: "b", tab: 1, to: "a", zone: .center, targetTabCount: 3)["index"] as? Int, 3)
+        // the tab row reorders: slots come from the tab frames; the index is adjusted for the removed tab
+        let frames = [CGRect(x: 0, y: 0, width: 50, height: 24), CGRect(x: 52, y: 0, width: 50, height: 24)]
+        XCTAssertEqual(DropZone.slot(at: 10, frames: frames), .tabSlot(index: 0, x: 0))
+        XCTAssertEqual(DropZone.slot(at: 80, frames: frames), .tabSlot(index: 1, x: 52))
+        XCTAssertEqual(DropZone.slot(at: 300, frames: frames), .tabSlot(index: 2, x: 102))
+        XCTAssertEqual(dropOp(from: "a", tab: 0, to: "a", zone: .tabSlot(index: 2, x: 0), targetTabCount: 2)["index"] as? Int, 1)
+        XCTAssertEqual(dropOp(from: "a", tab: 1, to: "a", zone: .tabSlot(index: 0, x: 0), targetTabCount: 2)["index"] as? Int, 0)
+        XCTAssertEqual(dropOp(from: "b", tab: 0, to: "a", zone: .tabSlot(index: 1, x: 0), targetTabCount: 2)["index"] as? Int, 1)
     }
 
     func testTheViewRendersWithoutAWindow() throws {

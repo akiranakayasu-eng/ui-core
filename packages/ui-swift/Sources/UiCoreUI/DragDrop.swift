@@ -50,7 +50,7 @@ func dropOp(from: String, tab: Int, to: String, zone: DropZone, targetTabCount: 
 }
 
 struct AreaDropDelegate: DropDelegate {
-    let store: LayoutStore
+    let store: UiLayoutStore
     let path: String
     let tabCount: Int
     let size: CGSize

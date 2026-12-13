@@ -1,14 +1,14 @@
 // Panel kinds: what an app plugs into the layout. The base never knows an app's panels by name.
 import SwiftUI
 
-public struct PanelContext: Sendable {
+public struct UiPanelContext: Sendable {
     public let kind: String
     public let area: String
     public let tabID: String
 }
 
 /// A button a panel shows at the right of its tab row (Fit view, Add, …). Greyed with a reason when it cannot run.
-public struct PanelAction: Identifiable {
+public struct UiPanelAction: Identifiable {
     public let id: String
     public let icon: String
     public let titleJa: String
@@ -23,17 +23,17 @@ public struct PanelAction: Identifiable {
     }
 }
 
-public struct PanelDefinition {
+public struct UiPanelDefinition {
     public let kind: String
     public let titleJa: String
     public let titleEn: String
     public let minInstances: Int?
     public let maxInstances: Int?
-    public let body: (PanelContext) -> AnyView
-    public let actions: ((PanelContext) -> [PanelAction])?
+    public let body: (UiPanelContext) -> AnyView
+    public let actions: ((UiPanelContext) -> [UiPanelAction])?
 
     public init(kind: String, titleJa: String? = nil, titleEn: String? = nil, minInstances: Int? = nil, maxInstances: Int? = nil,
-                actions: ((PanelContext) -> [PanelAction])? = nil, body: @escaping (PanelContext) -> AnyView) {
+                actions: ((UiPanelContext) -> [UiPanelAction])? = nil, body: @escaping (UiPanelContext) -> AnyView) {
         self.actions = actions
         self.kind = kind
         self.titleJa = titleJa ?? titleEn ?? kind
@@ -44,14 +44,14 @@ public struct PanelDefinition {
     }
 }
 
-public final class PanelRegistry {
-    public private(set) var definitions: [PanelDefinition] = []
-    public init(_ definitions: [PanelDefinition] = []) { self.definitions = definitions }
-    public func register(_ definition: PanelDefinition) {
+public final class UiPanelRegistry {
+    public private(set) var definitions: [UiPanelDefinition] = []
+    public init(_ definitions: [UiPanelDefinition] = []) { self.definitions = definitions }
+    public func register(_ definition: UiPanelDefinition) {
         definitions.removeAll { $0.kind == definition.kind }
         definitions.append(definition)
     }
-    public func definition(for kind: String) -> PanelDefinition? { definitions.first { $0.kind == kind } }
+    public func definition(for kind: String) -> UiPanelDefinition? { definitions.first { $0.kind == kind } }
     public var kinds: [String] { definitions.map(\.kind) }
 
     /// The registry as ui-core takes it: [{kind, minInstances?, maxInstances?}].

@@ -1,15 +1,15 @@
 // The Swift renderer of a ui-core layout: splits with draggable dividers, areas with a tab row, a menu per tab,
-// and the panels the app registered. Every change is an op sent through LayoutStore (so the rules are ui-core's).
+// and the panels the app registered. Every change is an op sent through UiLayoutStore (so the rules are ui-core's).
 import SwiftUI
 import UniformTypeIdentifiers
 
-public struct LayoutView: View {
-    @ObservedObject var store: LayoutStore
+public struct UiLayoutView: View {
+    @ObservedObject var store: UiLayoutStore
     let theme: UiTheme?
     let lang: UiLang
     @Environment(\.colorScheme) private var scheme
 
-    public init(store: LayoutStore, theme: UiTheme? = nil, lang: UiLang = .en) {
+    public init(store: UiLayoutStore, theme: UiTheme? = nil, lang: UiLang = .en) {
         self.store = store; self.theme = theme; self.lang = lang
     }
 
@@ -28,8 +28,8 @@ public struct LayoutView: View {
 }
 
 struct NodeView: View {
-    @ObservedObject var store: LayoutStore
-    let node: LayoutNode
+    @ObservedObject var store: UiLayoutStore
+    let node: UiLayoutNode
     let path: String
     let theme: UiTheme
     let lang: UiLang
@@ -45,11 +45,11 @@ struct NodeView: View {
 }
 
 struct SplitView: View {
-    @ObservedObject var store: LayoutStore
-    let axis: LayoutAxis
+    @ObservedObject var store: UiLayoutStore
+    let axis: UiLayoutAxis
     let ratio: Double
-    let a: LayoutNode
-    let b: LayoutNode
+    let a: UiLayoutNode
+    let b: UiLayoutNode
     let path: String
     let theme: UiTheme
     let lang: UiLang
@@ -99,8 +99,8 @@ struct Divider2: View {
 }
 
 struct AreaView: View {
-    @ObservedObject var store: LayoutStore
-    let area: LayoutArea
+    @ObservedObject var store: UiLayoutStore
+    let area: UiLayoutArea
     let path: String
     let theme: UiTheme
     let lang: UiLang
@@ -132,7 +132,7 @@ struct AreaView: View {
                 let tab = area.tabs[area.active]
                 Group {
                     if let def = store.panels.definition(for: tab.kind) {
-                        def.body(PanelContext(kind: tab.kind, area: path, tabID: tab.id))
+                        def.body(UiPanelContext(kind: tab.kind, area: path, tabID: tab.id))
                     } else {
                         Text(lang.text("未登録の種類: ", "Unknown panel: ") + tab.kind).foregroundColor(theme.textDim)
                     }
@@ -184,11 +184,11 @@ struct AreaView: View {
         }
     }
 
-    private var actions: [PanelAction] {
+    private var actions: [UiPanelAction] {
         guard area.tabs.indices.contains(area.active) else { return [] }
         let tab = area.tabs[area.active]
         guard let make = store.panels.definition(for: tab.kind)?.actions else { return [] }
-        return make(PanelContext(kind: tab.kind, area: path, tabID: tab.id))
+        return make(UiPanelContext(kind: tab.kind, area: path, tabID: tab.id))
     }
 
     @ViewBuilder
@@ -220,7 +220,7 @@ struct AreaView: View {
     }
 
     @ViewBuilder
-    private func tabMenu(index: Int, tab: LayoutTab?) -> some View {
+    private func tabMenu(index: Int, tab: UiLayoutTab?) -> some View {
         if let tab = tab {
             Button(lang.text("このタブを閉じる", "Close tab")) {
                 store.apply(["type": "closeTab", "area": path, "index": index])

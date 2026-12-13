@@ -5,19 +5,19 @@ import SwiftUI
 import UiCore
 
 @MainActor
-public final class LayoutStore: ObservableObject {
+public final class UiLayoutStore: ObservableObject {
     @Published public private(set) var layout: UiLayout
     /// Path of the area shown alone (maximized), or nil. The other areas stay in the layout.
     @Published public var maximizedArea: String?
-    public let panels: PanelRegistry
+    public let panels: UiPanelRegistry
     /// Called after every accepted change, with the op that caused it.
     public var onChange: ((UiLayout, [String: Any]) -> Void)?
     private var undoStack: [UiLayout] = []
     private var redoStack: [UiLayout] = []
-    private var closedTabs: [LayoutTab] = []
+    private var closedTabs: [UiLayoutTab] = []
     private let limit = 100
 
-    public init(layout: UiLayout, panels: PanelRegistry) {
+    public init(layout: UiLayout, panels: UiPanelRegistry) {
         self.layout = layout
         self.panels = panels
     }

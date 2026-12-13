@@ -15,9 +15,9 @@ final class LayoutStoreTests: XCTestCase {
         return try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
     }
 
-    private func registry(_ items: [[String: Any]]) -> PanelRegistry {
-        PanelRegistry(items.map { item in
-            PanelDefinition(kind: item["kind"] as? String ?? "", minInstances: item["minInstances"] as? Int,
+    private func registry(_ items: [[String: Any]]) -> UiPanelRegistry {
+        UiPanelRegistry(items.map { item in
+            UiPanelDefinition(kind: item["kind"] as? String ?? "", minInstances: item["minInstances"] as? Int,
                             maxInstances: item["maxInstances"] as? Int, body: { _ in AnyView(EmptyView()) })
         })
     }
@@ -36,7 +36,7 @@ final class LayoutStoreTests: XCTestCase {
         for c in cases {
             let name = c["name"] as? String ?? "?"
             guard let input = try? layout(c["input"] as Any), let op = c["op"] as? [String: Any] else { continue }
-            let store = LayoutStore(layout: input, panels: registry(items))
+            let store = UiLayoutStore(layout: input, panels: registry(items))
             let accepted = store.apply(op)
             checked += 1
             if let expect = c["expect"], !(expect is NSNull) {
@@ -63,9 +63,9 @@ final class LayoutStoreTests: XCTestCase {
         let file = try vectors()
         let items = try XCTUnwrap(file["registry"] as? [[String: Any]])
         let start = UiLayout(root: .split(axis: .h, ratio: 0.5,
-                                        a: .area(LayoutArea(tabs: [LayoutTab(id: "t1", kind: "viewer")])),
-                                        b: .area(LayoutArea(tabs: [LayoutTab(id: "t2", kind: "stack"), LayoutTab(id: "t3", kind: "debug")]))))
-        let store = LayoutStore(layout: start, panels: registry(items))
+                                        a: .area(UiLayoutArea(tabs: [UiLayoutTab(id: "t1", kind: "viewer")])),
+                                        b: .area(UiLayoutArea(tabs: [UiLayoutTab(id: "t2", kind: "stack"), UiLayoutTab(id: "t3", kind: "debug")]))))
+        let store = UiLayoutStore(layout: start, panels: registry(items))
         XCTAssertFalse(store.canUndo)
         XCTAssertTrue(store.apply(["type": "resize", "split": "", "ratio": 0.3]))
         XCTAssertTrue(store.canUndo)
@@ -109,19 +109,19 @@ final class LayoutStoreTests: XCTestCase {
     func testTheViewRendersWithoutAWindow() throws {
         let items = [["kind": "viewer"], ["kind": "stack"]] as [[String: Any]]
         let panels = registry(items)
-        panels.register(PanelDefinition(kind: "viewer", titleJa: "表示", titleEn: "Viewer", maxInstances: 1,
+        panels.register(UiPanelDefinition(kind: "viewer", titleJa: "表示", titleEn: "Viewer", maxInstances: 1,
                                         body: { _ in AnyView(Text("viewer body")) }))
-        panels.register(PanelDefinition(kind: "stack", actions: { _ in
-            [PanelAction(id: "fit", icon: "⤢", titleJa: "全体表示", titleEn: "Fit view", run: {}),
-             PanelAction(id: "add", icon: "＋", titleJa: "追加", titleEn: "Add", disabledReason: ("使えません", "Not available"), run: {})]
+        panels.register(UiPanelDefinition(kind: "stack", actions: { _ in
+            [UiPanelAction(id: "fit", icon: "⤢", titleJa: "全体表示", titleEn: "Fit view", run: {}),
+             UiPanelAction(id: "add", icon: "＋", titleJa: "追加", titleEn: "Add", disabledReason: ("使えません", "Not available"), run: {})]
         }, body: { _ in AnyView(Text("stack body")) }))
         let layout = UiLayout(root: .split(axis: .h, ratio: 0.5,
-                                         a: .area(LayoutArea(tabs: [LayoutTab(id: "t1", kind: "viewer")])),
-                                         b: .area(LayoutArea(tabs: [LayoutTab(id: "t2", kind: "stack")]))))
-        let store = LayoutStore(layout: layout, panels: panels)
+                                         a: .area(UiLayoutArea(tabs: [UiLayoutTab(id: "t1", kind: "viewer")])),
+                                         b: .area(UiLayoutArea(tabs: [UiLayoutTab(id: "t2", kind: "stack")]))))
+        let store = UiLayoutStore(layout: layout, panels: panels)
         store.maximizedArea = "b"
         for lang in [UiLang.en, .ja, .both] {
-            let host = NSHostingView(rootView: LayoutView(store: store, lang: lang).frame(width: 800, height: 500))
+            let host = NSHostingView(rootView: UiLayoutView(store: store, lang: lang).frame(width: 800, height: 500))
             host.frame = NSRect(x: 0, y: 0, width: 800, height: 500)
             host.layoutSubtreeIfNeeded()
             XCTAssertGreaterThan(host.fittingSize.width, 0)

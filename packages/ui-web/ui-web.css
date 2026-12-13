@@ -369,3 +369,10 @@
   opacity: 0.6;
 }
 .uw-corner:hover { opacity: 1; }
+
+/* "add panel" direction icons: a box with the side where the new panel goes filled */
+.uw-dirico { display: inline-block; inline-size: 16px; block-size: 12px; box-sizing: border-box; border: 1.5px solid currentColor; border-radius: 2px; }
+.uw-dirico-right { background: linear-gradient(to right, transparent 50%, currentColor 50%); }
+.uw-dirico-left { background: linear-gradient(to left, transparent 50%, currentColor 50%); }
+.uw-dirico-bottom { background: linear-gradient(to bottom, transparent 50%, currentColor 50%); }
+.uw-dirico-top { background: linear-gradient(to top, transparent 50%, currentColor 50%); }

@@ -199,6 +199,26 @@ await page.evaluate(() => window.__test.run('layout.workspace.reset', {}));
   assert.equal(await areas(), n0, 'the old area is gone, the new one exists');
   await page.evaluate(() => window.__test.run('layout.workspace.reset', {}));
 }
+// 2l. Viewport view: wheel zoom, middle-button pan, double-click reset (display only, no undo step)
+{
+  await page.evaluate(() => window.__test.run('layout.workspace.reset', {}));
+  const vp = page.locator('#uiweb .vp').first();
+  const bb = await vp.boundingBox();
+  const h0 = await page.evaluate(() => window.__test.H.steps.length);
+  await page.mouse.move(bb.x + bb.width / 2, bb.y + bb.height / 2);
+  await page.mouse.wheel(0, -300);
+  const z = await page.evaluate(() => window.__test.VW.z);
+  assert.ok(z > 1, `wheel up zooms in (${z})`);
+  await page.mouse.move(bb.x + 40, bb.y + 40); await page.mouse.down({ button: 'middle' });
+  await page.mouse.move(bb.x + 90, bb.y + 70, { steps: 4 }); await page.mouse.up({ button: 'middle' });
+  const pan = await page.evaluate(() => ({ x: window.__test.VW.x, y: window.__test.VW.y }));
+  const bb2 = await vp.boundingBox();
+  assert.ok(pan.x !== 0 || pan.y !== 0, 'middle-button drag pans');
+  await page.mouse.dblclick(bb2.x + 20, bb2.y + 20);
+  const r = await page.evaluate(() => ({ ...window.__test.VW, h: window.__test.H.steps.length }));
+  assert.deepEqual([r.z, r.x, r.y], [1, 0, 0], 'double-click on empty space resets the view');
+  assert.equal(r.h, h0, 'zoom/pan add no undo steps');
+}
 // 2k. After Effects style: drag the number itself sideways, click it to type (position x / y, vec3, opacity)
 {
   await page.evaluate(() => window.__test.run('layout.workspace.reset', {}));

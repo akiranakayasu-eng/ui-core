@@ -235,6 +235,12 @@ pub fn layout_op(req: Result<Value, String>) -> Result<Value, String> {
             };
             layout.split_tab(need_str(op, "area")?, need_index(op, "index")?, need_str(op, "axis")?, need_num(op, "ratio")?, before)
         }
+        "dropTab" => {
+            let Some(before) = ui_core::layout::parse_side(op.get("side").and_then(Value::as_str)) else {
+                return Ok(ok(vec![("layout".into(), Value::Null)]));
+            };
+            layout.move_tab_to_edge(need_str(op, "from")?, need_index(op, "tab")?, need_str(op, "to")?, need_str(op, "axis")?, need_num(op, "ratio")?, before)
+        }
         "join" => layout.join(need_str(op, "keep")?, need_str(op, "remove")?),
         "swap" => layout.swap(need_str(op, "a")?, need_str(op, "b")?),
         "moveTab" => layout.move_tab(need_str(op, "from")?, need_index(op, "tab")?, need_str(op, "to")?, need_index(op, "index")?),

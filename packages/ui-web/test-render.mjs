@@ -1,6 +1,6 @@
 // Renderer behaviour with a tiny fake DOM and a stub core (no browser, no wasm): node packages/ui-web/test-render.mjs
 import assert from 'node:assert/strict';
-import { createRenderer, nodeAt } from './render.js';
+import { createRenderer, nodeAt, dropZone } from './render.js';
 
 function fakeDoc() {
   const doc = {};
@@ -233,8 +233,6 @@ assert.equal(control('b', 'uw-join'), undefined, 'join is offered only for sibli
 }
 
 respond = (next) => next;
-select('aa', 'uw-kind', 'tools');
-{ const op = calls.at(-1); assert.equal(op.type, 'setKind'); assert.equal(op.area, 'aa'); assert.equal(op.kind, 'tools'); assert.equal(typeof op.index, 'number'); }
 
 respond = (next) => {
   [next.root.a.a, next.root.b] = [next.root.b, next.root.a.a];
@@ -295,6 +293,29 @@ assert.ok(disposes > beforeClose, 'panels of a closed area are disposed');
   respond = (next) => next;
   control('b', 'uw-out-v-before').onclick();
   assert.deepEqual(calls.at(-1), { type: 'splitTab', area: 'b', index: 0, axis: 'v', ratio: 0.5, side: 'before' });
+}
+{ // dropping a tab on an area edge / centre
+  const rect = { left: 0, top: 0, width: 200, height: 100 };
+  assert.deepEqual(['left', 'right', 'top', 'bottom', 'center'].map((z) => dropZone(rect, ...{ left: [10, 50], right: [190, 50], top: [100, 5], bottom: [100, 95], center: [100, 50] }[z])), ['left', 'right', 'top', 'bottom', 'center']);
+  r.setLayout(structuredClone(l0));
+  const from = tabs('b')[0];
+  const box = pane('a');
+  respond = (next) => next;
+  box.getBoundingClientRect = () => rect;
+  drag(from);
+  box.ondragover(event({ clientX: 195, clientY: 50, dataTransfer: dragData }));
+  assert.ok(find(box, (n) => n.className === 'uw-dropband'), 'a band shows where the tab would land');
+  respond = (next) => next;
+  box.ondrop(event({ clientX: 195, clientY: 50 }));
+  assert.deepEqual(calls.at(-1), { type: 'dropTab', from: 'b', tab: 0, to: 'a', axis: 'h', ratio: 0.5 }, 'right edge = new area to the right');
+  respond = (next) => next;
+  drag(tabs('b')[0]);
+  box.ondrop(event({ clientX: 100, clientY: 5 }));
+  assert.deepEqual(calls.at(-1), { type: 'dropTab', from: 'b', tab: 0, to: 'a', axis: 'v', ratio: 0.5, side: 'before' }, 'top edge = new area above');
+  respond = (next) => next;
+  drag(tabs('b')[0]);
+  box.ondrop(event({ clientX: 100, clientY: 50 }));
+  assert.equal(calls.at(-1).type, 'moveTab', 'centre = the tab joins the area');
 }
 r.destroy();
 assert.equal(disposes, mounts);

@@ -149,6 +149,35 @@ impl Layout {
         }
     }
 
+    /// Drag a tab to the edge of an area: the tab (id kept) leaves `from` and gets a new area beside `to`
+    /// (`before` = left of / above). An area left with no tab goes away. Within one area this is `split_tab`.
+    pub fn move_tab_to_edge(&self, from: &str, tab: usize, to: &str, axis: &str, ratio: f64, before: bool) -> Option<Layout> {
+        if from == to {
+            return self.split_tab(to, tab, axis, ratio, before);
+        }
+        if (axis != "h" && axis != "v") || !ratio.is_finite() || to.len() >= MAX_DEPTH {
+            return None;
+        }
+        let (st, sa, sc) = self.area(from)?;
+        let (tt, ta, tc) = self.area(to)?;
+        if tab >= st.len() {
+            return None;
+        }
+        let mut rest = st.clone();
+        let moved = rest.remove(tab);
+        let old = Node::Area { tabs: tt.clone(), active: ta, collapsed: tc };
+        let new = Node::Area { tabs: vec![moved], active: 0, collapsed: false };
+        let node = if before { split_node(axis, clamp(ratio), new, old) } else { split_node(axis, clamp(ratio), old, new) };
+        // `to` is a leaf, so replacing it never moves the path of `from`
+        let next = self.replacing(to, node)?;
+        if rest.is_empty() {
+            next.removing(from)
+        } else {
+            let active = if sa > tab { sa - 1 } else { sa.min(rest.len() - 1) };
+            next.replacing(from, Node::Area { tabs: rest, active, collapsed: sc })
+        }
+    }
+
     /// Two areas of the same split become one: `keep` takes over `remove`'s tabs.
     pub fn join(&self, keep: &str, remove: &str) -> Option<Layout> {
         if !valid_path(keep) || !valid_path(remove) || keep == remove || keep.is_empty() || remove.is_empty() || keep[..keep.len() - 1] != remove[..remove.len() - 1] {

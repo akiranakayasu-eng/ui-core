@@ -172,6 +172,7 @@ fn layout_ops() {
                 .and_then(|b| layout.split_at(&reg, &s("area"), &s("axis"), f("ratio"), &s("kind"), op.get("id").and_then(Value::as_str), b)),
             "join" => layout.join(&s("keep"), &s("remove")),
             "splitTab" => ui_core::layout::parse_side(op.get("side").and_then(Value::as_str)).and_then(|b| layout.split_tab(&s("area"), f("index") as usize, &s("axis"), f("ratio"), b)),
+            "dropTab" => ui_core::layout::parse_side(op.get("side").and_then(Value::as_str)).and_then(|b| layout.move_tab_to_edge(&s("from"), f("tab") as usize, &s("to"), &s("axis"), f("ratio"), b)),
             "swap" => layout.swap(&s("a"), &s("b")),
             "moveTab" => layout.move_tab(&s("from"), f("tab") as usize, &s("to"), f("index") as usize),
             "resize" => layout.resize(&s("split"), f("ratio")),
@@ -246,6 +247,7 @@ fn layout_extra() {
                 .and_then(|b| layout.split_at(&reg, &s("area"), &s("axis"), f("ratio"), &s("kind"), op.get("id").and_then(Value::as_str), b)),
             "join" => layout.join(&s("keep"), &s("remove")),
             "splitTab" => ui_core::layout::parse_side(op.get("side").and_then(Value::as_str)).and_then(|b| layout.split_tab(&s("area"), f("index") as usize, &s("axis"), f("ratio"), b)),
+            "dropTab" => ui_core::layout::parse_side(op.get("side").and_then(Value::as_str)).and_then(|b| layout.move_tab_to_edge(&s("from"), f("tab") as usize, &s("to"), &s("axis"), f("ratio"), b)),
             other => panic!("unknown op {other}"),
         };
         let want = c.get("expect").unwrap();
@@ -279,6 +281,7 @@ fn layout_v2() {
             "moveTab" => layout.move_tab(&s("from"), f("tab") as usize, &s("to"), f("index") as usize),
             "join" => layout.join(&s("keep"), &s("remove")),
             "splitTab" => ui_core::layout::parse_side(op.get("side").and_then(Value::as_str)).and_then(|b| layout.split_tab(&s("area"), f("index") as usize, &s("axis"), f("ratio"), b)),
+            "dropTab" => ui_core::layout::parse_side(op.get("side").and_then(Value::as_str)).and_then(|b| layout.move_tab_to_edge(&s("from"), f("tab") as usize, &s("to"), &s("axis"), f("ratio"), b)),
             "swap" => layout.swap(&s("a"), &s("b")),
             "activate" => layout.activate(&s("area"), f("index") as usize),
             "setKind" => layout.set_kind(&reg, &s("area"), f("index") as usize, &s("kind")),

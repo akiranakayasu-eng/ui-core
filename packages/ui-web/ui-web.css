@@ -395,7 +395,7 @@
 /* narrow window (root < 640px): areas stack in one column, each a readable height, and the window scrolls */
 .uw-narrow { overflow-y: auto; overflow-x: hidden; }
 .uw-narrow .uw-split { flex-direction: column !important; flex: 0 0 auto !important; }
-.uw-narrow > .uw-split { min-block-size: 100%; }
+.uw-narrow > .uw-split { min-block-size: 100%; flex: 1 1 auto !important; inline-size: 100%; min-inline-size: 0; }
 .uw-narrow .uw-area { flex: 0 0 auto !important; block-size: max(60vh, 16rem); }
 .uw-narrow .uw-area[data-collapsed='true'] { block-size: auto; }
 .uw-narrow .uw-area.uw-max { block-size: 100%; }

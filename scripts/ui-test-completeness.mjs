@@ -50,6 +50,10 @@ for (const w of [320, 480, 600]) {
   const { page, ctx } = await open(w, 800);
   const s = await sizes(page);
   assert.ok(s.every(([aw, ah]) => aw >= w - 24 && ah >= 150), `${w}px: every area is wide and tall enough to read (${JSON.stringify(s)})`);
+  // nothing inside an area sticks out to the right of the area (sliders, fields) — also on the Widgets tab
+  await page.locator('#uiweb .uw-tab', { hasText: 'Widgets' }).first().click();
+  const out = await page.evaluate(() => { const bad = []; for (const a of document.querySelectorAll('#uiweb .uw-area')) { const ar = a.getBoundingClientRect(); const rr = document.querySelector('#uiweb').getBoundingClientRect(); if (ar.right > rr.right + 1) bad.push('area ' + Math.round(ar.right - rr.right)); for (const e of a.querySelectorAll('.uw-body *')) { const r = e.getBoundingClientRect(); if (r.width && r.right > ar.right + 1) bad.push(e.tagName + '.' + e.className + ' +' + Math.round(r.right - ar.right)); } } return bad.slice(0, 6); });
+  assert.deepEqual(out, [], `${w}px: nothing sticks out to the right`);
   const overflowX = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
   assert.equal(overflowX, false, `${w}px: no sideways page scroll`);
   if (w === 320) await shot(page, 'narrow-320.png', true);
@@ -118,22 +122,36 @@ for (const w of [320, 480, 600]) {
   await page.keyboard.up('Control'); await page.mouse.up();
   const r = await ratioOf();
   assert.ok(Math.abs(r - 1 / 3) < 0.002, `Ctrl snaps near 0.34 to exactly 1/3 (${r})`);
-  // Shift: build two aligned dividers (a v-split whose two halves are h-splits) and drag one
-  await page.evaluate(() => {
-    const t = (id, k) => ({ tabs: [{ id, kind: k }], active: 0, collapsed: false });
-    const h = (a, b) => ({ axis: 'h', ratio: 0.5, a, b });
-    const l = { version: 2, root: { axis: 'v', ratio: 0.5, a: h(t('a1', 'viewport'), t('a2', 'properties')), b: h(t('b1', 'history'), t('b2', 'core')) } };
-    window.__test.layout.root = l.root; window.__test.layout.version = 2; window.__test.uiw.setLayout(window.__test.layout);
-  });
+  // Shift: reproduce with ordinary operations. Steps: reset; split the Viewport area top/bottom (v); then click each half and
+  // split it left/right (h): the two new vertical dividers stand at the same x. Drag one with Shift held: both move.
+  await page.evaluate(() => window.__test.run('layout.workspace.reset', {}));
+  await page.mouse.click(root.x + 60, root.y + 120); // inside the Viewport area: it becomes the active one
+  await page.evaluate(() => window.__test.run('layout.area.split', { axis: 'v' }));
+  const halfBoxes = [];
+  for (const n of [0, 1]) halfBoxes.push(await page.locator('#uiweb .uw-area').nth(n).boundingBox()); // before any further split
+  for (const hb of halfBoxes) {
+    await page.mouse.click(hb.x + 40, hb.y + hb.height / 2);
+    await page.evaluate(() => window.__test.run('layout.area.split', { axis: 'h' }));
+  }
   const bars = page.locator('#uiweb .uw-divider.h');
-  assert.equal(await bars.count(), 2);
-  const b2 = await bars.first().boundingBox();
+  const barsN = await bars.count();
+  assert.ok(barsN >= 3, `the steps made two aligned dividers besides the root one (${barsN})`);
+  const b2 = await bars.nth(1).boundingBox();
+  const xs = await bars.evaluateAll((all) => all.map((e) => Math.round(e.getBoundingClientRect().left)));
+  assert.ok(xs.filter((x) => Math.abs(x - Math.round(b2.x)) <= 3).length >= 2, `two dividers line up (${xs})`);
   await page.mouse.move(b2.x + b2.width / 2, b2.y + b2.height / 2); await page.mouse.down();
   await page.keyboard.down('Shift');
   await page.mouse.move(root.x + root.width * 0.7, b2.y + b2.height / 2, { steps: 5 });
   await page.keyboard.up('Shift'); await page.mouse.up();
-  const rr = await page.evaluate(() => [window.__test.uiw.layout.root.a.ratio, window.__test.uiw.layout.root.b.ratio]);
-  assert.ok(Math.abs(rr[0] - rr[1]) < 0.01 && rr[0] > 0.6, `Shift: both aligned dividers moved together (${rr})`);
+  const xs2 = await bars.evaluateAll((all) => all.map((e) => Math.round(e.getBoundingClientRect().left)));
+  const moved = xs2.filter((x, i) => Math.abs(x - xs[i]) > 20).length;
+  assert.ok(moved >= 2, `Shift: both aligned dividers moved together (before ${xs}, after ${xs2})`);
+  // and without Shift only the dragged one moves
+  const b3 = await bars.nth(1).boundingBox();
+  await page.mouse.move(b3.x + b3.width / 2, b3.y + b3.height / 2); await page.mouse.down();
+  await page.mouse.move(b3.x + b3.width / 2 - 60, b3.y + b3.height / 2, { steps: 5 }); await page.mouse.up();
+  const xs3 = await bars.evaluateAll((all) => all.map((e) => Math.round(e.getBoundingClientRect().left)));
+  assert.equal(xs3.filter((x, i) => Math.abs(x - xs2[i]) > 20).length, 1, `without Shift only one divider moves (${xs2} -> ${xs3})`);
   await shot(page, 'divider-shift.png');
   await ctx.close();
 }

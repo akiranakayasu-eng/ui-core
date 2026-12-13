@@ -4,6 +4,7 @@
 
 ## 日本語
 ### 0.7.0
+- ui-web: 幅 640px 未満で一番外側の分割が中身の幅に広がり、Widgets のスライダーが右にはみ出す不具合を修正（全体の幅に収める）。
 - ui-web（画面で確かめた不具合の修正）: 最大化（`setMaximized` / `maximized` / `onMaximize`、⋯ メニューの「最大化」。ほかの領域は隠すだけで中身は残る）。幅 640px 未満では領域を縦に並べて各領域を読める高さにし、ウィンドウをスクロール（以前は細い帯に潰れた）。コマンド検索 `createCommandPalette`（Ctrl/Cmd+Shift+P・Ctrl/Cmd+K・Ctrl/Cmd+P・F3、絞り込み・↑↓・Enter・Esc）。配置の自動復元 `createAutosave`。`prefers-reduced-motion` で動きを止める。境界ドラッグ: Ctrl/Cmd で 1/4・1/3・1/2・2/3・3/4 に吸着、Shift で揃った隣の境界も一緒に動く。試験アプリはこれらを使い、Ctrl+Space の最大化が画面に出る。
 - ui-web: 配置のプリセット（`createPresets` / `createPresetBar`）。今の配置を名前を付けて保存、切り替え、上書き、名前変更、削除、ファイルへの書き出し・読み込み。標準の配置は常にあり、消せない。保存するのは配置だけ。試験アプリの上部に表示。
 - 配置の操作 `dropTabWindow`: タブを、ウィンドウ全体の上下左右の端に沿った新しい領域として落とす（幅いっぱい／高さいっぱい。元の領域が空になれば消える）。ui-web: ドラッグ中に外周 16px 以内へ持っていくと、全体の 4 分の 1 の帯で落ち先を見せる。タブが 1 つの領域でも、見出しの空きをドラッグして動かせる。
@@ -73,6 +74,7 @@
 
 ## English
 ### 0.7.0
+- ui-web: fixed the outermost split growing to its content width below 640px (Widgets sliders stuck out on the right); it now fits the window.
 - ui-web (fixes found by operating it on screen): maximize (`setMaximized` / `maximized` / `onMaximize`, "Maximize" in the ⋯ menu; the other areas are only hidden, their contents stay). Below 640px wide the areas stack in one column, each a readable height, and the window scrolls (they used to collapse into thin strips). Command palette `createCommandPalette` (Ctrl/Cmd+Shift+P, Ctrl/Cmd+K, Ctrl/Cmd+P, F3; filter, ↑↓, Enter, Esc). Layout auto-restore `createAutosave`. `prefers-reduced-motion` stops transitions. Divider drag: Ctrl/Cmd snaps to 1/4, 1/3, 1/2, 2/3, 3/4; Shift moves the aligned neighbouring dividers too. The test app uses all of these; Ctrl+Space now shows on screen.
 - ui-web: layout presets (`createPresets` / `createPresetBar`): save the current layout under a name, switch, overwrite, rename, delete, export to / import from a file. The standard layout is always there and cannot be deleted. Only layouts are stored. Shown at the top of the test app.
 - New layout op `dropTabWindow`: drop a tab as a new area along a whole window edge (full width / full height; the source area disappears if emptied). ui-web: while dragging, within 16px of the outer border a quarter-window band shows the target. A one-tab area can also be moved by dragging the empty part of its tab bar.

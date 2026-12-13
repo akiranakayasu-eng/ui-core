@@ -1139,7 +1139,7 @@ let WASM=null;const enc=new TextEncoder(),dec=new TextDecoder();
 function core(fn,obj){const b=enc.encode(JSON.stringify(obj));const p=WASM.ui_alloc(b.length);new Uint8Array(WASM.memory.buffer,p,b.length).set(b);
  const r=WASM[fn](p,b.length);const n=new DataView(WASM.memory.buffer).getUint32(r,true);const out=JSON.parse(dec.decode(new Uint8Array(WASM.memory.buffer,r+4,n)));WASM.ui_free(r,n+4);WASM.ui_free(p,b.length);return out;}
 /* ---- layout tree (path-addressed, schema = SyncPlayer layout-schema v1, operations run in the Rust core) ---- */
-const KINDS={viewport:{title:'Viewport',icon:'▣'},properties:{title:'Properties',icon:'☰'},history:{title:'History',icon:'↶'},keymap:{title:'Keymap',icon:'⌨'},operators:{title:'Operators',icon:'ƒ'},gallery:{title:'Widgets',icon:'◧'},core:{title:'Core',icon:'⚙'}};
+const KINDS={viewport:{title:'Viewport',icon:'▣'},properties:{title:'Properties',icon:'☰'},history:{title:'History',icon:'↶'},keymap:{title:'Keymap',icon:'⌨'},operators:{title:'Operators',icon:'ƒ'},gallery:{title:'Widgets',icon:'❖'},core:{title:'Core',icon:'⚙'}};
 const REG=Object.keys(KINDS).map(k=>k==='viewport'?{kind:k,minInstances:1}:k==='keymap'?{kind:k,maxInstances:1}:{kind:k});
 const ar0=(tabs)=>({tabs,active:0,collapsed:false});
 const defLayout=()=>({version:1,root:{axis:'h',ratio:.62,a:ar0(['viewport','gallery']),b:{axis:'v',ratio:.5,a:ar0(['properties']),b:ar0(['history','keymap','operators','core'])}}});

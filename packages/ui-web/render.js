@@ -687,7 +687,7 @@ export function createRenderer({ core, registry, panels, root, onChange = () => 
   // Tab menu (right click, or the menu key / Shift+F10 on a tab): close, close others, close to the right, change type,
   // move this tab out beside its area, maximize. What the core refuses is greyed with the reason.
   let tabMenu = null;
-  function closeTabMenu() { if (tabMenu) { tabMenu.remove(); tabMenu = null; } }
+  function closeTabMenu() { if (tabMenu) { tabMenu.remove?.(); tabMenu = null; } }
   function openTabMenu(path, index, x, y) {
     closeTabMenu(); closeMenus();
     const a = nodeAt(layout.root, path);

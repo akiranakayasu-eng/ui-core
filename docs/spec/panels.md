@@ -57,6 +57,8 @@ The layout tree (Layout/Workspace shape and operations) comes from SyncPlayer's 
 
 **9. dropTabWindow (0.7.0).** `dropTabWindow {from, tab, axis, ratio, side}` moves a tab (id kept) out of area `from` into a new area along a whole edge of the window: the new area is the first (`side` "before": left / top) or last child of a new root split that wraps the whole layout; `ratio` is the share of the first child. An emptied source area is removed. `null` (refused) when the only area holds only this tab, for a bad index / axis / side, or if the tree would get too deep.
 
+**10. closeTab (0.8.0).** `closeTab {area, index}` closes one tab of an area, keeping the shown tab shown when it can (index shifts; closing the shown tab shows its neighbour). The last tab of an area closes the area like `close`. `null` (refused) for a bad index, a required single kind (min 1 and max 1), or when fewer than `minInstances` of the kind would be left.
+
 **6. Display data.** A registered panel may carry `title`, `icon`, `minSize {w,h}` (≥ 0). The core reads and keeps them but never uses them; a renderer does. A negative or missing-side `minSize` is refused. 日本語: 表示用の情報（title・icon・minSize）を登録に持てる。核は使わず、描画側が読む。
 
 **5. setKind (0.4.0).** Layout op `{type:"setKind", area, index, kind}` changes an open tab's kind in place; the tab id is kept (so per-tab app state stays addressable). Refused (null) when the new or old kind is single-instance, the new kind is unregistered, or the new kind is at its `maxInstances`. Same kind = no change. 日本語: 開いたパネルの種類をタブ id を保ったまま入れ替える。単一の種類・未登録・最大数到達は拒否。

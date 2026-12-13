@@ -3,6 +3,9 @@
 [日本語](#日本語) | [English](#english)
 
 ## 日本語
+### 0.8.0
+- 配置の操作 `closeTab {area, index}`: タブを 1 枚だけ閉じる（最後の 1 枚ならパネルごと。必要な種類は拒否）。ui-web: タブの右クリック（メニューキー・Shift+F10 でも）メニュー（このタブを閉じる／ほかを閉じる／右側を閉じる／種類を変える／このタブを分けて表示／最大化）、タブの中ボタンで閉じる、タブのダブルクリックで最大化と元に戻す。できない項目は灰色にして理由を出す。
+- 試験アプリ: Viewport が複数あるとき、数値欄のドラッグと四角のドラッグが全部の Viewport に逐次反映される。
 ### 0.7.0
 - ui-web（画面で確かめた不具合の修正）: 最大化（`setMaximized` / `maximized` / `onMaximize`、⋯ メニューの「最大化」。ほかの領域は隠すだけで中身は残る）。幅 640px 未満では領域を縦に並べて各領域を読める高さにし、ウィンドウをスクロール（以前は細い帯に潰れた）。コマンド検索 `createCommandPalette`（Ctrl/Cmd+Shift+P・Ctrl/Cmd+K・Ctrl/Cmd+P・F3、絞り込み・↑↓・Enter・Esc）。配置の自動復元 `createAutosave`。`prefers-reduced-motion` で動きを止める。境界ドラッグ: Ctrl/Cmd で 1/4・1/3・1/2・2/3・3/4 に吸着、Shift で揃った隣の境界も一緒に動く。試験アプリはこれらを使い、Ctrl+Space の最大化が画面に出る。
 - ui-web: 配置のプリセット（`createPresets` / `createPresetBar`）。今の配置を名前を付けて保存、切り替え、上書き、名前変更、削除、ファイルへの書き出し・読み込み。標準の配置は常にあり、消せない。保存するのは配置だけ。試験アプリの上部に表示。
@@ -72,6 +75,9 @@
 - アプリは版を固定して取り込む。互換が切れる変更は major を上げ、ここに移行手順を書く。
 
 ## English
+### 0.8.0
+- New layout op `closeTab {area, index}`: close a single tab (the whole area when it was the last one; required kinds are refused). ui-web: tab right-click menu (also the menu key / Shift+F10): close tab, close others, close tabs to the right, change type, move this tab out beside, maximize; middle click closes a tab; double click on a tab maximizes / restores its area. Refused items are greyed with the reason.
+- Test app: with several Viewports, number-field scrubbing and square dragging update every Viewport live.
 ### 0.7.0
 - ui-web (fixes found by operating it on screen): maximize (`setMaximized` / `maximized` / `onMaximize`, "Maximize" in the ⋯ menu; the other areas are only hidden, their contents stay). Below 640px wide the areas stack in one column, each a readable height, and the window scrolls (they used to collapse into thin strips). Command palette `createCommandPalette` (Ctrl/Cmd+Shift+P, Ctrl/Cmd+K, Ctrl/Cmd+P, F3; filter, ↑↓, Enter, Esc). Layout auto-restore `createAutosave`. `prefers-reduced-motion` stops transitions. Divider drag: Ctrl/Cmd snaps to 1/4, 1/3, 1/2, 2/3, 3/4; Shift moves the aligned neighbouring dividers too. The test app uses all of these; Ctrl+Space now shows on screen.
 - ui-web: layout presets (`createPresets` / `createPresetBar`): save the current layout under a name, switch, overwrite, rename, delete, export to / import from a file. The standard layout is always there and cannot be deleted. Only layouts are stored. Shown at the top of the test app.

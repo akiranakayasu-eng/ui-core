@@ -283,10 +283,10 @@ export function createRenderer({ core, registry, panels, root, onChange = () => 
 
     // Add a panel beside this area: first the direction (right / left / below / above), then which kind goes in.
     const DIRS = [
-      ['h', 'after', '◫', '右にパネルを追加', 'Add panel right'],
-      ['h', 'before', '◨', '左にパネルを追加', 'Add panel left'],
-      ['v', 'after', '⬒', '下にパネルを追加', 'Add panel below'],
-      ['v', 'before', '⬓', '上にパネルを追加', 'Add panel above'],
+      ['h', 'after', '◨', '右にパネルを追加', 'Add panel right'],
+      ['h', 'before', '◧', '左にパネルを追加', 'Add panel left'],
+      ['v', 'after', '⬓', '下にパネルを追加', 'Add panel below'],
+      ['v', 'before', '⬒', '上にパネルを追加', 'Add panel above'],
     ];
     const cls = (ax, side) => `uw-split-${ax}${side === 'before' ? '-before' : ''}`;
     const addRows = (into) => {
@@ -307,7 +307,11 @@ export function createRenderer({ core, registry, panels, root, onChange = () => 
       const r = el('div', 'uw-row uw-adddirs');
       r.append(el('span', 'uw-ico', '\uff0b'), el('span', 'uw-adddirs-label', 'パネルを追加 / Add panel'));
       for (const [ax, sd, icon, ja, en] of DIRS) {
-        const b = el('button', `${cls(ax, sd)} uw-act uw-dir`, icon);
+        const b = el('button', `${cls(ax, sd)} uw-act uw-dir`);
+        // a small box with the side where the new panel goes filled in (drawn in CSS, so it looks the same on every font)
+        const dirName = ax === 'h' ? (sd === 'before' ? 'left' : 'right') : (sd === 'before' ? 'top' : 'bottom');
+        b.dataset.dir = dirName;
+        b.append(el('span', `uw-dirico uw-dirico-${dirName}`));
         b.type = 'button';
         named(b, ja, en);
         b.disabled = kinds.length === 0;
@@ -321,10 +325,10 @@ export function createRenderer({ core, registry, panels, root, onChange = () => 
     };
     // Take the shown tab out of a multi-tab area into its own area (the way back after a Join).
     const OUT = [
-      ['h', 'after', '\u25eb', 'このタブを右へ分けて出す', 'Move this tab out to the right'],
-      ['h', 'before', '\u25e8', 'このタブを左へ分けて出す', 'Move this tab out to the left'],
-      ['v', 'after', '\u2b12', 'このタブを下へ分けて出す', 'Move this tab out below'],
-      ['v', 'before', '\u2b13', 'このタブを上へ分けて出す', 'Move this tab out above'],
+      ['h', 'after', '\u25e8', 'このタブを右へ分けて出す', 'Move this tab out to the right'],
+      ['h', 'before', '\u25e7', 'このタブを左へ分けて出す', 'Move this tab out to the left'],
+      ['v', 'after', '\u2b13', 'このタブを下へ分けて出す', 'Move this tab out below'],
+      ['v', 'before', '\u2b12', 'このタブを上へ分けて出す', 'Move this tab out above'],
     ];
     const splitOutRows = (into) => {
       if (a.tabs.length < 2) return;

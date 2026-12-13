@@ -7,6 +7,7 @@
 - 配置の操作 `dropTab`: タブを（id を保ったまま）別の領域の縁に落として新しい領域にする。ui-web: タブのドラッグで領域の縁（新しい領域）・中央（タブとして入る）・境目（2 つの間に新しい領域）に落とせる。半透明の帯で落ち先を見せる。
 - ui-web のメニュー: 見出しの種類ボタンは種類の一覧だけ（追加は「…」に 1 行 + 矢印 4 つ）。できない操作は灰色にして理由を文字で出す。横スクロールバーを出さない。
 ### 未リリース
+- ui-web: 「パネルを追加」の向きの印を、新しいパネルが入る側を塗った四角（CSS 描画）にそろえた（右=右半分、左=左半分、下=下半分、上=上半分。以前は塗りの側が逆だった）。
 - ui-web: 種類ボタンのメニューで、1 つしか持てない種類がすでに表示されているときは選べない（灰色＋理由）。場所の入れ替えはしない。どこかを閉じると選べる。パネルの移動はタブのドラッグ＆ドロップだけ。
 - 数値欄を After Effects 準拠に: 数値（か名前）を左右ドラッグで変更（Shift=10 倍、Ctrl/Cmd/Alt=細かく。1 回のドラッグは Undo 1 回）、クリックで入力（Enter 確定、↑↓で増減）。`scrubValue` の Ctrl は「刻みに吸着」から「細かく」に変更。試験アプリの position は x・y の数値欄になった。
 - 試験アプリ: History の「(initial)」を押すと最初の状態に戻る（ほかの行と同じ）。
@@ -70,6 +71,7 @@
 - New layout op `dropTab`: drop a tab (id kept) on the edge of another area to make a new area. ui-web: drag a tab onto an area edge (new area), the centre (joins as a tab) or a divider (new area between the neighbours); a translucent band shows the target.
 - ui-web menus: the header type button only lists panel types (add lives in ⋯ as one row with four arrow buttons). Refused actions are greyed out with the reason in text. No horizontal scrollbar.
 ### Unreleased
+- ui-web: the "add panel" direction icons are now a box with the side where the new panel goes filled (drawn in CSS: right = right half, left = left half, below = lower half, above = upper half; the filled side used to be reversed).
 - ui-web: in the panel-type menu, a once-only kind that is already shown cannot be chosen (greyed out with a reason); no swapping of places. Close it somewhere first. Panels move only by dragging tabs.
 - Number fields follow After Effects: drag the number (or its name) sideways to change it (Shift = 10x, Ctrl / Cmd / Alt = 0.1x; one drag = one undo step), click to type (Enter commits, Up / Down step). `scrubValue`'s Ctrl changed from "snap" to "fine". The test app's position is now x / y number fields.
 - Test app: clicking "(initial)" in History goes back to the first state (like the other rows).

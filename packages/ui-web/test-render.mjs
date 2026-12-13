@@ -325,6 +325,14 @@ assert.ok(disposes > beforeClose, 'panels of a closed area are disposed');
   byClass(root, 'uw-divider').ondblclick();
   lastOp({ type: 'resize', split: '', ratio: 0.5 });
 }
+{ // the "add panel" icons fill the side where the new panel goes
+  const dir = (cls) => control('a', cls).dataset.dir;
+  assert.equal(dir('uw-split-h'), 'right');
+  assert.equal(dir('uw-split-h-before'), 'left');
+  assert.equal(dir('uw-split-v'), 'bottom');
+  assert.equal(dir('uw-split-v-before'), 'top');
+  assert.ok(control('a', 'uw-dirico-right') && control('a', 'uw-dirico-left') && control('a', 'uw-dirico-top') && control('a', 'uw-dirico-bottom'));
+}
 { // double-click on the empty tab bar toggles fold
   r.setLayout(structuredClone(l0));
   const bar = find(pane('a'), (n) => n.className === 'uw-tabs');

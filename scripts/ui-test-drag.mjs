@@ -151,6 +151,42 @@ await page.evaluate(() => window.__test.run('scene.object.delete', {}));
 await page.keyboard.press('Delete');
 assert.equal(await steps(), s0, 'nothing selected: no history step');
 assert.match(await page.$eval('#toolbar', (e) => e.textContent), /追加.*削除.*横に分割/s, 'toolbar labels carry Japanese');
+// 6. screen-test regressions (0.13.0): tab reorder near the window's top edge, ` maximizes the area under the pointer,
+//    palette shows keys, visible fold buttons (Ctrl+click folds the others)
+await page.evaluate(() => { try { localStorage.clear(); } catch {} });
+await page.goto(new URL('../apps/ui-test/index.html', import.meta.url).href); await page.waitForFunction(() => window.__test && window.__test.layout); await page.waitForTimeout(500);
+{
+  const names = () => page.$$eval('.uw-area', (els) => els.map((e) => [...e.querySelectorAll('.uw-tab')].map((t) => t.textContent.trim()).join(',')));
+  const before = await names();
+  const tabs = page.locator('.uw-area').nth(0).locator('.uw-tab');
+  const a = await tabs.nth(0).boundingBox(), c = await tabs.nth(1).boundingBox();
+  await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2); await page.mouse.down();
+  await page.mouse.move(c.x + c.width * 0.75, c.y + c.height / 2, { steps: 14 }); await page.waitForTimeout(200);
+  await page.mouse.up(); await page.waitForTimeout(250);
+  const after = await names();
+  assert.equal(after.length, before.length, 'dropping a tab on another tab in the top row creates no new area');
+  assert.notEqual(after[0], before[0], 'the tabs were reordered');
+  assert.equal([...after[0].split(',')].sort().join(), [...before[0].split(',')].sort().join(), 'same tabs, new order');
+  // Backquote maximizes the area under the pointer
+  await page.locator('.uw-area').nth(1).hover({ position: { x: 40, y: 60 } });
+  await page.keyboard.press('Backquote'); await page.waitForTimeout(150);
+  assert.equal(await page.$$eval('.uw-area.uw-max', (e) => e.length), 1, 'Backquote maximizes the hovered area');
+  await page.keyboard.press('Backquote'); await page.waitForTimeout(150);
+  assert.equal(await page.$$eval('.uw-area.uw-max', (e) => e.length), 0, 'Backquote restores');
+  // palette lists keys
+  await page.keyboard.press('Control+Shift+P'); await page.waitForTimeout(150);
+  await page.keyboard.type('maximize'); await page.waitForTimeout(150);
+  assert.match(await page.$eval('.uw-palette-item', (e) => e.textContent), /Ctrl\+Space/, 'the palette shows the assigned keys');
+  await page.keyboard.press('Escape');
+  // visible fold buttons; Ctrl+click folds every other area, again unfolds them
+  const vis = await page.locator('.uw-fold:visible').count();
+  assert.ok(vis >= 3, `a visible fold button per area (${vis})`);
+  await page.locator('.uw-fold').first().click({ modifiers: ['Control'] }); await page.waitForTimeout(200);
+  const folded = await page.$$eval('.uw-area', (els) => els.map((e) => e.dataset.collapsed === 'true'));
+  assert.equal(folded.filter(Boolean).length, folded.length - 1, 'Ctrl+click folds all the other areas');
+  await page.locator('.uw-fold').first().click({ modifiers: ['Control'] }); await page.waitForTimeout(200);
+  assert.equal(await page.$$eval('.uw-area[data-collapsed="true"]', (e) => e.length), 0, 'Ctrl+click again unfolds them all');
+}
 assert.deepEqual(errors, [], 'no page errors');
 await browser.close();
 console.log('ui-test drag: ok (dividers, log height, menus, object move + undo, property typing)');

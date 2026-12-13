@@ -4,11 +4,11 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
 <style>
 /* Design tokens follow OpenReel (MIT, (c) 2024-2026 Augustus Otu and Contributors): emerald accent, Inter, card panels, light/dark. No logo or assets copied. */
-:root,[data-theme=light]{color-scheme:light;--bg:#f4f4f6;--bg1:#fff;--bg2:#f0f0f3;--bg3:#ececed;--bd:#e7e7ea;--bds:#d4d4d8;--tx:#1d1d1f;--tx2:#3a3a3c;--mu:#52525a;--ac:#10b981;--acs:#047857;--acsoft:#e6f9f1;--acfg:#fff;--rd:#dc2626;--sh:0 1px 2px rgba(0,0,0,.06);--shm:0 6px 20px rgba(0,0,0,.12);--logbg:#fff;--c1:#3b6fb6;--c2:#047857;--c3:#7c3aed;--c4:#b45309;--c5:#9a6700;--c6:#0e7490}
-[data-theme=dark]{color-scheme:dark;--bg:#0a0c0f;--bg1:#12151a;--bg2:#1a1e24;--bg3:#21262d;--bd:#262c34;--bds:#38404a;--tx:#f3f5f7;--tx2:#c3c9d1;--mu:#8a929d;--ac:#34d399;--acs:#10b981;--acsoft:rgba(52,211,153,.2);--acfg:#04130d;--rd:#ff7b7b;--sh:0 1px 2px rgba(0,0,0,.5);--shm:0 6px 24px rgba(0,0,0,.6);--logbg:#0a0c0f;--c1:#8fb8ff;--c2:#3ecf7a;--c3:#d6a7ff;--c4:#ff9f43;--c5:#ffe28a;--c6:#7ee0e0}
+:root,[data-theme=light]{color-scheme:light;--bg:#f4f4f6;--bg1:#fff;--bg2:#f0f0f3;--bg3:#ececed;--bd:#e7e7ea;--bds:#d4d4d8;--bdc:#85858f;--tx:#1d1d1f;--tx2:#3a3a3c;--mu:#52525a;--ac:#10b981;--acs:#047857;--acsoft:#e6f9f1;--acfg:#fff;--rd:#dc2626;--sh:0 1px 2px rgba(0,0,0,.06);--shm:0 6px 20px rgba(0,0,0,.12);--logbg:#fff;--c1:#3b6fb6;--c2:#047857;--c3:#7c3aed;--c4:#b45309;--c5:#9a6700;--c6:#0e7490}
+[data-theme=dark]{color-scheme:dark;--bg:#0a0c0f;--bg1:#12151a;--bg2:#1a1e24;--bg3:#21262d;--bd:#262c34;--bds:#38404a;--bdc:#6b7480;--tx:#f3f5f7;--tx2:#c3c9d1;--mu:#8a929d;--ac:#34d399;--acs:#10b981;--acsoft:rgba(52,211,153,.2);--acfg:#04130d;--rd:#ff7b7b;--sh:0 1px 2px rgba(0,0,0,.5);--shm:0 6px 24px rgba(0,0,0,.6);--logbg:#0a0c0f;--c1:#8fb8ff;--c2:#3ecf7a;--c3:#d6a7ff;--c4:#ff9f43;--c5:#ffe28a;--c6:#7ee0e0}
 *{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:12.5px/1.5 Inter,-apple-system,system-ui,sans-serif;letter-spacing:-.005em}
 #app{--dbgh:210px;display:grid;grid-template-rows:auto auto auto 1fr 10px var(--dbgh);height:100vh;gap:8px;padding:0 8px 8px}
-button,select,input{font:inherit;color:var(--tx);background:var(--bg2);border:1px solid var(--bd);border-radius:8px}
+button,select,input{font:inherit;color:var(--tx);background:var(--bg2);border:1px solid var(--bdc,var(--bds));border-radius:8px}
 button{padding:3px 10px;cursor:pointer}button:hover{border-color:var(--ac);background:var(--bg3)}#toolbar small{opacity:.7;font-size:.85em}button:disabled{opacity:.4;cursor:not-allowed}
 button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
 button.on{background:var(--acsoft);color:var(--acs);border-color:var(--ac);font-weight:600}
@@ -34,7 +34,7 @@ button.on{background:var(--acsoft);color:var(--acs);border-color:var(--ac);font-
 .tab{padding:3px 10px;border-radius:999px;background:transparent;border-color:transparent;color:var(--mu)}
 .tab.on{background:var(--acsoft);color:var(--acs);border-color:transparent}
 .more{margin-left:auto;position:relative}
-.more>summary{list-style:none;cursor:pointer;min-width:28px;height:28px;display:grid;place-items:center;border:1px solid var(--bd);border-radius:8px;background:var(--bg2)}
+.more>summary{list-style:none;cursor:pointer;min-width:28px;height:28px;display:grid;place-items:center;border:1px solid var(--bdc,var(--bds));border-radius:8px;background:var(--bg2)}
 .more>summary::-webkit-details-marker{display:none}
 .mrows{position:fixed;z-index:30;min-width:270px;max-height:calc(100vh - 8px);overflow-y:auto;padding:6px;display:flex;flex-direction:column;gap:4px;background:var(--bg1);border:1px solid var(--bds);border-radius:10px;box-shadow:var(--shm)}
 .mrow{display:flex;align-items:center;gap:8px}.mrow .ico{flex:0 0 22px;text-align:center;font-size:15px}
@@ -72,6 +72,7 @@ h4{margin:8px 0 4px;font-size:13px;font-weight:600}
   /* lines */
   --uw-border: light-dark(#d3d7de, #393c43);
   --uw-border-strong: light-dark(#aab1bd, #565a64);
+  --uw-border-control: light-dark(#85858f, #6b7480); /* the outline of a button, field or select: at least 3:1 against its surface (WCAG 1.4.11) */
   /* text */
   --uw-text: light-dark(#1c2027, #e7e9ed);
   --uw-text-dim: light-dark(#5d6573, #9ba2ad);
@@ -126,7 +127,7 @@ h4{margin:8px 0 4px;font-size:13px;font-weight:600}
 [data-uw-theme='contrast'] {
   color-scheme: dark;
   --uw-bg: #000; --uw-surface: #000; --uw-toolbar: #0a0a0a; --uw-field: #000;
-  --uw-border: #ffffff; --uw-border-strong: #ffffff;
+  --uw-border: #ffffff; --uw-border-strong: #ffffff; --uw-border-control: #ffffff;
   --uw-text: #ffffff; --uw-text-dim: #e0e0e0;
   --uw-hover: #2b2b2b; --uw-pressed: #404040;
   --uw-accent: #5fd0ff; --uw-accent-soft: #00334d; --uw-active-text: #ffffff; --uw-focus: #ffe14d;
@@ -135,7 +136,7 @@ h4{margin:8px 0 4px;font-size:13px;font-weight:600}
 [data-uw-theme='contrast-light'] {
   color-scheme: light;
   --uw-bg: #fff; --uw-surface: #fff; --uw-toolbar: #f5f5f5; --uw-field: #fff;
-  --uw-border: #000; --uw-border-strong: #000;
+  --uw-border: #000; --uw-border-strong: #000; --uw-border-control: #000;
   --uw-text: #000; --uw-text-dim: #1f1f1f;
   --uw-hover: #e0e0e0; --uw-pressed: #c8c8c8;
   --uw-accent: #00408c; --uw-accent-soft: #cfe3ff; --uw-active-text: #000; --uw-focus: #7a3d00;
@@ -352,7 +353,7 @@ h4{margin:8px 0 4px;font-size:13px;font-weight:600}
   flex: 1 1 auto;
   cursor: pointer;
   background: var(--uw-field);
-  border: 1px solid var(--uw-border);
+  border: 1px solid var(--uw-border-control);
 }
 
 .uw-row select:hover { border-color: var(--uw-border-strong); }
@@ -490,7 +491,7 @@ h4{margin:8px 0 4px;font-size:13px;font-weight:600}
 
 /* layout presets bar */
 .uw-presets { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; padding: 0.25rem 0.5rem; font: inherit; }
-.uw-preset-btn { font: inherit; color: inherit; background: transparent; border: 1px solid var(--uw-border, #8884); border-radius: var(--uw-radius); padding: 0.125rem 0.5rem; cursor: pointer; }
+.uw-preset-btn { font: inherit; color: inherit; background: transparent; border: 1px solid var(--uw-border-control, #8884); border-radius: var(--uw-radius); padding: 0.125rem 0.5rem; cursor: pointer; }
 .uw-preset-btn:hover:not(:disabled) { background: var(--uw-accent-soft); }
 .uw-preset-btn:disabled { opacity: 0.4; cursor: default; }
 .uw-preset-btn.uw-preset-on { background: var(--uw-accent-soft); border-color: var(--uw-accent); color: var(--uw-active-text); font-weight: 600; }
@@ -542,6 +543,7 @@ h4{margin:8px 0 4px;font-size:13px;font-weight:600}
 .uw-palette-item[aria-selected='true'] { background: var(--uw-accent); color: #fff; }
 .uw-palette-item[aria-disabled='true'] { opacity: 0.45; }
 .uw-palette-hint { opacity: 0.7; font-size: var(--uw-font-small); white-space: nowrap; }
+.uw-palette-keys { margin-inline-start: var(--uw-space-2); padding: 0 var(--uw-space-1); border: 1px solid var(--uw-border-color, currentColor); border-radius: var(--uw-radius); font: inherit; font-size: var(--uw-font-small); white-space: nowrap; opacity: 0.85; }
 .uw-palette-empty { padding: 0.75rem; opacity: 0.7; }
 
 /* tab menu (right click on a tab) */
@@ -570,6 +572,14 @@ h4{margin:8px 0 4px;font-size:13px;font-weight:600}
 
 /* language: English is the default; data-uw-lang="ja" shows Japanese only, "both" shows both (set on any ancestor; the renderer sets it on its root) */
 [data-uw-lang='en'] .uw-ja, [data-uw-lang='ja'] .uw-en { display: none; }
+
+/* Always-visible fold button at the start of each panel header */
+.uw-fold { flex: 0 0 auto; inline-size: max(1.5rem, 24px); block-size: max(1.5rem, 24px); padding: 0; display: inline-grid; place-items: center; background: transparent; border: 0; color: inherit; cursor: pointer; border-radius: var(--uw-radius); }
+.uw-fold:hover { background: var(--uw-hover, rgba(128, 128, 128, 0.2)); }
+.uw-fold:focus-visible { outline: 2px solid var(--uw-accent, currentColor); outline-offset: -2px; }
+.uw-collapse.uw-fold .uw-ja, .uw-collapse.uw-fold .uw-en { display: none; }
+/* Narrow areas keep the fold command in the ⋯ menu only, so the tab row has room (class set by render.js) */
+.uw-area.uw-narrow .uw-fold { display: none; }
 
 /*UIWEB-CSS:END*/
 #layout:not(.classic){display:flex}#uiweb{display:flex;flex:1 1 0;min-width:0;min-height:0}
@@ -759,9 +769,11 @@ function createRenderer({ core, registry, panels, root, onChange = () => {}, onM
       apply({ type: 'dropTab', from, tab, to: path, axis, ratio: 0.5, ...(side === 'before' ? { side } : {}) });
     };
   }
+  const overTabRow = (ev) => !!ev.target?.closest?.('.uw-tab-list, .uw-tab');
   // The outer edge of the whole window also accepts a dragged tab: it becomes a new area along that whole edge (a quarter of the window).
   root.addEventListener('dragover', (ev) => {
     if (!draggedTab) return;
+    if (overTabRow(ev)) return; // a tab row at the window's edge reorders tabs; it is not a window-edge drop
     const zone = windowZone(root.getBoundingClientRect(), ev.clientX, ev.clientY);
     if (!zone) return;
     ev.preventDefault(); ev.stopPropagation();
@@ -772,6 +784,7 @@ function createRenderer({ core, registry, panels, root, onChange = () => {}, onM
   }, true);
   root.addEventListener('drop', (ev) => {
     if (!draggedTab) return;
+    if (overTabRow(ev)) return;
     const zone = windowZone(root.getBoundingClientRect(), ev.clientX, ev.clientY);
     if (!zone) return;
     ev.preventDefault(); ev.stopPropagation();
@@ -1160,7 +1173,23 @@ function createRenderer({ core, registry, panels, root, onChange = () => {}, onM
     };
     pa.inline.onscroll = () => fadeActions(pa.inline);
     actionHosts.set(path, pa);
-    bar.append(...(a.tabs.length ? [drawControls(a, path, paths, kinds, 'header')] : []), drawTabs(a, path), pa.inline, drawControls(a, path, paths, kinds));
+    // Always-visible fold button at the start of the header: click folds / unfolds this area; Ctrl/Cmd+click folds every other area
+    // (or unfolds them all when they are already folded).
+    const fold = el('button', 'uw-collapse uw-fold'); fold.type = 'button';
+    fold.append(el('span', 'uw-fold-icon', a.collapsed ? '\u25b8' : '\u25be'));
+    {
+      const [ja, en] = a.collapsed ? ['開く（Ctrl+クリックで他をすべて畳む）', 'Expand (Ctrl+click folds all others)'] : ['折りたたむ（Ctrl+クリックで他をすべて畳む）', 'Collapse (Ctrl+click folds all others)'];
+      fold.title = L(ja, en); fold.setAttribute('aria-label', L(ja, en));
+    }
+    fold.setAttribute('aria-expanded', String(!a.collapsed));
+    fold.onclick = (ev) => {
+      if (!(ev?.ctrlKey || ev?.metaKey)) { apply({ type: 'setCollapsed', area: path, collapsed: !a.collapsed }); return; }
+      const others = paths.filter((p) => p !== path);
+      const foldAll = others.some((p) => !nodeAt(layout.root, p).collapsed);
+      for (const p of others) apply({ type: 'setCollapsed', area: p, collapsed: foldAll });
+      if (a.collapsed) apply({ type: 'setCollapsed', area: path, collapsed: false });
+    };
+    bar.append(fold, ...(a.tabs.length ? [drawControls(a, path, paths, kinds, 'header')] : []), drawTabs(a, path), pa.inline, drawControls(a, path, paths, kinds));
     const body = el('div', 'uw-body');
     const active = a.tabs[a.active];
     const activeKey = active === undefined ? null : keyOf(active, path);
@@ -1271,7 +1300,7 @@ function createRenderer({ core, registry, panels, root, onChange = () => {}, onM
     closeTabMenu();
     actionHosts.clear();
     areaRO?.disconnect?.();
-    if (typeof doc.defaultView?.ResizeObserver === 'function') areaRO = new doc.defaultView.ResizeObserver((entries) => { for (const e of entries) { const h = actionHosts.get(e.target.dataset?.path ?? e.target.closest?.('.uw-area')?.dataset?.path); if (h) fadeActions(h.inline); } });
+    if (typeof doc.defaultView?.ResizeObserver === 'function') areaRO = new doc.defaultView.ResizeObserver((entries) => { for (const e of entries) { const w = e.contentRect?.width; if (w !== undefined && e.target.classList?.contains('uw-area')) { if (w < 176) e.target.classList.add('uw-narrow'); else if (w > 200) e.target.classList.remove('uw-narrow'); } const h = actionHosts.get(e.target.dataset?.path ?? e.target.closest?.('.uw-area')?.dataset?.path); if (h) fadeActions(h.inline); } });
     tabButtons.clear();
     areaEls.clear();
     menus = [];
@@ -1610,7 +1639,7 @@ function createPresetBar({ presets, root, getLayout, apply, notify = () => {} })
 
 // Command palette: a search box over a list of commands (type, ↑↓, Enter, Esc). App-neutral: the host supplies the commands.
 // createCommandPalette({ doc, commands, keys? }) -> { open(), close(), destroy() }
-//   commands(): [{ id, label, hint?, disabled? , run() }] — called each time the palette opens, so availability is current.
+//   commands(): [{ id, label, hint?, keys?, disabled? , run() }] — called each time the palette opens, so availability is current.
 //   keys (default true): Ctrl/Cmd+Shift+P, Ctrl/Cmd+K, Ctrl/Cmd+P and F3 open it.
 
 /** Rank commands for a query. Every space-separated term must appear (case-insensitive) in label, id or hint; earlier matches first. Pure. */
@@ -1619,7 +1648,7 @@ function searchCommands(list, query) {
   if (!terms.length) return list.slice();
   const scored = [];
   list.forEach((c, i) => {
-    const hay = `${c.label} ${c.id} ${c.hint || ''}`.toLowerCase();
+    const hay = `${c.label} ${c.id} ${c.hint || ''} ${c.keys || ''}`.toLowerCase();
     let score = 0;
     for (const t of terms) {
       const at = hay.indexOf(t);
@@ -1658,6 +1687,7 @@ function createCommandPalette({ doc, commands, keys = true, placeholder }) {
         const li = el('li', 'uw-palette-item'); li.setAttribute('role', 'option');
         li.setAttribute('aria-selected', String(i === sel)); if (c.disabled) li.setAttribute('aria-disabled', 'true');
         li.append(el('span', 'uw-palette-label', c.label), el('span', 'uw-palette-hint', c.hint || ''));
+        if (c.keys) li.append(el('kbd', 'uw-palette-keys', c.keys));
         li.onclick = () => run(c);
         list.append(li);
       });
@@ -1729,7 +1759,8 @@ const KINDS={viewport:{title:'Viewport',icon:'▣'},properties:{title:'Propertie
 const REG=Object.keys(KINDS).map(k=>k==='viewport'?{kind:k,minInstances:1}:k==='keymap'?{kind:k,maxInstances:1}:{kind:k});
 const ar0=(tabs)=>({tabs,active:0,collapsed:false});
 const defLayout=()=>({version:1,root:{axis:'h',ratio:.62,a:ar0(['viewport','gallery']),b:{axis:'v',ratio:.5,a:ar0(['properties']),b:ar0(['history','keymap','operators','core'])}}});
-let layout=defLayout(),activePath='',maxPath=null;
+let layout=defLayout(),activePath='',maxPath=null,hoverPath=null;
+document.addEventListener('pointerover',e=>{const a=e.target&&e.target.closest&&e.target.closest('.uw-area,.area');hoverPath=a?(a.dataset.path!==undefined?a.dataset.path:a.dataset.apath):hoverPath;});
 const isArea=n=>n&&n.tabs;
 function nodeAt(p){let n=layout.root;for(const c of p){if(!n||isArea(n))return null;n=n[c];}return n;}
 function areaPaths(n=layout.root,p='',out=[]){if(isArea(n))out.push(p);else{areaPaths(n.a,p+'a',out);areaPaths(n.b,p+'b',out);}return out;}
@@ -1756,7 +1787,7 @@ reg({id:'layout.split.resize',label:'Resize split',group:'Layout',flags:{undo:fa
 reg({id:'layout.undo',label:'Undo panel change',group:'Layout',flags:{undo:false},poll:'canUndoLayout',exec(){return uiw&&uiw.undoLayout()?'finished':'cancelled';}});
 reg({id:'layout.redo',label:'Redo panel change',group:'Layout',flags:{undo:false},poll:'canRedoLayout',exec(){return uiw&&uiw.redoLayout()?'finished':'cancelled';}});
 reg({id:'layout.tab.reopen',label:'Reopen closed tab',group:'Layout',flags:{undo:false},poll:'canReopenTab',exec(){return uiw&&uiw.reopenClosedTab()?'finished':'cancelled';}});
-reg({id:'layout.area.maximize',label:'Maximize area (toggle)',group:'Layout',flags:{undo:false},exec(){maxPath=maxPath===null?activePath:null;return 'finished';}});
+reg({id:'layout.area.maximize',label:'Maximize area (toggle)',group:'Layout',flags:{undo:false},exec(){maxPath=maxPath===null?(hoverPath!==null&&areaPaths().includes(hoverPath)?hoverPath:activePath):null;return 'finished';}});
 reg({id:'layout.tab.activate',label:'Activate tab (view state, not a core op)',group:'Layout',flags:{undo:false,internal:true},args:[{name:'index',type:'int'}],exec(a){nodeAt(activePath).active=a.index;return 'finished';}});
 reg({id:'layout.workspace.reset',label:'Reset layout',group:'Layout',flags:{undo:false},exec(){layout=defLayout();activePath='';maxPath=null;return 'finished';}});
 reg({id:'edit.undo',label:'Undo',group:'Edit',flags:{undo:false},poll:'canUndo',exec(){H.cur--;restore(H.cur>0?H.steps[H.cur-1].snap:baseSnap);log('history','undo',{cursor:H.cur});return 'finished';}});
@@ -1790,7 +1821,7 @@ const pollCtx=()=>({...ctx,canUndo:H.cur>0,canRedo:H.cur<H.steps.length,multiAre
 /* ---- keymap (keymap.md) ---- */
 const PRESET={'edit.undo':[{code:'KeyZ',ctrl:true,shift:false,alt:false}],'edit.redo':[{code:'KeyZ',ctrl:true,shift:true,alt:false},{code:'KeyY',ctrl:true,shift:false,alt:false}],
  'scene.object.add':[{code:'KeyN',ctrl:false,shift:true,alt:false}],'scene.object.delete':[{code:'Delete',ctrl:false,shift:false,alt:false}],
- 'layout.area.maximize':[{code:'Space',ctrl:true,shift:false,alt:false}],'layout.undo':[{code:'KeyZ',ctrl:true,shift:false,alt:true}],'layout.redo':[{code:'KeyZ',ctrl:true,shift:true,alt:true}],'view.encoding.toggle':[{code:'KeyE',ctrl:false,shift:true,alt:false}],
+ 'layout.area.maximize':[{code:'Space',ctrl:true,shift:false,alt:false},{code:'Backquote',ctrl:false,shift:false,alt:false}],'layout.undo':[{code:'KeyZ',ctrl:true,shift:false,alt:true}],'layout.redo':[{code:'KeyZ',ctrl:true,shift:true,alt:true}],'view.encoding.toggle':[{code:'KeyE',ctrl:false,shift:true,alt:false}],
  'debug.ping':[{code:'KeyP',ctrl:false,shift:false,alt:false}],'debug.ping.kind':[{code:'KeyK',ctrl:false,shift:false,alt:false}],'debug.ping.global':[{code:'KeyK',ctrl:false,shift:false,alt:false}]};
 const SURF={'debug.ping.kind':'viewport'};const SURF_DEFAULT='global';
 const USER={set:{},clear:[]};
@@ -1814,7 +1845,7 @@ document.addEventListener('dblclick',e=>{const t=e.target.closest('[data-ui]');i
 /* ---- rendering ---- */
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-function keyLabel(id){const b=bindings()[id];return b?b.map(x=>(x.ctrl?'Ctrl+':'')+(x.shift?'Shift+':'')+(x.alt?'Alt+':'')+x.code.replace('Key','')).join(' / '):'';}
+function keyLabel(id){const b=bindings()[id];return b?b.map(x=>(x.ctrl?'Ctrl+':'')+(x.shift?'Shift+':'')+(x.alt?'Alt+':'')+x.code.replace('Key','').replace('Backquote','`')).join(' / '):'';}
 function opRow(id,args,ico,ja,en,cls=''){return `<div class="mrow"><span class="ico" aria-hidden="true">${ico}</span>${opBtn(id,args,`<span>${ja}</span><span class="en">${en}</span>`,`class="act ${cls}"`)}</div>`;}
 let curArea=null;
 const would=op=>{const r=core('ui_layout_op',{layout,registry:REG,op});return !!(r.ok&&r.layout);};
@@ -1883,7 +1914,7 @@ let uiw=null;const uiMounts=new Set();let presetBar=null,layoutPresets=null,auto
 function testStorage(){try{const s=window.localStorage;s.getItem('x');return s;}catch{return {_m:{},getItem(k){return this._m[k]??null;},setItem(k,v){this._m[k]=v;}};}}
 function paletteCommands(){const reg=Object.values(OPS).map(o=>({id:o.id,poll:o.poll,flags:{undo:!!o.flags.undo,grouped:!!o.flags.grouped,internal:!!o.flags.internal,blocking:!!o.flags.blocking}}));
  const r=core('ui_operator_available',{registry:reg,context:pollCtx(),menus:true});const ok=new Set(r.ok?r.ids:[]);
- return Object.values(OPS).filter(o=>!o.flags.internal).map(o=>({id:o.id,label:o.label,hint:o.group,disabled:!ok.has(o.id),run(){run(o.id,{});}}));}
+ return Object.values(OPS).filter(o=>!o.flags.internal).map(o=>({id:o.id,label:o.label,hint:o.group,keys:keyLabel(o.id),disabled:!ok.has(o.id),run(){run(o.id,{});}}));}
 function initRestore(){if(CLASSIC)return;autosave=UiWeb.createAutosave({storage:testStorage(),key:'uiweb.test.layout'});const saved=autosave.load();if(saved)layout=loadPresetLayout(saved);
  palette=UiWeb.createCommandPalette({doc:document,commands:paletteCommands});}
 function loadPresetLayout(l){const m=core('ui_migrate',{input:l});const v=core('ui_validate',{input:m.ok?m.layout:l,registry:REG,standard:defLayout()});return v.ok?v.layout:defLayout();}

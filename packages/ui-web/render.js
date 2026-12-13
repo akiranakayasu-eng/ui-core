@@ -162,9 +162,11 @@ export function createRenderer({ core, registry, panels, root, onChange = () => 
       apply({ type: 'dropTab', from, tab, to: path, axis, ratio: 0.5, ...(side === 'before' ? { side } : {}) });
     };
   }
+  const overTabRow = (ev) => !!ev.target?.closest?.('.uw-tab-list, .uw-tab');
   // The outer edge of the whole window also accepts a dragged tab: it becomes a new area along that whole edge (a quarter of the window).
   root.addEventListener('dragover', (ev) => {
     if (!draggedTab) return;
+    if (overTabRow(ev)) return; // a tab row at the window's edge reorders tabs; it is not a window-edge drop
     const zone = windowZone(root.getBoundingClientRect(), ev.clientX, ev.clientY);
     if (!zone) return;
     ev.preventDefault(); ev.stopPropagation();
@@ -175,6 +177,7 @@ export function createRenderer({ core, registry, panels, root, onChange = () => 
   }, true);
   root.addEventListener('drop', (ev) => {
     if (!draggedTab) return;
+    if (overTabRow(ev)) return;
     const zone = windowZone(root.getBoundingClientRect(), ev.clientX, ev.clientY);
     if (!zone) return;
     ev.preventDefault(); ev.stopPropagation();
@@ -563,7 +566,23 @@ export function createRenderer({ core, registry, panels, root, onChange = () => 
     };
     pa.inline.onscroll = () => fadeActions(pa.inline);
     actionHosts.set(path, pa);
-    bar.append(...(a.tabs.length ? [drawControls(a, path, paths, kinds, 'header')] : []), drawTabs(a, path), pa.inline, drawControls(a, path, paths, kinds));
+    // Always-visible fold button at the start of the header: click folds / unfolds this area; Ctrl/Cmd+click folds every other area
+    // (or unfolds them all when they are already folded).
+    const fold = el('button', 'uw-collapse uw-fold'); fold.type = 'button';
+    fold.append(el('span', 'uw-fold-icon', a.collapsed ? '\u25b8' : '\u25be'));
+    {
+      const [ja, en] = a.collapsed ? ['開く（Ctrl+クリックで他をすべて畳む）', 'Expand (Ctrl+click folds all others)'] : ['折りたたむ（Ctrl+クリックで他をすべて畳む）', 'Collapse (Ctrl+click folds all others)'];
+      fold.title = L(ja, en); fold.setAttribute('aria-label', L(ja, en));
+    }
+    fold.setAttribute('aria-expanded', String(!a.collapsed));
+    fold.onclick = (ev) => {
+      if (!(ev?.ctrlKey || ev?.metaKey)) { apply({ type: 'setCollapsed', area: path, collapsed: !a.collapsed }); return; }
+      const others = paths.filter((p) => p !== path);
+      const foldAll = others.some((p) => !nodeAt(layout.root, p).collapsed);
+      for (const p of others) apply({ type: 'setCollapsed', area: p, collapsed: foldAll });
+      if (a.collapsed) apply({ type: 'setCollapsed', area: path, collapsed: false });
+    };
+    bar.append(fold, ...(a.tabs.length ? [drawControls(a, path, paths, kinds, 'header')] : []), drawTabs(a, path), pa.inline, drawControls(a, path, paths, kinds));
     const body = el('div', 'uw-body');
     const active = a.tabs[a.active];
     const activeKey = active === undefined ? null : keyOf(active, path);
@@ -674,7 +693,7 @@ export function createRenderer({ core, registry, panels, root, onChange = () => 
     closeTabMenu();
     actionHosts.clear();
     areaRO?.disconnect?.();
-    if (typeof doc.defaultView?.ResizeObserver === 'function') areaRO = new doc.defaultView.ResizeObserver((entries) => { for (const e of entries) { const h = actionHosts.get(e.target.dataset?.path ?? e.target.closest?.('.uw-area')?.dataset?.path); if (h) fadeActions(h.inline); } });
+    if (typeof doc.defaultView?.ResizeObserver === 'function') areaRO = new doc.defaultView.ResizeObserver((entries) => { for (const e of entries) { const w = e.contentRect?.width; if (w !== undefined && e.target.classList?.contains('uw-area')) { if (w < 176) e.target.classList.add('uw-narrow'); else if (w > 200) e.target.classList.remove('uw-narrow'); } const h = actionHosts.get(e.target.dataset?.path ?? e.target.closest?.('.uw-area')?.dataset?.path); if (h) fadeActions(h.inline); } });
     tabButtons.clear();
     areaEls.clear();
     menus = [];

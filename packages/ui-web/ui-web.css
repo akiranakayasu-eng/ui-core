@@ -12,6 +12,7 @@
   /* lines */
   --uw-border: light-dark(#d3d7de, #393c43);
   --uw-border-strong: light-dark(#aab1bd, #565a64);
+  --uw-border-control: light-dark(#85858f, #6b7480); /* the outline of a button, field or select: at least 3:1 against its surface (WCAG 1.4.11) */
   /* text */
   --uw-text: light-dark(#1c2027, #e7e9ed);
   --uw-text-dim: light-dark(#5d6573, #9ba2ad);
@@ -66,7 +67,7 @@
 [data-uw-theme='contrast'] {
   color-scheme: dark;
   --uw-bg: #000; --uw-surface: #000; --uw-toolbar: #0a0a0a; --uw-field: #000;
-  --uw-border: #ffffff; --uw-border-strong: #ffffff;
+  --uw-border: #ffffff; --uw-border-strong: #ffffff; --uw-border-control: #ffffff;
   --uw-text: #ffffff; --uw-text-dim: #e0e0e0;
   --uw-hover: #2b2b2b; --uw-pressed: #404040;
   --uw-accent: #5fd0ff; --uw-accent-soft: #00334d; --uw-active-text: #ffffff; --uw-focus: #ffe14d;
@@ -75,7 +76,7 @@
 [data-uw-theme='contrast-light'] {
   color-scheme: light;
   --uw-bg: #fff; --uw-surface: #fff; --uw-toolbar: #f5f5f5; --uw-field: #fff;
-  --uw-border: #000; --uw-border-strong: #000;
+  --uw-border: #000; --uw-border-strong: #000; --uw-border-control: #000;
   --uw-text: #000; --uw-text-dim: #1f1f1f;
   --uw-hover: #e0e0e0; --uw-pressed: #c8c8c8;
   --uw-accent: #00408c; --uw-accent-soft: #cfe3ff; --uw-active-text: #000; --uw-focus: #7a3d00;
@@ -292,7 +293,7 @@
   flex: 1 1 auto;
   cursor: pointer;
   background: var(--uw-field);
-  border: 1px solid var(--uw-border);
+  border: 1px solid var(--uw-border-control);
 }
 
 .uw-row select:hover { border-color: var(--uw-border-strong); }
@@ -430,7 +431,7 @@
 
 /* layout presets bar */
 .uw-presets { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; padding: 0.25rem 0.5rem; font: inherit; }
-.uw-preset-btn { font: inherit; color: inherit; background: transparent; border: 1px solid var(--uw-border, #8884); border-radius: var(--uw-radius); padding: 0.125rem 0.5rem; cursor: pointer; }
+.uw-preset-btn { font: inherit; color: inherit; background: transparent; border: 1px solid var(--uw-border-control, #8884); border-radius: var(--uw-radius); padding: 0.125rem 0.5rem; cursor: pointer; }
 .uw-preset-btn:hover:not(:disabled) { background: var(--uw-accent-soft); }
 .uw-preset-btn:disabled { opacity: 0.4; cursor: default; }
 .uw-preset-btn.uw-preset-on { background: var(--uw-accent-soft); border-color: var(--uw-accent); color: var(--uw-active-text); font-weight: 600; }
@@ -482,6 +483,7 @@
 .uw-palette-item[aria-selected='true'] { background: var(--uw-accent); color: #fff; }
 .uw-palette-item[aria-disabled='true'] { opacity: 0.45; }
 .uw-palette-hint { opacity: 0.7; font-size: var(--uw-font-small); white-space: nowrap; }
+.uw-palette-keys { margin-inline-start: var(--uw-space-2); padding: 0 var(--uw-space-1); border: 1px solid var(--uw-border-color, currentColor); border-radius: var(--uw-radius); font: inherit; font-size: var(--uw-font-small); white-space: nowrap; opacity: 0.85; }
 .uw-palette-empty { padding: 0.75rem; opacity: 0.7; }
 
 /* tab menu (right click on a tab) */
@@ -510,3 +512,11 @@
 
 /* language: English is the default; data-uw-lang="ja" shows Japanese only, "both" shows both (set on any ancestor; the renderer sets it on its root) */
 [data-uw-lang='en'] .uw-ja, [data-uw-lang='ja'] .uw-en { display: none; }
+
+/* Always-visible fold button at the start of each panel header */
+.uw-fold { flex: 0 0 auto; inline-size: max(1.5rem, 24px); block-size: max(1.5rem, 24px); padding: 0; display: inline-grid; place-items: center; background: transparent; border: 0; color: inherit; cursor: pointer; border-radius: var(--uw-radius); }
+.uw-fold:hover { background: var(--uw-hover, rgba(128, 128, 128, 0.2)); }
+.uw-fold:focus-visible { outline: 2px solid var(--uw-accent, currentColor); outline-offset: -2px; }
+.uw-collapse.uw-fold .uw-ja, .uw-collapse.uw-fold .uw-en { display: none; }
+/* Narrow areas keep the fold command in the ⋯ menu only, so the tab row has room (class set by render.js) */
+.uw-area.uw-narrow .uw-fold { display: none; }

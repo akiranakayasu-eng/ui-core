@@ -272,5 +272,77 @@ for (const w of [320, 480, 600]) {
   assert.deepEqual(errors, []);
   await ctx.close();
 }
+// 10. panel actions: buttons at the right of the tab row, greyed with a reason, toggles, moved into the ⋯ menu in a narrow area
+{
+  const { page, ctx, errors } = await open();
+  const first = page.locator('#uiweb .uw-area').first();
+  assert.ok(await first.locator('.uw-pa-inline .uw-pa').count() >= 4, 'the Viewport tab row has its own buttons');
+  const fit = first.locator('.uw-pa-inline .uw-pa-fit');
+  assert.ok(await fit.isDisabled(), 'Fit is greyed while the view already fits');
+  assert.match(await fit.getAttribute('title'), /すでに全体表示/, '…and the tooltip says why');
+  await first.locator('.vp').hover(); await page.mouse.wheel(0, -300);
+  assert.ok(await fit.isEnabled(), 'after zooming, Fit is available (the buttons follow the state)');
+  await fit.click();
+  assert.equal(await page.evaluate(() => window.__test.VW.z), 1, 'Fit resets the zoom');
+  // toggle
+  const hints = first.locator('.uw-pa-inline .uw-pa-hints');
+  assert.equal(await hints.getAttribute('aria-pressed'), 'true');
+  await hints.click();
+  assert.equal(await first.locator('.uw-pa-inline .uw-pa-hints').getAttribute('aria-pressed'), 'false', 'a toggle button shows its state');
+  assert.equal(await page.locator('#uiweb .kbd').first().isVisible(), false, 'and acts');
+  // an action that runs an operator
+  const n0 = await page.evaluate(() => window.__test.objs.length);
+  await first.locator('.uw-pa-inline .uw-pa-add').click();
+  assert.equal(await page.evaluate(() => window.__test.objs.length), n0 + 1, 'Add rectangle runs the operator');
+  // the empty part of the tab row still folds on double click, the buttons do not
+  const emptySpot = async () => first.evaluate((box) => { // a point in the tab row that is not on a tab or a button
+    const r = box.querySelector('.uw-tabs').getBoundingClientRect(), y = r.top + r.height / 2;
+    for (let x = r.right - 2; x > r.left; x -= 3) { const e = document.elementFromPoint(x, y); if (e && (e.classList.contains('uw-tab-list') || e.classList.contains('uw-tabs'))) return { x, y }; }
+    return null; });
+  const sp1 = await emptySpot(); assert.ok(sp1, 'there is an empty spot in the tab row');
+  await page.mouse.dblclick(sp1.x, sp1.y);
+  assert.equal(await first.getAttribute('data-collapsed'), 'true', 'double click on the empty tab row still folds');
+  await page.waitForTimeout(300);
+  const sp2 = await emptySpot(); assert.ok(sp2, 'and the folded row still has one');
+  await page.mouse.dblclick(sp2.x, sp2.y);
+  assert.equal(await first.getAttribute('data-collapsed'), null);
+  await shot(page, 'panel-actions.png');
+  assert.deepEqual(errors, []); await ctx.close();
+}
+{ // narrow area: only the buttons scroll sideways (wheel, Shift+wheel, Ctrl+wheel); the tab names stay; a faint fade marks the hidden side
+  const { page, ctx } = await open(1440, 800);
+  const first = page.locator('#uiweb .uw-area').first();
+  await first.evaluate((e) => { e.style.flex = '0 0 150px'; e.style.inlineSize = '150px'; e.style.minInlineSize = '0'; }); // a narrow area (the window width is not what matters)
+  const inline = first.locator('.uw-pa-inline');
+  assert.equal(await inline.isVisible(), true, 'the buttons stay in the tab row');
+  const m = await inline.evaluate((e) => ({ over: e.scrollWidth > e.clientWidth, fadeEnd: e.classList.contains('uw-fade-end'), fadeStart: e.classList.contains('uw-fade-start') }));
+  assert.ok(m.over, 'they do not all fit at this width');
+  assert.ok(m.fadeEnd && !m.fadeStart, 'a fade marks the hidden right side');
+  const tabsBefore = await first.locator('.uw-tab-list').evaluate((e) => e.scrollLeft);
+  const b = await inline.boundingBox();
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+  await page.mouse.wheel(0, 40);
+  const x1 = await inline.evaluate((e) => e.scrollLeft);
+  assert.ok(x1 > 0, `the wheel over the buttons slides them sideways (${x1})`);
+  await page.keyboard.down('Shift'); await page.mouse.wheel(0, 30); await page.keyboard.up('Shift');
+  const x2 = await inline.evaluate((e) => e.scrollLeft);
+  assert.ok(x2 > x1, `Shift+wheel slides them too (${x1} -> ${x2})`);
+  await page.keyboard.down('Control'); await page.mouse.wheel(0, -20); await page.keyboard.up('Control');
+  const x3 = await inline.evaluate((e) => e.scrollLeft);
+  assert.ok(x3 < x2, `Ctrl+wheel slides them too (${x2} -> ${x3})`);
+  assert.ok(await inline.evaluate((e) => e.classList.contains('uw-fade-start')), 'once scrolled, a fade marks the hidden left side');
+  assert.equal(await first.locator('.uw-tab-list').evaluate((e) => e.scrollLeft), tabsBefore, 'the tab names did not move');
+  await page.mouse.wheel(0, 400);
+  const end = await inline.evaluate((e) => ({ x: e.scrollLeft, fadeEnd: e.classList.contains('uw-fade-end'), max: e.scrollWidth - e.clientWidth }));
+  assert.ok(Math.abs(end.x - end.max) < 2 && !end.fadeEnd, 'at the far end the right fade goes away');
+  await shot(page, 'panel-actions-narrow.png', true);
+  await ctx.close();
+}
+{ // everything fits: the wheel is left alone (the page / panel scrolls as usual)
+  const { page, ctx } = await open();
+  const inline = page.locator('#uiweb .uw-area').first().locator('.uw-pa-inline');
+  assert.equal(await inline.evaluate((e) => e.scrollWidth > e.clientWidth), false);
+  await ctx.close();
+}
 await browser.close();
-console.log('ui-test completeness: ok (maximize, narrow 320/480/600, auto-restore, palette ×4 keys, reduced motion, Ctrl snap, Shift link, two Viewports live, tab menu, panel Undo, duplicate, reopen)');
+console.log('ui-test completeness: ok (maximize, narrow 320/480/600, auto-restore, palette ×4 keys, reduced motion, Ctrl snap, Shift link, two Viewports live, tab menu, panel Undo, duplicate, reopen, panel actions, sideways wheel scroll)');

@@ -3,6 +3,10 @@
 [日本語](#日本語) | [English](#english)
 
 ## 日本語
+### 0.10.0
+- ui-web: パネルごとの操作ボタン。パネル登録に `actions(ctx)`（`{id, icon, ja, en, run, disabled?, why?, pressed?}` の配列）を足すと、表示中のタブの右（⋯ の左）にボタンが並ぶ。できない操作は灰色にして理由を出し、切り替えは `aria-pressed` で状態を示す。幅が足りないときはボタンだけが横にスライドする（ホイール、Shift+ホイール、Ctrl+ホイール。隠れた側に薄いフェード）。タブ名は動かない。`refreshPanelActions()` で再計算。
+- ui-web: タブ見出しの空きをドラッグして、タブのまとまりごと動かす機能をやめた（動かすのはタブのドラッグだけ）。空きのダブルクリックで折りたたむ動作は残す。
+- 試験アプリ: Viewport に Fit view / 四角を足す / 選択を消す / ヒント表示の切り替え。
 ### 0.9.0
 - 配置の操作 `addTab {area, kind, id?}`: 領域の末尾にタブを足して表示（タブの複製・閉じたタブの開き直しに使う。必要な単独の種類、最大数に達した種類、使用済みの id は拒否）。試験データ 7 件、仕様 11。
 - ui-web: パネルの Undo / Redo（`undoLayout()` / `redoLayout()` / `canUndoLayout` / `canRedoLayout`）。物体などのアプリ側の Undo とは別の履歴で、レンダラー経由とホストの `setLayout` の配置変更が対象（タブの切り替えは対象外、100 件まで）。`reopenClosedTab()` と、タブメニューの「このタブを複製」「閉じたタブを開き直す」。
@@ -80,6 +84,10 @@
 - アプリは版を固定して取り込む。互換が切れる変更は major を上げ、ここに移行手順を書く。
 
 ## English
+### 0.10.0
+- ui-web: per-panel action buttons. A panel registration may provide `actions(ctx)` (array of `{id, icon, ja, en, run, disabled?, why?, pressed?}`); the buttons sit to the right of the shown tab, left of ⋯. Unavailable actions are greyed with a reason; toggles show state via `aria-pressed`. When there is not enough width only the buttons slide sideways (wheel, Shift+wheel, Ctrl+wheel, with a faint fade at the hidden side); tab names stay put. `refreshPanelActions()` recomputes them.
+- ui-web: removed dragging the empty part of the tab row to move the whole tab set (only tabs drag now). Double-clicking the empty part still folds the area.
+- Test app: Viewport actions Fit view / Add rectangle / Delete selected / Show hints toggle.
 ### 0.9.0
 - New layout op `addTab {area, kind, id?}`: append a tab to an area and show it (duplicate a tab, reopen a closed one; refused for required single kinds, kinds at their maximum, used ids). 7 vectors, spec item 11.
 - ui-web: panel Undo / Redo (`undoLayout()` / `redoLayout()` / `canUndoLayout` / `canRedoLayout`), a history separate from the app's own Undo, covering layout changes made through the renderer and the host's `setLayout` (switching the shown tab is not recorded; 100 steps). `reopenClosedTab()` and the tab menu items "Duplicate tab" / "Reopen closed tab".

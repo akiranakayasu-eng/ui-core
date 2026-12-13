@@ -1,6 +1,6 @@
 [package]
 name = "ui-core"
-version = "0.9.0"
+version = "0.10.0"
 edition = "2021"
 description = "Screen-less UI logic core: expressions, keymap, undo history, property descriptors, panel registry"
 license = "MIT OR Apache-2.0"

@@ -181,23 +181,19 @@ await page.evaluate(() => window.__test.run('layout.workspace.reset', {}));
   }
   await page.evaluate(() => window.__test.run('layout.workspace.reset', {}));
 }
-// 2i. drag the empty tab bar of a multi-tab area: the whole set moves (here to the bottom edge of Properties)
+// 2i. the empty part of the tab row is not a drag handle any more (only tabs drag): dragging it changes nothing
 {
   await page.evaluate(() => window.__test.run('layout.workspace.reset', {}));
-  const n0 = await areas();
+  const before = await kinds();
   const src = page.locator('.uw-area', { has: page.locator('.uw-tab.active', { hasText: 'Viewport' }) }).first();
   const bar = await src.locator('.uw-tabs').boundingBox();
   const target = await page.locator('.uw-area', { has: page.locator('.uw-tab.active', { hasText: 'Properties' }) }).first().boundingBox();
-  await page.mouse.move(bar.x + bar.width - 70, bar.y + bar.height / 2);
+  await page.mouse.move(bar.x + bar.width - 140, bar.y + bar.height / 2);
   await page.mouse.down();
   await page.mouse.move(target.x + target.width / 2, target.y + target.height / 2, { steps: 6 });
   await page.mouse.move(target.x + target.width / 2, target.y + target.height - 8, { steps: 6 });
   await page.mouse.up();
-  const moved = page.locator('.uw-area', { has: page.locator('.uw-tab', { hasText: 'Viewport' }) }).first();
-  assert.equal(await moved.locator('.uw-tab').count(), 2, 'both tabs (Viewport, Widgets) moved together');
-  assert.ok((await moved.boundingBox()).y > target.y, 'the set landed below Properties');
-  assert.equal(await areas(), n0, 'the old area is gone, the new one exists');
-  await page.evaluate(() => window.__test.run('layout.workspace.reset', {}));
+  assert.equal(await kinds(), before, 'dragging the empty tab row moves nothing');
 }
 // 2n. Window edge: drag a tab onto the outer edge of the window -> a new area along the whole edge
 {

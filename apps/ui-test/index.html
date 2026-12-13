@@ -48,7 +48,7 @@ button.on{background:var(--acsoft);color:var(--acs);border-color:var(--ac);font-
 input[type=checkbox],input[type=radio]{accent-color:var(--ac)}
 .hl{font:12px 'JetBrains Mono',ui-monospace,monospace;margin:2px 0;padding:2px 6px;border-radius:6px;cursor:pointer}.hl:hover{background:var(--bg2)}.hl.cur{background:var(--acsoft);color:var(--acs);font-weight:600}.hl.fut{opacity:.45}
 
-.vpi{position:absolute;inset:0;transform-origin:0 0}.vp{overflow:hidden;height:100%;min-height:90px;border-radius:10px;position:relative;background:#000;touch-action:none}
+#uiweb.nohints .kbd{display:none}.vpi{position:absolute;inset:0;transform-origin:0 0}.vp{overflow:hidden;height:100%;min-height:90px;border-radius:10px;position:relative;background:#000;touch-action:none}
 .obj{position:absolute;width:28px;height:28px;border-radius:8px;background:var(--ac);border:2px solid transparent;cursor:pointer}.obj.sel{border-color:#fff;box-shadow:0 0 0 2px var(--acs)}
 #dbg{display:flex;flex-direction:column;background:var(--bg1);border:1px solid var(--bd);border-radius:12px;box-shadow:var(--sh);min-height:0;overflow:hidden}
 #dbgh{display:flex;gap:6px;align-items:center;padding:5px 8px;border-bottom:1px solid var(--bd);flex-wrap:wrap}
@@ -149,7 +149,7 @@ h4{margin:8px 0 4px;font-size:13px;font-weight:600}
 
 .uw-tab-list {
   flex: 1 1 6rem;
-  min-inline-size: 0;
+  min-inline-size: 4rem; /* the buttons at its right scroll away before the tab names shrink below this */
   align-self: stretch;
   overflow-x: auto;
   scrollbar-width: none;
@@ -493,6 +493,18 @@ h4{margin:8px 0 4px;font-size:13px;font-weight:600}
 .uw-tabmenu-sep { block-size: 1px; background: var(--uw-border, #8884); margin: 0.25rem 0; }
 @media (prefers-reduced-motion: reduce) { .uw-tabmenu, .uw-tabmenu * { transition: none !important; animation: none !important; } }
 
+/* panel actions: buttons at the right of the tab row. When they do not fit, only they scroll sideways (wheel / Shift+wheel / Ctrl+wheel);
+   a faint fade marks the hidden side. */
+.uw-pa-inline { display: flex; align-items: center; gap: 0.125rem; flex: 0 1 auto; min-inline-size: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; margin-inline: 0.25rem; }
+.uw-pa-inline::-webkit-scrollbar { display: none; }
+.uw-pa-inline.uw-fade-end { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 1.25rem), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 1.25rem), transparent); }
+.uw-pa-inline.uw-fade-start { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 1.25rem), transparent); mask-image: linear-gradient(to left, #000 calc(100% - 1.25rem), transparent); }
+.uw-pa-inline.uw-fade-start.uw-fade-end { -webkit-mask-image: linear-gradient(to right, transparent, #000 1.25rem, #000 calc(100% - 1.25rem), transparent); mask-image: linear-gradient(to right, transparent, #000 1.25rem, #000 calc(100% - 1.25rem), transparent); }
+.uw-pa { flex: 0 0 auto; font: inherit; line-height: 1; color: var(--uw-text); background: transparent; border: 1px solid transparent; border-radius: calc(var(--uw-radius) / 2); min-inline-size: 1.5rem; min-block-size: 1.5rem; padding: 0 0.25rem; cursor: pointer; }
+.uw-pa:hover:not(:disabled) { background: var(--uw-accent-soft); }
+.uw-pa[aria-pressed='true'] { background: var(--uw-accent-soft); border-color: var(--uw-accent); }
+.uw-pa:disabled { opacity: 0.4; cursor: default; }
+
 /*UIWEB-CSS:END*/
 #layout:not(.classic){display:flex}#uiweb{display:flex;flex:1 1 0;min-width:0;min-height:0}
 #uiweb .uw-content{padding:10px}#uiweb input[data-pt],#uiweb input[data-pv],#uiweb input[data-px]{cursor:ew-resize}#uiweb input[data-pt]:focus,#uiweb input[data-pv]:focus,#uiweb input[data-px]:focus{cursor:text}#uiweb .uw-content>.vp{flex:1 1 auto;height:auto}
@@ -510,7 +522,7 @@ h4{margin:8px 0 4px;font-size:13px;font-weight:600}
 const UiWeb=(()=>{
 // Reference browser renderer for ui-core layouts (app-neutral, plain ES module, no dependencies).
 // The renderer owns DOM only. Layout changes go through the core; panel contents come from the host:
-//   panels.get(kind) -> { title, mount(container, ctx) -> dispose }, ctx = { kind, area, tabId } (tabId is null for version 1 layouts)   (docs/spec/embedding.md section 2)
+//   panels.get(kind) -> { title, mount(container, ctx) -> dispose, actions?(ctx) -> [{ id, icon, ja, en, run(ctx), disabled?, why?, pressed? }] }, ctx = { kind, area, tabId } (tabId is null for version 1 layouts)   (docs/spec/embedding.md section 2)
 
 /** Path of every area ("" is the root, then 'a'/'b' per split), in reading order. Pure. */
 /** Where in an area a dragged tab would land: the nearest edge when the pointer is within 25% of it, else the centre. Pure. */
@@ -557,6 +569,10 @@ function clampRatio(ratio, size, minA, minB) {
  * createRenderer({ core, registry, panels, root, layout, context?, onChange? }) -> { layout, setLayout(l), destroy() }
  * - registry: ui-core PanelDef list; panels: Map kind -> { title, mount }.
  * - onChange(layout, op) is called after each user operation the core accepted.
+ * - Panel actions: a panel may list buttons for the shown tab with `actions(ctx)`; they appear at the right of the tab row, next to the \u22ef menu
+ *   When they do not fit, only that part scrolls sideways (mouse wheel, Shift+wheel or Ctrl+wheel over it, like a Blender header; the tab names stay put)
+ *   and a faint fade marks the hidden side. `disabled` + `why` grey one out and say why (in its tooltip); `pressed` marks a toggle.
+ *   After a run the renderer re-reads them; call `refreshPanelActions()` when the host's state changes by itself.
  * - Maximize: setMaximized(path | null) shows one area over the whole window (the others stay mounted, only hidden); `maximized` reads it;
  *   onMaximize(path | null) is called when the user toggles it in an area's \u22ef menu.
  * - Narrow windows (root narrower than 640px): areas stack in one column, each a readable height, and the window scrolls.
@@ -624,19 +640,6 @@ function createRenderer({ core, registry, panels, root, onChange = () => {}, onM
   const iconOf = (kind) => panels.get(kind)?.icon ?? '\u25a1';
   const option = (label, value) => Object.assign(el('option', '', label), { value });
 
-  // Moving a whole set of tabs (dragged by the empty part of a tab bar) is a chain of single-tab moves that keeps order and ids.
-  function moveSetToArea(from, count, to, index) {
-    for (let i = 0; i < count; i++) if (!apply({ type: 'moveTab', from, tab: 0, to, index: index + i })) return false;
-    return true;
-  }
-  function moveSetToEdge(from, count, to, axis, side) {
-    const op = { type: 'dropTab', from, tab: 0, to, axis, ratio: 0.5 };
-    if (side === 'before') op.side = side;
-    if (!apply(op)) return false;
-    const made = to + (side === 'before' ? 'a' : 'b');
-    for (let i = 1; i < count; i++) if (!apply({ type: 'moveTab', from, tab: 0, to: made, index: i })) return false;
-    return true;
-  }
   let dropBand;
   function clearDropMarker() {
     if (dropMarker) delete dropMarker.dataset.drop;
@@ -666,30 +669,15 @@ function createRenderer({ core, registry, panels, root, onChange = () => {}, onM
     box.ondrop = (ev) => {
       if (!draggedTab) return;
       ev.preventDefault();
-      const { path: from, index: tab, set } = draggedTab;
+      const { path: from, index: tab } = draggedTab;
       const zone = dropZone(box.getBoundingClientRect(), ev.clientX, ev.clientY);
       endDrag();
-      if (set) {
-        if (from === path) return;
-        const count = nodeAt(layout.root, from).tabs.length;
-        if (zone === 'center') moveSetToArea(from, count, path, a.tabs.length);
-        else moveSetToEdge(from, count, path, ...ZONE_OP[zone]);
-        return;
-      }
       if (zone === 'center') { if (from !== path) apply({ type: 'moveTab', from, tab, to: path, index: a.tabs.length }); return; }
       const [axis, side] = ZONE_OP[zone];
       apply({ type: 'dropTab', from, tab, to: path, axis, ratio: 0.5, ...(side === 'before' ? { side } : {}) });
     };
   }
   // The outer edge of the whole window also accepts a dragged tab: it becomes a new area along that whole edge (a quarter of the window).
-  function moveToWindowEdge(from, count, zone) {
-    const [axis, side] = ZONE_OP[zone];
-    const op = { type: 'dropTabWindow', from, tab: 0, axis, ratio: side === 'before' ? 0.25 : 0.75, side };
-    if (!apply(op)) return false;
-    const made = side === 'before' ? 'a' : 'b';
-    for (let i = 1; i < count; i++) if (!apply({ type: 'moveTab', from, tab: 0, to: made, index: i })) return false;
-    return true;
-  }
   root.addEventListener('dragover', (ev) => {
     if (!draggedTab) return;
     const zone = windowZone(root.getBoundingClientRect(), ev.clientX, ev.clientY);
@@ -705,9 +693,8 @@ function createRenderer({ core, registry, panels, root, onChange = () => {}, onM
     const zone = windowZone(root.getBoundingClientRect(), ev.clientX, ev.clientY);
     if (!zone) return;
     ev.preventDefault(); ev.stopPropagation();
-    const { path: from, index: tab, set } = draggedTab;
+    const { path: from, index: tab } = draggedTab;
     endDrag();
-    if (set) { moveToWindowEdge(from, nodeAt(layout.root, from).tabs.length, zone); return; }
     const [axis, side] = ZONE_OP[zone];
     apply({ type: 'dropTabWindow', from, tab, axis, ratio: side === 'before' ? 0.25 : 0.75, side });
   }, true);
@@ -727,10 +714,9 @@ function createRenderer({ core, registry, panels, root, onChange = () => {}, onM
     bar.ondrop = (ev) => {
       if (!draggedTab) return;
       ev.preventDefault(); ev.stopPropagation();
-      const { path: from, index: tab, set } = draggedTab;
+      const { path: from, index: tab } = draggedTab;
       endDrag();
       const to = first();
-      if (set && to && to !== from) { moveSetToEdge(from, nodeAt(layout.root, from).tabs.length, to, axis, 'before'); return; }
       if (to) apply({ type: 'dropTab', from, tab, to, axis, ratio: 0.5, side: 'before' });
     };
   }
@@ -758,9 +744,8 @@ function createRenderer({ core, registry, panels, root, onChange = () => {}, onM
       if (!draggedTab) return;
       ev.preventDefault();
       ev.stopPropagation();
-      const { path: from, index: tab, set } = draggedTab;
+      const { path: from, index: tab } = draggedTab;
       const { index: slot } = position(ev);
-      if (set) { endDrag(); if (from !== path) moveSetToArea(from, nodeAt(layout.root, from).tabs.length, path, slot); return; }
       // The core takes an insertion index after removal from the source area.
       const index = from === path && tab < slot ? slot - 1 : slot;
       endDrag();
@@ -1076,26 +1061,24 @@ function createRenderer({ core, registry, panels, root, onChange = () => {}, onM
     if (a.collapsed) box.dataset.collapsed = 'true';
     allowAreaDrop(box, path, a);
     const bar = el('div', 'uw-tabs');
-    // dragging the empty part of the tab bar moves the whole set of tabs
-    if (a.tabs.length > 0) {
-      bar.draggable = true;
-      bar.ondragstart = (ev) => {
-        const t = ev.target;
-        const cls = t && typeof t.className === 'string' ? t.className.split(' ') : [];
-        if (!(t === bar || cls.includes('uw-tabs') || cls.includes('uw-tab-list'))) return; // a tab drags by itself
-        draggedTab = { path, index: a.active, set: true };
-        ev.dataTransfer.effectAllowed = 'move';
-        ev.dataTransfer.setData('application/x-ui-web-tab', 'set');
-      };
-      bar.ondragend = endDrag;
-    }
+    // (the empty part of the tab row is not a drag handle: tabs move by dragging the tab itself)
     // double-click on an empty part of the tab bar: fold / unfold the area
     bar.ondblclick = (ev) => {
       const t = ev.target;
       const cls = t && typeof t.className === 'string' ? t.className.split(' ') : [];
       if (t === bar || cls.includes('uw-tabs') || cls.includes('uw-tab-list')) apply({ type: 'setCollapsed', area: path, collapsed: !a.collapsed });
     };
-    bar.append(...(a.tabs.length ? [drawControls(a, path, paths, kinds, 'header')] : []), drawTabs(a, path), drawControls(a, path, paths, kinds));
+    const pa = { inline: el('div', 'uw-pa-inline') };
+    // Blender-style header scrolling: wheel (or Shift/Ctrl + wheel) over the buttons slides only them sideways
+    pa.inline.onwheel = (ev) => {
+      if (pa.inline.scrollWidth <= pa.inline.clientWidth) return; // everything fits: leave the wheel alone
+      const d = Math.abs(ev.deltaX) > Math.abs(ev.deltaY) ? ev.deltaX : ev.deltaY;
+      pa.inline.scrollLeft += d;
+      ev.preventDefault?.();
+    };
+    pa.inline.onscroll = () => fadeActions(pa.inline);
+    actionHosts.set(path, pa);
+    bar.append(...(a.tabs.length ? [drawControls(a, path, paths, kinds, 'header')] : []), drawTabs(a, path), pa.inline, drawControls(a, path, paths, kinds));
     const body = el('div', 'uw-body');
     const active = a.tabs[a.active];
     const activeKey = active === undefined ? null : keyOf(active, path);
@@ -1116,6 +1099,9 @@ function createRenderer({ core, registry, panels, root, onChange = () => {}, onM
     }
     box.append(bar, body);
     areaEls.set(path, box);
+    fillActions(path);
+    fadeActions(pa.inline);
+    areaRO?.observe?.(box);
     if (!a.collapsed) box.append(drawCorner(a, path, box, paths, kinds));
     return box;
   }
@@ -1201,6 +1187,9 @@ function createRenderer({ core, registry, panels, root, onChange = () => {}, onM
   function draw() {
     endDrag();
     closeTabMenu();
+    actionHosts.clear();
+    areaRO?.disconnect?.();
+    if (typeof doc.defaultView?.ResizeObserver === 'function') areaRO = new doc.defaultView.ResizeObserver((entries) => { for (const e of entries) { const h = actionHosts.get(e.target.dataset?.path); if (h) fadeActions(h.inline); } });
     tabButtons.clear();
     areaEls.clear();
     menus = [];
@@ -1214,6 +1203,38 @@ function createRenderer({ core, registry, panels, root, onChange = () => {}, onM
   }
   // Tab menu (right click, or the menu key / Shift+F10 on a tab): close, close others, close to the right, change type,
   // move this tab out beside its area, maximize. What the core refuses is greyed with the reason.
+  // --- panel actions (see the header comment) ---
+  const actionHosts = new Map(); // area path -> { inline }
+  let areaRO = null;
+  // faint fade on the side(s) where buttons are hidden
+  function fadeActions(inline) {
+    const max = inline.scrollWidth - inline.clientWidth, x = inline.scrollLeft;
+    inline.classList?.toggle('uw-fade-start', max > 1 && x > 1);
+    inline.classList?.toggle('uw-fade-end', max > 1 && x < max - 1);
+  }
+  function fillActions(path) {
+    const h = actionHosts.get(path);
+    if (!h) return;
+    h.inline.textContent = '';
+    const a = nodeAt(layout.root, path);
+    const tab = a && a.tabs[a.active];
+    const def = tab !== undefined ? panels.get(kindOf(tab)) : undefined;
+    if (!def || typeof def.actions !== 'function') return;
+    const ctx = { kind: kindOf(tab), area: path, tabId: typeof tab === 'string' ? null : tab.id };
+    let list = [];
+    try { list = def.actions(ctx) || []; } catch { list = []; }
+    for (const act of list) {
+      const name = `${act.ja} / ${act.en}`;
+      const why = act.disabled ? (act.why || '') : '';
+      const tip = why ? `${name} \u2014 ${why}` : name;
+      const go = () => { act.run(ctx); refreshPanelActions(); };
+      const b = el('button', `uw-pa uw-pa-${act.id}`, act.icon); b.type = 'button'; b.title = tip; b.setAttribute('aria-label', tip);
+      if (act.pressed !== undefined) b.setAttribute('aria-pressed', String(Boolean(act.pressed)));
+      if (act.disabled) b.disabled = true; else b.onclick = go;
+      h.inline.append(b);
+    }
+  }
+  function refreshPanelActions() { for (const path of actionHosts.keys()) fillActions(path); for (const h of actionHosts.values()) fadeActions(h.inline); }
   let tabMenu = null;
   function closeTabMenu() { if (tabMenu) { tabMenu.remove?.(); tabMenu = null; } }
   function openTabMenu(path, index, x, y) {
@@ -1311,6 +1332,7 @@ function createRenderer({ core, registry, panels, root, onChange = () => {}, onM
     doc.removeEventListener?.('pointerdown', onDocPointer, true);
     doc.removeEventListener?.('keydown', onDocKey);
     ro?.disconnect?.();
+    areaRO?.disconnect?.();
     endDrag();
     tabButtons.clear();
     for (const m of live.values()) m.dispose();
@@ -1335,7 +1357,7 @@ function createRenderer({ core, registry, panels, root, onChange = () => {}, onM
   let ro;
   if (typeof doc.defaultView?.ResizeObserver === 'function') { ro = new doc.defaultView.ResizeObserver(fit); ro.observe(root); }
   fit();
-  return { get layout() { return layout; }, get maximized() { return maximized; }, setMaximized, reopenClosedTab,
+  return { get layout() { return layout; }, get maximized() { return maximized; }, setMaximized, reopenClosedTab, refreshPanelActions,
     /** Panel Undo / Redo (layout only; the host's own Undo is separate). Return true when something changed. */
     undoLayout: () => stepHistory(past, future, 'undoLayout'),
     redoLayout: () => stepHistory(future, past, 'redoLayout'),
@@ -1778,7 +1800,14 @@ function initPresetBar(){let storage=testStorage();
  layoutPresets=UiWeb.createPresets({storage,key:'uiweb.test.presets',standard:defLayout()});
  presetBar=UiWeb.createPresetBar({presets:layoutPresets,root:$('#presetbar'),getLayout:()=>layout,apply:l=>{layout=loadPresetLayout(l);activePath='';maxPath=null;log('layout','preset applied');render();},notify:(ja,en)=>log('layout',ja+' / '+en)});}
 const uiCore={layoutOp:q=>{const r=core('ui_layout_op',q);return r.ok?(r.layout??null):null;},canLayoutOp:q=>{const r=core('ui_layout_op',q);return !!(r.ok&&r.layout);},kinds:(reg)=>{const r=core('ui_kinds',{registry:reg,context:pollCtx()});return r.ok?r.kinds:reg.map(x=>x.kind);}};
-function uiPanels(){return new Map(Object.entries(KINDS).map(([k,v])=>[k,{title:v.title,icon:v.icon,mount(box,ctx){const m={box,kind:k};uiMounts.add(m);box.innerHTML=kindBody(k);return()=>uiMounts.delete(m);}}]));}
+let hintsOn=true;
+// Panel actions (buttons at the right of the tab row): the app lists them per panel kind; ui-web draws and greys them.
+const PANEL_ACTIONS={viewport:()=>[
+ {id:'fit',icon:'⤢',ja:'全体表示',en:'Fit view',disabled:VW.z===1&&VW.x===0&&VW.y===0,why:'すでに全体表示です / Already fitting',run(){VW.z=1;VW.x=0;VW.y=0;vwApply();}},
+ {id:'add',icon:'＋',ja:'四角を追加',en:'Add rectangle',disabled:!!ctx.encoding,why:'encoding 中は追加できません / Not while encoding',run(){run('scene.object.add',{});}},
+ {id:'del',icon:'🗑',ja:'選んだ四角を削除',en:'Delete selected',disabled:sel<0,why:'四角が選ばれていません / No rectangle selected',run(){run('scene.object.delete',{});}},
+ {id:'hints',icon:'?',ja:'操作ヒントを表示',en:'Show hints',pressed:hintsOn,run(){hintsOn=!hintsOn;$('#uiweb').classList.toggle('nohints',!hintsOn);}}]};
+function uiPanels(){return new Map(Object.entries(KINDS).map(([k,v])=>[k,{title:v.title,icon:v.icon,actions:PANEL_ACTIONS[k],mount(box,ctx){const m={box,kind:k};uiMounts.add(m);box.innerHTML=kindBody(k);return()=>uiMounts.delete(m);}}]));}
 function renderUiweb(){const host=$('#uiweb');
  if(!presetBar&&!CLASSIC)initPresetBar();
  if(autosave&&!CLASSIC)autosave.save(layout);
@@ -1786,6 +1815,7 @@ function renderUiweb(){const host=$('#uiweb');
  else if(uiw.layout!==layout)uiw.setLayout(layout);
  if(uiw.maximized!==maxPath)uiw.setMaximized(maxPath);
  for(const m of uiMounts)m.box.innerHTML=kindBody(m.kind);
+ uiw.refreshPanelActions();
  host.querySelectorAll('.uw-area').forEach(a=>a.classList.toggle('uw-active',a.dataset.path===activePath));}
 function render(){if(!WASM)return;curArea=null;const ps=areaPaths();if(!ps.includes(activePath))activePath=ps[0];if(maxPath!==null&&!ps.includes(maxPath))maxPath=null;
  renderMenus();renderToolbar();if(CLASSIC){$('#layout').innerHTML=maxPath!==null?renderArea(nodeAt(maxPath),maxPath):renderNode(layout.root,'');}else renderUiweb();}
@@ -1869,7 +1899,7 @@ let drag=null;
 // Viewport view (zoom/pan) — display only, not part of the scene or undo history.
 const VW={z:1,x:0,y:0};
 function vwStyle(){return `transform:translate(${VW.x}px,${VW.y}px) scale(${VW.z})`;}
-function vwApply(){document.querySelectorAll('.vp .vpi').forEach(el=>el.setAttribute('style',vwStyle()));}
+function vwApply(){document.querySelectorAll('.vp .vpi').forEach(el=>el.setAttribute('style',vwStyle()));if(typeof uiw!=='undefined'&&uiw)uiw.refreshPanelActions();}
 let spaceDown=false,vwPan=null;
 document.addEventListener('keydown',e=>{if(e.code==='Space'&&!/INPUT|TEXTAREA|SELECT/.test((e.target.tagName||'')))spaceDown=true;});
 document.addEventListener('keyup',e=>{if(e.code==='Space')spaceDown=false;});

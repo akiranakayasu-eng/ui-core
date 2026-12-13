@@ -31,10 +31,15 @@ public struct UiPanelDefinition {
     public let maxInstances: Int?
     public let body: (UiPanelContext) -> AnyView
     public let actions: ((UiPanelContext) -> [UiPanelAction])?
+    /// The app draws this kind itself (for example a video preview): the body stays empty and the app draws over the
+    /// rectangle reported by `UiLayoutStore.selfDrawnRects` (kept up to date as splits, tabs and window size change).
+    public let drawsItself: Bool
 
     public init(kind: String, titleJa: String? = nil, titleEn: String? = nil, minInstances: Int? = nil, maxInstances: Int? = nil,
+                drawsItself: Bool = false,
                 actions: ((UiPanelContext) -> [UiPanelAction])? = nil, body: @escaping (UiPanelContext) -> AnyView) {
         self.actions = actions
+        self.drawsItself = drawsItself
         self.kind = kind
         self.titleJa = titleJa ?? titleEn ?? kind
         self.titleEn = titleEn ?? titleJa ?? kind

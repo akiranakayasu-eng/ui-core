@@ -19,6 +19,7 @@ public struct UiLayoutView: View {
             content(t)
                 .environment(\.uiRootSize, root.size)
                 .coordinateSpace(name: "uicore-root")
+                .onPreferenceChange(UiSelfDrawnKey.self) { list in DispatchQueue.main.async { store.setSelfDrawn(list.sorted { $0.area < $1.area }) } }
                 .overlay { if let z = store.windowHint { DropHint(zone: z, theme: t, origin: .zero, rootSize: root.size) } }
         }
         .background(shortcuts)
@@ -49,6 +50,11 @@ public struct UiLayoutView: View {
             .padding(t.divider / 2)
             .background(t.background)
     }
+}
+
+struct UiSelfDrawnKey: PreferenceKey {
+    static var defaultValue: [UiSelfDrawn] = []
+    static func reduce(value: inout [UiSelfDrawn], nextValue: () -> [UiSelfDrawn]) { value.append(contentsOf: nextValue()) }
 }
 
 struct UiTabFramesKey: PreferenceKey {
@@ -106,12 +112,13 @@ struct SplitView: View {
     var body: some View {
         GeometryReader { geo in
             let horizontal = axis == .h
-            let total = max(1, (horizontal ? geo.size.width : geo.size.height) - theme.divider)
-            let shown = min(max(dragRatio ?? ratio, 0.05), 0.95)
+            let length = max(1, horizontal ? geo.size.width : geo.size.height)
+            let parts = UiLayoutGeometry.splitParts(length: length, ratio: min(max(dragRatio ?? ratio, 0.05), 0.95), handle: theme.divider)
+            let total = max(1, length - theme.divider)
             // A folded area shrinks to its header (vertical splits), and the sibling takes the rest.
             let fa = axis == .v ? SplitView.foldedHeight(a, header: theme.headerHeight, divider: theme.divider) : nil
             let fb = axis == .v ? SplitView.foldedHeight(b, header: theme.headerHeight, divider: theme.divider) : nil
-            let first = fa.map { min($0, total) } ?? fb.map { max(0, total - $0) } ?? total * shown
+            let first = fa.map { min($0, total) } ?? fb.map { max(0, total - $0) } ?? parts.first
             let layoutContent = Group {
                 NodeView(store: store, node: a, path: path + "a", theme: theme, lang: lang)
                     .frame(width: horizontal ? first : nil, height: horizontal ? nil : first)
@@ -119,7 +126,7 @@ struct SplitView: View {
                     .gesture(DragGesture(minimumDistance: 1, coordinateSpace: .named("split\(path)"))
                         .onChanged { value in
                             let pos = horizontal ? value.location.x : value.location.y
-                            dragRatio = min(max((pos - theme.divider / 2) / total, 0.05), 0.95)
+                            dragRatio = min(max(pos / length, 0.05), 0.95)
                         }
                         .onEnded { _ in
                             if let r = dragRatio { store.apply(["type": "resize", "split": path, "ratio": r]) }
@@ -197,6 +204,11 @@ struct AreaView: View {
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .background(GeometryReader { g in
+                    Color.clear.preference(key: UiSelfDrawnKey.self,
+                        value: store.panels.definition(for: tab.kind)?.drawsItself == true
+                            ? [UiSelfDrawn(area: path, kind: tab.kind, tabID: tab.id, rect: g.frame(in: .named("uicore-root")))] : [])
+                })
                 .id(tab.id)
             }
         }

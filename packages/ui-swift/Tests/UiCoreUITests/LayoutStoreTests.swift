@@ -103,11 +103,15 @@ final class LayoutStoreTests: XCTestCase {
         let panels = registry(items)
         panels.register(PanelDefinition(kind: "viewer", titleJa: "表示", titleEn: "Viewer", maxInstances: 1,
                                         body: { _ in AnyView(Text("viewer body")) }))
-        panels.register(PanelDefinition(kind: "stack", body: { _ in AnyView(Text("stack body")) }))
+        panels.register(PanelDefinition(kind: "stack", actions: { _ in
+            [PanelAction(id: "fit", icon: "⤢", titleJa: "全体表示", titleEn: "Fit view", run: {}),
+             PanelAction(id: "add", icon: "＋", titleJa: "追加", titleEn: "Add", disabledReason: ("使えません", "Not available"), run: {})]
+        }, body: { _ in AnyView(Text("stack body")) }))
         let layout = UiLayout(root: .split(axis: .h, ratio: 0.5,
                                          a: .area(LayoutArea(tabs: [LayoutTab(id: "t1", kind: "viewer")])),
                                          b: .area(LayoutArea(tabs: [LayoutTab(id: "t2", kind: "stack")]))))
         let store = LayoutStore(layout: layout, panels: panels)
+        store.maximizedArea = "b"
         for lang in [UiLang.en, .ja, .both] {
             let host = NSHostingView(rootView: LayoutView(store: store, lang: lang).frame(width: 800, height: 500))
             host.frame = NSRect(x: 0, y: 0, width: 800, height: 500)

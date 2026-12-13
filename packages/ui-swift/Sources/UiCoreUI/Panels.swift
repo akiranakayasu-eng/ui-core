@@ -7,6 +7,22 @@ public struct PanelContext: Sendable {
     public let tabID: String
 }
 
+/// A button a panel shows at the right of its tab row (Fit view, Add, …). Greyed with a reason when it cannot run.
+public struct PanelAction: Identifiable {
+    public let id: String
+    public let icon: String
+    public let titleJa: String
+    public let titleEn: String
+    public var disabledReason: (ja: String, en: String)?
+    public var pressed: Bool?
+    public let run: () -> Void
+    public init(id: String, icon: String, titleJa: String, titleEn: String,
+                disabledReason: (ja: String, en: String)? = nil, pressed: Bool? = nil, run: @escaping () -> Void) {
+        self.id = id; self.icon = icon; self.titleJa = titleJa; self.titleEn = titleEn
+        self.disabledReason = disabledReason; self.pressed = pressed; self.run = run
+    }
+}
+
 public struct PanelDefinition {
     public let kind: String
     public let titleJa: String
@@ -14,9 +30,11 @@ public struct PanelDefinition {
     public let minInstances: Int?
     public let maxInstances: Int?
     public let body: (PanelContext) -> AnyView
+    public let actions: ((PanelContext) -> [PanelAction])?
 
     public init(kind: String, titleJa: String? = nil, titleEn: String? = nil, minInstances: Int? = nil, maxInstances: Int? = nil,
-                body: @escaping (PanelContext) -> AnyView) {
+                actions: ((PanelContext) -> [PanelAction])? = nil, body: @escaping (PanelContext) -> AnyView) {
+        self.actions = actions
         self.kind = kind
         self.titleJa = titleJa ?? titleEn ?? kind
         self.titleEn = titleEn ?? titleJa ?? kind

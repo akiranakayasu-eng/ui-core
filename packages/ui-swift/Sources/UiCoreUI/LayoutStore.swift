@@ -7,6 +7,8 @@ import UiCore
 @MainActor
 public final class LayoutStore: ObservableObject {
     @Published public private(set) var layout: UiLayout
+    /// Path of the area shown alone (maximized), or nil. The other areas stay in the layout.
+    @Published public var maximizedArea: String?
     public let panels: PanelRegistry
     /// Called after every accepted change, with the op that caused it.
     public var onChange: ((UiLayout, [String: Any]) -> Void)?

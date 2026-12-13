@@ -15,7 +15,13 @@ public struct LayoutView: View {
 
     public var body: some View {
         let t = theme ?? UiTheme.standard(scheme)
-        NodeView(store: store, node: store.layout.root, path: "", theme: t, lang: lang)
+        Group {
+            if let m = store.maximizedArea, case .area? = store.layout.root.node(at: m) {
+                NodeView(store: store, node: store.layout.root.node(at: m) ?? store.layout.root, path: m, theme: t, lang: lang)
+            } else {
+                NodeView(store: store, node: store.layout.root, path: "", theme: t, lang: lang)
+            }
+        }
             .padding(t.divider / 2)
             .background(t.background)
     }
@@ -157,6 +163,7 @@ struct AreaView: View {
                 }
             }
             Spacer(minLength: 0)
+            actionRow
             Menu {
                 tabMenu(index: area.active, tab: area.tabs.indices.contains(area.active) ? area.tabs[area.active] : nil)
             } label: {
@@ -174,6 +181,41 @@ struct AreaView: View {
         .contentShape(Rectangle())
         .onTapGesture(count: 2) {
             store.apply(["type": "setCollapsed", "area": path, "collapsed": !area.collapsed])
+        }
+    }
+
+    private var actions: [PanelAction] {
+        guard area.tabs.indices.contains(area.active) else { return [] }
+        let tab = area.tabs[area.active]
+        guard let make = store.panels.definition(for: tab.kind)?.actions else { return [] }
+        return make(PanelContext(kind: tab.kind, area: path, tabID: tab.id))
+    }
+
+    @ViewBuilder
+    private var actionRow: some View {
+        let list = actions
+        if !list.isEmpty {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 2) {
+                    ForEach(list) { action in
+                        let reason = action.disabledReason.map { lang.text($0.ja, $0.en) }
+                        let name = lang.text(action.titleJa, action.titleEn)
+                        Button(action: action.run) {
+                            Text(action.icon)
+                                .frame(minWidth: 24, minHeight: 24)
+                                .background(action.pressed == true ? theme.accentSoft : Color.clear)
+                                .clipShape(RoundedRectangle(cornerRadius: theme.radius / 2))
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(reason != nil)
+                        .opacity(reason != nil ? 0.4 : 1)
+                        .help(reason.map { "\(name) — \($0)" } ?? name)
+                        .accessibilityLabel(name)
+                        .accessibilityAddTraits(action.pressed == true ? [.isSelected] : [])
+                    }
+                }
+            }
+            .frame(maxWidth: CGFloat(list.count) * 28)
         }
     }
 
@@ -200,6 +242,9 @@ struct AreaView: View {
             ForEach(store.panels.kinds, id: \.self) { kind in
                 Button(title(kind)) { store.apply(["type": "addTab", "area": path, "kind": kind]) }
             }
+        }
+        Button(store.maximizedArea == path ? lang.text("元の大きさに戻す", "Restore") : lang.text("最大化", "Maximize")) {
+            store.maximizedArea = store.maximizedArea == path ? nil : path
         }
         Divider()
         Button(lang.text("閉じたタブを開き直す", "Reopen closed tab")) { store.reopenClosedTab() }

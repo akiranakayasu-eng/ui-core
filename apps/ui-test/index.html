@@ -928,8 +928,8 @@ function createRenderer({ core, registry, panels, root, onChange = () => {}, lay
     const box = el('div', 'uw-area'); box.dataset.path = path;
     allowAreaDrop(box, path, a);
     const bar = el('div', 'uw-tabs');
-    // dragging the empty part of the tab bar moves the whole set of tabs (only when there are several)
-    if (a.tabs.length > 1) {
+    // dragging the empty part of the tab bar moves the whole set of tabs
+    if (a.tabs.length > 0) {
       bar.draggable = true;
       bar.ondragstart = (ev) => {
         const t = ev.target;

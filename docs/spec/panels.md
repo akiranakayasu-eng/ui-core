@@ -55,6 +55,8 @@ The layout tree (Layout/Workspace shape and operations) comes from SyncPlayer's 
 
 **8. dropTab (0.6.0).** `dropTab {from, tab, to, axis, ratio, side?}` drags a tab (id kept) out of area `from` into a new area beside area `to` (`side` "before" = left / above; any other side value is refused); an area left with no tab goes away; within one area it is `splitTab`. ui-web uses it for dropping a tab on an area edge (translucent drop band: half of the area), on the centre (`moveTab`, band = whole area) and on a divider (a new area between the two neighbours). 日本語: タブを領域の縁・中央・境目へドラッグして落とす（縁は新しい領域、中央はタブとして入る、境目は 2 つの間に新しい領域）。
 
+**9. dropTabWindow (0.7.0).** `dropTabWindow {from, tab, axis, ratio, side}` moves a tab (id kept) out of area `from` into a new area along a whole edge of the window: the new area is the first (`side` "before": left / top) or last child of a new root split that wraps the whole layout; `ratio` is the share of the first child. An emptied source area is removed. `null` (refused) when the only area holds only this tab, for a bad index / axis / side, or if the tree would get too deep.
+
 **6. Display data.** A registered panel may carry `title`, `icon`, `minSize {w,h}` (≥ 0). The core reads and keeps them but never uses them; a renderer does. A negative or missing-side `minSize` is refused. 日本語: 表示用の情報（title・icon・minSize）を登録に持てる。核は使わず、描画側が読む。
 
 **5. setKind (0.4.0).** Layout op `{type:"setKind", area, index, kind}` changes an open tab's kind in place; the tab id is kept (so per-tab app state stays addressable). Refused (null) when the new or old kind is single-instance, the new kind is unregistered, or the new kind is at its `maxInstances`. Same kind = no change. 日本語: 開いたパネルの種類をタブ id を保ったまま入れ替える。単一の種類・未登録・最大数到達は拒否。

@@ -4,6 +4,13 @@ import Foundation
 import SwiftUI
 import UiCore
 
+public struct UiSelfDrawn: Equatable {
+    public let area: String
+    public let kind: String
+    public let tabID: String
+    public let rect: CGRect
+}
+
 @MainActor
 public final class UiLayoutStore: ObservableObject {
     @Published public private(set) var layout: UiLayout
@@ -11,6 +18,39 @@ public final class UiLayoutStore: ObservableObject {
     @Published public var maximizedArea: String?
     /// The area under the pointer (what the maximize key acts on).
     public var hoveredArea: String?
+    /// Size of `UiLayoutView`, its header height and divider thickness, as the view last drew them (fed by the view).
+    @Published private(set) var metrics: (size: CGSize, header: CGFloat, divider: CGFloat)?
+    func setMetrics(size: CGSize, header: CGFloat, divider: CGFloat) {
+        if let m = metrics, m.size == size, m.header == header, m.divider == divider { return }
+        DispatchQueue.main.async { [weak self] in self?.metrics = (size, header, divider) }
+    }
+    /// Where the body of each visible area that shows a `drawsItself` kind is, in the coordinates of `UiLayoutView`
+    /// (put the app's own drawing in a ZStack over the view and position it with these). Computed from the layout and
+    /// the view's size, so it follows splits, tabs, folds, maximizing and window size. Empty while the tab is hidden or folded.
+    public var selfDrawnRects: [UiSelfDrawn] {
+        guard let m = metrics else { return [] }
+        return selfDrawn(rootSize: m.size, header: m.header, divider: m.divider)
+    }
+    public func selfDrawn(rootSize: CGSize, header: CGFloat, divider: CGFloat) -> [UiSelfDrawn] {
+        let inner = CGRect(x: divider / 2, y: divider / 2, width: max(0, rootSize.width - divider), height: max(0, rootSize.height - divider))
+        var frames: [String: CGRect] = [:]
+        if let m = maximizedArea, case .area? = layout.root.node(at: m) {
+            frames[m] = inner
+        } else {
+            let f = layout.frames(width: inner.width, height: inner.height, handle: divider, fold: header + 2)
+            for (path, r) in f.areas { frames[path] = r.offsetBy(dx: inner.minX, dy: inner.minY) }
+        }
+        var out: [UiSelfDrawn] = []
+        for (path, r) in frames.sorted(by: { $0.key < $1.key }) {
+            guard case let .area(a)? = layout.root.node(at: path), !a.collapsed, a.tabs.indices.contains(a.active) else { continue }
+            let tab = a.tabs[a.active]
+            guard panels.definition(for: tab.kind)?.drawsItself == true else { continue }
+            out.append(UiSelfDrawn(area: path, kind: tab.kind, tabID: tab.id,
+                                   rect: CGRect(x: r.minX, y: r.minY + header, width: r.width, height: max(0, r.height - header))))
+        }
+        return out
+    }
+    public func rects(ofKind kind: String) -> [CGRect] { selfDrawnRects.filter { $0.kind == kind }.map(\.rect) }
     /// A window-edge drop bar being shown (drawn once, above everything, by the root view).
     @Published var windowHint: DropZone?
     public let panels: UiPanelRegistry

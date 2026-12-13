@@ -145,4 +145,33 @@ final class LayoutStoreTests: XCTestCase {
             XCTAssertGreaterThan(host.fittingSize.width, 0)
         }
     }
+
+    /// A kind the app draws itself: the store reports where its body is, and follows a change of the split.
+    func testSelfDrawnKindReportsItsRect() throws {
+        let panels = UiPanelRegistry()
+        panels.register(UiPanelDefinition(kind: "preview", drawsItself: true, body: { _ in AnyView(EmptyView()) }))
+        panels.register(UiPanelDefinition(kind: "debug", body: { _ in AnyView(Text("debug")) }))
+        let layout = UiLayout(root: .split(axis: .h, ratio: 0.5,
+                                         a: .area(UiLayoutArea(tabs: [UiLayoutTab(id: "t1", kind: "preview")])),
+                                         b: .area(UiLayoutArea(tabs: [UiLayoutTab(id: "t2", kind: "debug")]))))
+        let store = UiLayoutStore(layout: layout, panels: panels)
+        let size = CGSize(width: 800, height: 500)
+        func rects() -> [CGRect] { store.selfDrawn(rootSize: size, header: 26, divider: 8).filter { $0.kind == "preview" }.map(\.rect) }
+        let first = try XCTUnwrap(rects().first, "the preview body is reported")
+        // inner window 792 wide, divider 8: the left part is 396 - 4 = 392 wide; its body starts below the 26pt header
+        XCTAssertEqual(first.minX, 4, accuracy: 1e-6); XCTAssertEqual(first.width, 392, accuracy: 1e-6)
+        XCTAssertEqual(first.minY, 4 + 26, accuracy: 1e-6); XCTAssertEqual(first.height, 492 - 26, accuracy: 1e-6)
+        XCTAssertTrue(store.selfDrawn(rootSize: size, header: 26, divider: 8).allSatisfy { $0.kind == "preview" }, "only drawsItself kinds are reported")
+        // the split moves: the rectangle follows
+        XCTAssertTrue(store.apply(["type": "resize", "split": "", "ratio": 0.25]))
+        let narrower = try XCTUnwrap(rects().first)
+        XCTAssertLessThan(narrower.width, first.width - 100)
+        // folded: no body, no rectangle
+        XCTAssertTrue(store.apply(["type": "setCollapsed", "area": "a", "collapsed": true]))
+        XCTAssertTrue(rects().isEmpty)
+        // maximized: the whole inner window
+        XCTAssertTrue(store.apply(["type": "setCollapsed", "area": "a", "collapsed": false]))
+        store.maximizedArea = "a"
+        XCTAssertEqual(try XCTUnwrap(rects().first).width, 792, accuracy: 1e-6)
+    }
 }

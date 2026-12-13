@@ -1948,6 +1948,330 @@
     "side": "up"
    },
    "expect": null
+  },
+  {
+   "name": "closeTab removes one tab and keeps the shown tab shown (index shifts)",
+   "input": {
+    "version": 2,
+    "root": {
+     "axis": "h",
+     "ratio": 0.5,
+     "a": {
+      "tabs": [
+       {
+        "id": "t1",
+        "kind": "viewer"
+       }
+      ],
+      "active": 0,
+      "collapsed": false
+     },
+     "b": {
+      "tabs": [
+       {
+        "id": "t2",
+        "kind": "stack"
+       },
+       {
+        "id": "t3",
+        "kind": "debug"
+       },
+       {
+        "id": "t4",
+        "kind": "stack"
+       }
+      ],
+      "active": 2,
+      "collapsed": false
+     }
+    }
+   },
+   "op": {
+    "type": "closeTab",
+    "area": "b",
+    "index": 0
+   },
+   "expect": {
+    "version": 2,
+    "root": {
+     "axis": "h",
+     "ratio": 0.5,
+     "a": {
+      "tabs": [
+       {
+        "id": "t1",
+        "kind": "viewer"
+       }
+      ],
+      "active": 0,
+      "collapsed": false
+     },
+     "b": {
+      "tabs": [
+       {
+        "id": "t3",
+        "kind": "debug"
+       },
+       {
+        "id": "t4",
+        "kind": "stack"
+       }
+      ],
+      "active": 1,
+      "collapsed": false
+     }
+    }
+   }
+  },
+  {
+   "name": "closeTab of the shown tab shows its neighbour",
+   "input": {
+    "version": 2,
+    "root": {
+     "axis": "h",
+     "ratio": 0.5,
+     "a": {
+      "tabs": [
+       {
+        "id": "t1",
+        "kind": "viewer"
+       }
+      ],
+      "active": 0,
+      "collapsed": false
+     },
+     "b": {
+      "tabs": [
+       {
+        "id": "t2",
+        "kind": "stack"
+       },
+       {
+        "id": "t3",
+        "kind": "debug"
+       },
+       {
+        "id": "t4",
+        "kind": "stack"
+       }
+      ],
+      "active": 2,
+      "collapsed": false
+     }
+    }
+   },
+   "op": {
+    "type": "closeTab",
+    "area": "b",
+    "index": 2
+   },
+   "expect": {
+    "version": 2,
+    "root": {
+     "axis": "h",
+     "ratio": 0.5,
+     "a": {
+      "tabs": [
+       {
+        "id": "t1",
+        "kind": "viewer"
+       }
+      ],
+      "active": 0,
+      "collapsed": false
+     },
+     "b": {
+      "tabs": [
+       {
+        "id": "t2",
+        "kind": "stack"
+       },
+       {
+        "id": "t3",
+        "kind": "debug"
+       }
+      ],
+      "active": 1,
+      "collapsed": false
+     }
+    }
+   }
+  },
+  {
+   "name": "closeTab refuses the only tab of the required viewer",
+   "input": {
+    "version": 2,
+    "root": {
+     "axis": "h",
+     "ratio": 0.5,
+     "a": {
+      "tabs": [
+       {
+        "id": "t1",
+        "kind": "viewer"
+       }
+      ],
+      "active": 0,
+      "collapsed": false
+     },
+     "b": {
+      "tabs": [
+       {
+        "id": "t2",
+        "kind": "stack"
+       },
+       {
+        "id": "t3",
+        "kind": "debug"
+       },
+       {
+        "id": "t4",
+        "kind": "stack"
+       }
+      ],
+      "active": 2,
+      "collapsed": false
+     }
+    }
+   },
+   "op": {
+    "type": "closeTab",
+    "area": "a",
+    "index": 0
+   },
+   "expect": null
+  },
+  {
+   "name": "closeTab refuses a bad index",
+   "input": {
+    "version": 2,
+    "root": {
+     "axis": "h",
+     "ratio": 0.5,
+     "a": {
+      "tabs": [
+       {
+        "id": "t1",
+        "kind": "viewer"
+       }
+      ],
+      "active": 0,
+      "collapsed": false
+     },
+     "b": {
+      "tabs": [
+       {
+        "id": "t2",
+        "kind": "stack"
+       },
+       {
+        "id": "t3",
+        "kind": "debug"
+       },
+       {
+        "id": "t4",
+        "kind": "stack"
+       }
+      ],
+      "active": 2,
+      "collapsed": false
+     }
+    }
+   },
+   "op": {
+    "type": "closeTab",
+    "area": "b",
+    "index": 9
+   },
+   "expect": null
+  },
+  {
+   "name": "closeTab refuses a required single kind",
+   "input": {
+    "version": 2,
+    "root": {
+     "axis": "h",
+     "ratio": 0.5,
+     "a": {
+      "tabs": [
+       {
+        "id": "t1",
+        "kind": "viewer"
+       },
+       {
+        "id": "t2",
+        "kind": "stack"
+       }
+      ],
+      "active": 0,
+      "collapsed": false
+     },
+     "b": {
+      "tabs": [
+       {
+        "id": "t3",
+        "kind": "debug"
+       }
+      ],
+      "active": 0,
+      "collapsed": false
+     }
+    }
+   },
+   "op": {
+    "type": "closeTab",
+    "area": "a",
+    "index": 0
+   },
+   "expect": null
+  },
+  {
+   "name": "closeTab on a one-tab area closes the area (like close)",
+   "input": {
+    "version": 2,
+    "root": {
+     "axis": "h",
+     "ratio": 0.5,
+     "a": {
+      "tabs": [
+       {
+        "id": "t1",
+        "kind": "viewer"
+       }
+      ],
+      "active": 0,
+      "collapsed": false
+     },
+     "b": {
+      "tabs": [
+       {
+        "id": "t3",
+        "kind": "debug"
+       }
+      ],
+      "active": 0,
+      "collapsed": false
+     }
+    }
+   },
+   "op": {
+    "type": "closeTab",
+    "area": "b",
+    "index": 0
+   },
+   "expect": {
+    "version": 2,
+    "root": {
+     "tabs": [
+      {
+       "id": "t1",
+       "kind": "viewer"
+      }
+     ],
+     "active": 0,
+     "collapsed": false
+    }
+   }
   }
  ],
  "validate": [

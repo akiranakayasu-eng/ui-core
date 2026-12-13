@@ -483,6 +483,16 @@ h4{margin:8px 0 4px;font-size:13px;font-weight:600}
 .uw-palette-hint { opacity: 0.7; font-size: var(--uw-font-small); white-space: nowrap; }
 .uw-palette-empty { padding: 0.75rem; opacity: 0.7; }
 
+/* tab menu (right click on a tab) */
+.uw-tabmenu { z-index: 40; min-inline-size: 14rem; display: flex; flex-direction: column; padding: 0.25rem; background: var(--uw-surface); color: var(--uw-text); border: 1px solid var(--uw-border, #8886); border-radius: var(--uw-radius); box-shadow: 0 8px 28px #0005; font-size: var(--uw-font); }
+.uw-tabmenu-item { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.75rem; font: inherit; color: inherit; background: transparent; border: 0; text-align: start; padding: 0.3125rem 0.5rem; border-radius: calc(var(--uw-radius) / 2); cursor: pointer; }
+.uw-tabmenu-item:hover:not(:disabled), .uw-tabmenu-item:focus-visible { background: var(--uw-accent-soft); outline: none; }
+.uw-tabmenu-item:disabled { opacity: 0.5; cursor: default; }
+.uw-tabmenu-item .uw-en { opacity: 0.7; font-size: var(--uw-font-small); }
+.uw-tabmenu-head { padding: 0.375rem 0.5rem 0.125rem; font-size: var(--uw-font-small); opacity: 0.7; }
+.uw-tabmenu-sep { block-size: 1px; background: var(--uw-border, #8884); margin: 0.25rem 0; }
+@media (prefers-reduced-motion: reduce) { .uw-tabmenu, .uw-tabmenu * { transition: none !important; animation: none !important; } }
+
 /*UIWEB-CSS:END*/
 #layout:not(.classic){display:flex}#uiweb{display:flex;flex:1 1 0;min-width:0;min-height:0}
 #uiweb .uw-content{padding:10px}#uiweb input[data-pt],#uiweb input[data-pv],#uiweb input[data-px]{cursor:ew-resize}#uiweb input[data-pt]:focus,#uiweb input[data-pv]:focus,#uiweb input[data-px]:focus{cursor:text}#uiweb .uw-content>.vp{flex:1 1 auto;height:auto}
@@ -760,6 +770,9 @@ function createRenderer({ core, registry, panels, root, onChange = () => {}, onM
       };
       t.onclick = () => activate(i);
       t.onkeydown = (ev) => {
+        if (ev.key === 'ContextMenu' || (ev.key === 'F10' && ev.shiftKey)) { // keyboard way to the tab menu
+          ev.preventDefault?.(); const r = t.getBoundingClientRect(); openTabMenu(path, i, r.left, r.bottom); return;
+        }
         if (ev.altKey || ev.ctrlKey || ev.metaKey || ev.shiftKey) return;
         let index;
         switch (ev.key) {
@@ -773,6 +786,9 @@ function createRenderer({ core, registry, panels, root, onChange = () => {}, onM
         ev.stopPropagation();
         activate(index);
       };
+      t.oncontextmenu = (ev) => { ev.preventDefault?.(); openTabMenu(path, i, ev.clientX, ev.clientY); };
+      t.ondblclick = () => { setMaximized(maximized === path ? null : path); onMaximize(maximized); }; // double-click a tab: maximize / restore its area
+      t.onauxclick = (ev) => { if (ev.button === 1) { ev.preventDefault?.(); apply({ type: 'closeTab', area: path, index: i }); } }; // middle click closes (like a browser)
       t.draggable = true;
       t.ondragstart = (ev) => {
         draggedTab = { path, index: i };
@@ -1166,6 +1182,7 @@ function createRenderer({ core, registry, panels, root, onChange = () => {}, onM
 
   function draw() {
     endDrag();
+    closeTabMenu();
     tabButtons.clear();
     areaEls.clear();
     menus = [];
@@ -1176,6 +1193,68 @@ function createRenderer({ core, registry, panels, root, onChange = () => {}, onM
     for (const [key, m] of live) if (!wanted.has(key)) { m.dispose(); live.delete(key); }
     root.textContent = '';
     root.append(tree);
+  }
+  // Tab menu (right click, or the menu key / Shift+F10 on a tab): close, close others, close to the right, change type,
+  // move this tab out beside its area, maximize. What the core refuses is greyed with the reason.
+  let tabMenu = null;
+  function closeTabMenu() { if (tabMenu) { tabMenu.remove(); tabMenu = null; } }
+  function openTabMenu(path, index, x, y) {
+    closeTabMenu(); closeMenus();
+    const a = nodeAt(layout.root, path);
+    if (!a || !a.tabs[index]) return;
+    const tab = a.tabs[index], kind = kindOf(tab);
+    const menu = el('div', 'uw-tabmenu'); menu.setAttribute('role', 'menu'); menu.setAttribute('aria-label', `${title(kind)}`);
+    const item = (cls, ja, en, run, why) => {
+      const b = el('button', 'uw-tabmenu-item ' + cls); b.type = 'button'; b.setAttribute('role', 'menuitem');
+      b.append(el('span', 'uw-ja', ja), el('span', 'uw-en', en));
+      if (why) { b.disabled = true; b.append(el('span', 'uw-why', why)); } else b.onclick = () => { closeTabMenu(); run(); };
+      menu.append(b); return b;
+    };
+    const head = (ja, en) => menu.append(el('div', 'uw-tabmenu-head', `${ja} / ${en}`));
+    const can = (op) => !core.canLayoutOp || core.canLayoutOp({ layout, registry, op });
+    const closeOp = { type: 'closeTab', area: path, index };
+    item('uw-tm-close', 'このタブを閉じる', 'Close tab', () => apply(closeOp), can(closeOp) ? null : `「${title(kind)}」は必要なので閉じられません / "${title(kind)}" is required`);
+    const n = a.tabs.length;
+    if (n > 1) {
+      // remove the other tabs one by one (indices shift, so track where the kept tab is); whatever the core refuses stays
+      const closeMany = (pick) => {
+        let keep = index;
+        const order = [...a.tabs.keys()].filter((j) => j !== index && pick(j)).sort((p, q) => q - p);
+        for (const j of order) if (apply({ type: 'closeTab', area: path, index: j }) && j < keep) keep -= 1;
+      };
+      item('uw-tm-others', 'ほかのタブを閉じる', 'Close other tabs', () => closeMany(() => true));
+      item('uw-tm-right', '右側のタブを閉じる', 'Close tabs to the right', () => closeMany((j) => j > index), index === n - 1 ? '右にタブがありません / No tab to the right' : null);
+    }
+    const others = core.kinds(registry, context).filter((k) => k !== kind);
+    if (others.length) {
+      head('種類を変える', 'Change type');
+      for (const k of others) {
+        const op = { type: 'setKind', area: path, index, kind: k };
+        const ok = can(op);
+        item('uw-tm-kind', title(k), k, () => apply(op), ok ? null : `「${title(k)}」にはできません（使用中か必要） / Not possible (in use or required)`);
+      }
+    }
+    if (n > 1) {
+      head('このタブを分けて表示', 'Move this tab out beside');
+      for (const [ax, sd, ja, en] of [['h', 'after', '右へ', 'to the right'], ['h', 'before', '左へ', 'to the left'], ['v', 'after', '下へ', 'below'], ['v', 'before', '上へ', 'above']]) {
+        const op = { type: 'splitTab', area: path, index, axis: ax, ratio: 0.5, ...(sd === 'before' ? { side: sd } : {}) };
+        item('uw-tm-out', ja, en, () => apply(op), can(op) ? null : '分けられません / Not possible');
+      }
+    }
+    if (areaPaths(layout.root).length > 1 || maximized !== null) {
+      menu.append(el('div', 'uw-tabmenu-sep'));
+      item('uw-tm-max', maximized === path ? '元の大きさに戻す' : '最大化', maximized === path ? 'Restore' : 'Maximize', () => { setMaximized(maximized === path ? null : path); onMaximize(maximized); });
+    }
+    root.append(menu); tabMenu = menu;
+    const win = doc.defaultView, pad = 4;
+    menu.style.position = 'fixed';
+    if (win) {
+      menu.style.maxHeight = `${win.innerHeight - pad * 2}px`; menu.style.overflowY = 'auto';
+      const m = menu.getBoundingClientRect();
+      menu.style.left = `${Math.max(pad, Math.min(x, win.innerWidth - m.width - pad))}px`;
+      menu.style.top = `${Math.max(pad, Math.min(y, win.innerHeight - m.height - pad))}px`;
+    } else { menu.style.left = `${x}px`; menu.style.top = `${y}px`; }
+    menu.querySelector?.('button:not(:disabled)')?.focus?.();
   }
   // Open the popover where it fits: right edge under the button, pulled inside the window, upward near the bottom.
   function placeMenu(button, menu) {
@@ -1194,8 +1273,9 @@ function createRenderer({ core, registry, panels, root, onChange = () => {}, onM
   }
   // Close the open \u22ef menu with a click outside it or with Esc.
   const closeMenus = () => { for (const m of menus) m.open = false; };
-  const onDocPointer = (ev) => { if (!ev.target?.closest?.('.uw-more')) closeMenus(); };
+  const onDocPointer = (ev) => { if (!ev.target?.closest?.('.uw-more')) closeMenus(); if (tabMenu && !ev.target?.closest?.('.uw-tabmenu')) closeTabMenu(); };
   const onDocKey = (ev) => {
+    if (ev.key === 'Escape' && tabMenu) { closeTabMenu(); return; }
     if (ev.key !== 'Escape') return;
     const open = menus.find((m) => m.open);
     if (!open) return;
@@ -1724,9 +1804,10 @@ function scrubCfg(tx){
  if(tx.dataset.px){const k=tx.dataset.px,o=objs[sel];if(!o)return null;return {v0:o[k],base:{min:0,max:100,step:0.1,pxPerStep:1},fmt:v=>v.toFixed(1),commit:v=>run('scene.object.move',{index:sel,x:k==='x'?v:o.x,y:k==='y'?v:o.y},'ui')};}
  return null;}
 // Live preview while scrubbing: only the viewport element changes; the real operator (one undo step) runs on release.
-function liveObj(tx,v){const o=objs[sel];const el=o&&document.querySelector('.vp .obj.sel');if(!el)return;
- if(tx.dataset.px){el.style[tx.dataset.px==='x'?'left':'top']=v+'%';return;}
- if(tx.dataset.pt&&tx.dataset.sc==='o'){const n=tx.dataset.pt;if(n==='opacity'&&o.p.visible)el.style.opacity=v;else if(n==='rotation')el.style.transform='translate(-50%,-50%) rotate('+v+'deg)';}}
+function liveEls(i){return document.querySelectorAll('.vp .obj[data-sel="'+i+'"]');} // the same object in every Viewport
+function liveObj(tx,v){const o=objs[sel];if(!o)return;const els=liveEls(sel);
+ if(tx.dataset.px){for(const el of els)el.style[tx.dataset.px==='x'?'left':'top']=v+'%';return;}
+ if(tx.dataset.pt&&tx.dataset.sc==='o'){const n=tx.dataset.pt;for(const el of els){if(n==='opacity'&&o.p.visible)el.style.opacity=v;else if(n==='rotation')el.style.transform='translate(-50%,-50%) rotate('+v+'deg)';}}}
 root.addEventListener('pointerdown',e=>{
  const el=e.target.closest&&e.target.closest('input[data-pt],input[data-pv],input[data-px],.row > label');if(!el||e.button!==0)return;
  const isLabel=el.tagName==='LABEL';const tx=isLabel?el.parentElement.querySelector('input[data-pt],input[data-px],input[data-pv]'):el;if(!tx)return;
@@ -1756,7 +1837,7 @@ root.addEventListener('pointerup',()=>{vwPan=null;},true);
 root.addEventListener('dblclick',e=>{const vp=e.target.closest&&e.target.closest('.vp');if(!vp||e.target.closest('[data-sel]'))return;VW.z=1;VW.x=0;VW.y=0;vwApply();});
 let objDrag=null;
 root.addEventListener('pointerdown',e=>{const so=e.target.closest('[data-sel]');if(!so||modal)return;const vp=so.closest('.vpi'),r=vp.getBoundingClientRect();objDrag={i:+so.dataset.sel,el:so,r,moved:false,x:0,y:0};so.setPointerCapture?.(e.pointerId);},true);
-root.addEventListener('pointermove',e=>{if(!objDrag)return;const {r}=objDrag;objDrag.x=Math.min(100,Math.max(0,(e.clientX-r.left)/r.width*100));objDrag.y=Math.min(100,Math.max(0,(e.clientY-r.top)/r.height*100));objDrag.moved=true;objDrag.el.style.left=objDrag.x+'%';objDrag.el.style.top=objDrag.y+'%';},true);
+root.addEventListener('pointermove',e=>{if(!objDrag)return;const {r}=objDrag;objDrag.x=Math.min(100,Math.max(0,(e.clientX-r.left)/r.width*100));objDrag.y=Math.min(100,Math.max(0,(e.clientY-r.top)/r.height*100));objDrag.moved=true;for(const el of liveEls(objDrag.i)){el.style.left=objDrag.x+'%';el.style.top=objDrag.y+'%';}},true);
 root.addEventListener('pointerup',()=>{if(!objDrag)return;const d=objDrag;objDrag=null;if(d.moved)run('scene.object.move',{index:d.i,x:d.x,y:d.y},'ui');},true);
 root.addEventListener('pointerdown',e=>{const d=e.target.closest('[data-div]');if(d){const n=nodeAt(d.dataset.div);drag={n,path:d.dataset.div,ratio:n.ratio,el:d.parentElement,axis:n.axis};d.setPointerCapture(e.pointerId);d.classList.add('drag');e.preventDefault();return;}
  if(modal&&e.target.closest('.vp')){drag={modalVp:true,x:e.clientX,y:e.clientY};}});

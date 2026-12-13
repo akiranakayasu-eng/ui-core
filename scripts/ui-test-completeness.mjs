@@ -137,5 +137,80 @@ for (const w of [320, 480, 600]) {
   await shot(page, 'divider-shift.png');
   await ctx.close();
 }
+// 7. two Viewports show the same objects: dragging a square or a number moves it in BOTH while the pointer is still down
+{
+  const { page, ctx } = await open();
+  await page.evaluate(() => window.__test.run('scene.object.add', {}));
+  await page.mouse.click(60, 120);
+  await page.evaluate(() => window.__test.run('layout.area.split', { axis: 'v', kind: 'viewport' }));
+  const vps = page.locator('#uiweb .vp');
+  assert.equal(await vps.count(), 2, 'splitting the Viewport area gives a second Viewport');
+  const leftOf = (n) => page.evaluate((i) => parseFloat(document.querySelectorAll('#uiweb .vp .obj.sel')[i].style.left), n);
+  // (a) number field scrub
+  const fx = page.locator('#uiweb input[data-px="x"]').first(); await fx.scrollIntoViewIfNeeded();
+  const b = await fx.boundingBox();
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await page.mouse.down();
+  await page.mouse.move(b.x + b.width / 2 + 40, b.y + b.height / 2, { steps: 6 });
+  const l0 = await leftOf(0), l1 = await leftOf(1);
+  assert.ok(Math.abs(l0 - l1) < 0.01, `scrub: both Viewports show the same live position (${l0} vs ${l1})`);
+  await page.mouse.up();
+  // (b) dragging the square itself
+  const sq = page.locator('#uiweb .vp').nth(0).locator('.obj.sel');
+  const sb = await sq.boundingBox();
+  await page.mouse.move(sb.x + sb.width / 2, sb.y + sb.height / 2); await page.mouse.down();
+  await page.mouse.move(sb.x + sb.width / 2 + 50, sb.y + sb.height / 2 + 10, { steps: 6 });
+  const m0 = await leftOf(0), m1 = await leftOf(1);
+  assert.ok(Math.abs(m0 - m1) < 0.01 && m0 > l0, `square drag: the other Viewport follows live (${m0} vs ${m1})`);
+  await page.mouse.up();
+  await ctx.close();
+}
+// 8. tab menu: right click, menu key, close / close others / change type; middle click closes; double click maximizes
+{
+  const { page, ctx, errors } = await open();
+  const tabsOf = () => page.$$eval('#uiweb .uw-area:first-child .uw-tab', (t) => t.map((x) => x.textContent));
+  const tab = (name) => page.locator('#uiweb .uw-tab', { hasText: name }).first();
+  assert.deepEqual(await tabsOf(), ['Viewport', 'Widgets']);
+  await tab('Widgets').click({ button: 'right' });
+  assert.equal(await page.locator('.uw-tabmenu').count(), 1, 'right click opens the tab menu');
+  await shot(page, 'tab-menu.png');
+  await page.keyboard.press('Escape');
+  assert.equal(await page.locator('.uw-tabmenu').count(), 0, 'Esc closes it');
+  // Viewport is required (the only one): its Close item is greyed with a reason
+  await tab('Viewport').click({ button: 'right' });
+  assert.ok(await page.locator('.uw-tm-close').isDisabled(), 'closing the only Viewport is refused (greyed)');
+  assert.ok(await page.locator('.uw-tm-close .uw-why').count(), '…and says why');
+  await page.mouse.click(5, 5);
+  assert.equal(await page.locator('.uw-tabmenu').count(), 0, 'a click outside closes it');
+  // change type: Widgets -> History
+  await tab('Widgets').click({ button: 'right' });
+  await page.locator('.uw-tm-kind', { hasText: 'History' }).click();
+  assert.deepEqual(await tabsOf(), ['Viewport', 'History'], 'the menu changed the tab type');
+  // close tab
+  await tab('History').click({ button: 'right' });
+  await page.locator('.uw-tm-close').click();
+  assert.deepEqual(await tabsOf(), ['Viewport'], 'Close tab removed it');
+  // close others / right: add tabs back by moving two tabs into this area via core ops
+  await page.evaluate(() => window.__test.run('layout.workspace.reset', {}));
+  await tab('Widgets').click({ button: 'middle' });
+  assert.deepEqual(await tabsOf(), ['Viewport'], 'middle click closes a tab');
+  await page.evaluate(() => window.__test.run('layout.workspace.reset', {}));
+  await tab('Widgets').dblclick();
+  assert.equal((await sizes(page)).length, 1, 'double click on a tab maximizes its area');
+  await tab('Widgets').dblclick();
+  assert.ok((await sizes(page)).length > 1, 'double click again restores');
+  // keyboard: the menu key on a focused tab
+  await tab('Widgets').focus(); await page.keyboard.press('ContextMenu');
+  assert.equal(await page.locator('.uw-tabmenu').count(), 1, 'the menu key opens the tab menu');
+  await page.keyboard.press('Escape');
+  // close others / close to the right on the 4-tab area
+  const ids = await page.evaluate(() => window.__test.layout.root.b.b.tabs);
+  await tab('History').click({ button: 'right' });
+  assert.ok(await page.locator('.uw-tm-others').count() && await page.locator('.uw-tm-right').count(), 'multi-tab areas offer close others / right');
+  await page.locator('.uw-tm-others').click();
+  assert.equal(await page.locator('#uiweb .uw-tab', { hasText: 'History' }).count(), 1);
+  assert.equal((await page.locator('#uiweb .uw-area').filter({ has: page.locator('.uw-tab', { hasText: 'History' }) }).locator('.uw-tab').count()), 1, 'Close other tabs leaves only the chosen tab');
+  assert.deepEqual(errors, []);
+  await ctx.close();
+}
 await browser.close();
-console.log('ui-test completeness: ok (maximize, narrow 320/480/600, auto-restore, palette ×4 keys, reduced motion, Ctrl snap, Shift link)');
+console.log('ui-test completeness: ok (maximize, narrow 320/480/600, auto-restore, palette ×4 keys, reduced motion, Ctrl snap, Shift link, two Viewports live, tab menu)');

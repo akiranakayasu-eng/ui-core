@@ -179,6 +179,7 @@ fn layout_ops() {
             "resize" => layout.resize(&s("split"), f("ratio")),
             "setCollapsed" => layout.set_collapsed(&s("area"), op.get("collapsed").and_then(Value::as_bool).unwrap()),
             "close" => layout.close(&reg, &s("area")),
+            "closeTab" => layout.close_tab(&reg, &s("area"), f("index") as usize),
             "activate" => layout.activate(&s("area"), f("index") as usize),
             other => panic!("unknown op {other}"),
         };
@@ -289,6 +290,7 @@ fn layout_v2() {
             "activate" => layout.activate(&s("area"), f("index") as usize),
             "setKind" => layout.set_kind(&reg, &s("area"), f("index") as usize, &s("kind")),
             "close" => layout.close(&reg, &s("area")),
+            "closeTab" => layout.close_tab(&reg, &s("area"), f("index") as usize),
             other => panic!("unknown op {other}"),
         };
         let want = c.get("expect").unwrap();

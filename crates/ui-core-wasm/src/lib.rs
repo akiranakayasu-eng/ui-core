@@ -255,6 +255,7 @@ pub fn layout_op(req: Result<Value, String>) -> Result<Value, String> {
         "setKind" => layout.set_kind(&reg, need_str(op, "area")?, need_index(op, "index")?, need_str(op, "kind")?),
         "activate" => layout.activate(need_str(op, "area")?, need_index(op, "index")?),
         "close" => layout.close(&reg, need_str(op, "area")?),
+        "addTab" => layout.add_tab(&reg, need_str(op, "area")?, need_str(op, "kind")?, op.get("id").and_then(Value::as_str)),
         "closeTab" => layout.close_tab(&reg, need_str(op, "area")?, need_index(op, "index")?),
         "isSingle" => return Ok(ok(vec![("result".into(), Value::Bool(is_single(&reg, need_str(op, "kind")?)))])),
         other => return Err(format!("unknown op {other}")),

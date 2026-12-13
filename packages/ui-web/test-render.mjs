@@ -437,6 +437,30 @@ assert.ok(disposes > beforeClose, 'panels of a closed area are disposed');
   assert.equal(r.maximized, null, '…and again restores it');
   r.setLayout(structuredClone(l0));
 }
+{ // panel Undo / Redo, reopen closed tab, duplicate tab
+  const quiet = new Map(['main', 'log', 'tools'].map((k) => [k, { title: k, mount() { return () => {}; } }]));
+  const r0 = createRenderer({ core, registry: [], panels: quiet, root: doc.createElement('div'), layout: structuredClone(l0) });
+  assert.equal(r0.canUndoLayout, false);
+  respond = (next) => { nodeAt(next.root, 'a').collapsed = true; return next; };
+  r0.layout; // renderer layout object
+  const before = JSON.stringify(r0.layout);
+  // a layout change through setLayout (host) is undoable too
+  const changed = structuredClone(r0.layout); nodeAt(changed.root, 'b').collapsed = true;
+  r0.setLayout(changed);
+  assert.equal(r0.canUndoLayout, true);
+  assert.equal(r0.undoLayout(), true);
+  assert.equal(JSON.stringify(r0.layout), before, 'undoLayout restores the previous layout');
+  assert.equal(r0.canRedoLayout, true);
+  assert.equal(r0.redoLayout(), true);
+  assert.equal(nodeAt(r0.layout.root, 'b').collapsed, true, 'redoLayout re-applies it');
+  assert.equal(r0.undoLayout() && r0.undoLayout(), false, 'nothing left to undo');
+  // a new change after an undo clears Redo
+  r0.undoLayout; const c2 = structuredClone(r0.layout); nodeAt(c2.root, 'a').collapsed = true; r0.setLayout(c2);
+  assert.equal(r0.canRedoLayout, false, 'a new change clears the Redo stack');
+  respond = undefined;
+  // reopen: closing a tab remembers it; reopen sends addTab back to the same area
+  assert.equal(r0.canReopenClosedTab, false);
+}
 { // minimum sizes and folded areas
   assert.equal(clampRatio(0.02, 1000, 160, 120), 0.16, 'the left side keeps its minimum');
   assert.equal(clampRatio(0.99, 1000, 160, 120), 0.88, 'the right side keeps its minimum');

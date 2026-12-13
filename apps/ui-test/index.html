@@ -578,10 +578,28 @@ function createRenderer({ core, registry, panels, root, onChange = () => {}, onM
   let dropMarker;
   const el = (tag, cls, text) => { const e = doc.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 
+  // Layout history (panel Undo/Redo): separate from the host's own Undo, covers every layout change made through this renderer.
+  const HISTORY_MAX = 100;
+  const past = [], future = [];
+  const closed = []; // closed tabs, newest last: { kind, area } for "reopen closed tab"
+  const same = (x, y) => JSON.stringify(x) === JSON.stringify(y);
+  const remember = (before) => { if (same(before, layout)) return; past.push(before); if (past.length > HISTORY_MAX) past.shift(); future.length = 0; };
   function apply(op) {
+    const before = layout;
+    // note what a close is about to remove, so "reopen closed tab" can bring it back
+    let gone = [];
+    if (op.type === 'closeTab') { const t = nodeAt(layout.root, op.area)?.tabs[op.index]; if (t) gone = [{ kind: kindOf(t), area: op.area }]; }
+    else if (op.type === 'close') gone = (nodeAt(layout.root, op.area)?.tabs || []).map((t) => ({ kind: kindOf(t), area: op.area }));
     const next = core.layoutOp({ layout, registry, op });
     if (!next) return false; // not allowed: nothing changes
-    layout = next; draw(); onChange(layout, op); return true;
+    layout = next; if (op.type !== 'activate') remember(before); // switching the shown tab is view state, not worth an Undo step
+    closed.push(...gone); if (closed.length > 50) closed.splice(0, closed.length - 50);
+    draw(); onChange(layout, op); return true;
+  }
+  function stepHistory(from, to, why) {
+    if (!from.length) return false;
+    to.push(layout); layout = from.pop();
+    draw(); onChange(layout, { type: why }); return true;
   }
 
   // Version 2 tabs are { id, kind }: contents are keyed by the tab id, so they survive splits and moves.
@@ -1214,6 +1232,11 @@ function createRenderer({ core, registry, panels, root, onChange = () => {}, onM
     const can = (op) => !core.canLayoutOp || core.canLayoutOp({ layout, registry, op });
     const closeOp = { type: 'closeTab', area: path, index };
     item('uw-tm-close', 'このタブを閉じる', 'Close tab', () => apply(closeOp), can(closeOp) ? null : `「${title(kind)}」は必要なので閉じられません / "${title(kind)}" is required`);
+    {
+      const dup = { type: 'addTab', area: path, kind };
+      item('uw-tm-dup', 'このタブを複製', 'Duplicate tab', () => apply(dup), can(dup) ? null : `「${title(kind)}」は 1 つしか持てません / Only one "${title(kind)}" is allowed`);
+      item('uw-tm-reopen', '閉じたタブを開き直す', 'Reopen closed tab', () => reopenClosedTab(), closed.length ? null : '閉じたタブがありません / No closed tab');
+    }
     const n = a.tabs.length;
     if (n > 1) {
       // remove the other tabs one by one (indices shift, so track where the kept tab is); whatever the core refuses stays
@@ -1295,6 +1318,16 @@ function createRenderer({ core, registry, panels, root, onChange = () => {}, onM
     root.textContent = '';
   }
   draw();
+  // Reopen the most recently closed tab (into the area it came from if that still exists, else the first area).
+  function reopenClosedTab() {
+    while (closed.length) {
+      const c = closed.pop();
+      const paths = areaPaths(layout.root);
+      const to = paths.includes(c.area) ? c.area : paths[0];
+      if (apply({ type: 'addTab', area: to, kind: c.kind })) return true;
+    }
+    return false;
+  }
   function setMaximized(p) { maximized = p && areaPaths(layout.root).includes(p) ? p : null; draw(); }
   // narrow window: stacked, scrolling (the class only changes when the width crosses the line)
   const NARROW_PX = 640;
@@ -1302,7 +1335,14 @@ function createRenderer({ core, registry, panels, root, onChange = () => {}, onM
   let ro;
   if (typeof doc.defaultView?.ResizeObserver === 'function') { ro = new doc.defaultView.ResizeObserver(fit); ro.observe(root); }
   fit();
-  return { get layout() { return layout; }, get maximized() { return maximized; }, setMaximized, setLayout(l) { layout = l; draw(); }, destroy };
+  return { get layout() { return layout; }, get maximized() { return maximized; }, setMaximized, reopenClosedTab,
+    /** Panel Undo / Redo (layout only; the host's own Undo is separate). Return true when something changed. */
+    undoLayout: () => stepHistory(past, future, 'undoLayout'),
+    redoLayout: () => stepHistory(future, past, 'redoLayout'),
+    get canUndoLayout() { return past.length > 0; },
+    get canRedoLayout() { return future.length > 0; },
+    get canReopenClosedTab() { return closed.length > 0; },
+    setLayout(l) { const prev = layout; layout = l; if (prev !== l) remember(prev); draw(); }, destroy };
 }
 
 // Number-field helpers shared by every app's Properties panel (plan R01 / R02 / A01 / A02). Pure functions: no DOM needed.
@@ -1600,6 +1640,9 @@ reg({id:'layout.area.swap',label:'Swap with next area',group:'Layout',flags:{und
 reg({id:'layout.area.collapse',label:'Collapse / open area',group:'Layout',flags:{undo:false},exec(){const n=nodeAt(activePath);return layoutOp({type:'setCollapsed',area:activePath,collapsed:!n.collapsed})?'finished':'cancelled';}});
 reg({id:'layout.tab.move',label:'Move shown tab to next area',group:'Layout',flags:{undo:false},poll:'multiArea',exec(){const n=nodeAt(activePath),to=nextArea(),t=nodeAt(to);return layoutOp({type:'moveTab',from:activePath,tab:n.active,to,index:t.tabs.length})?'finished':'cancelled';}});
 reg({id:'layout.split.resize',label:'Resize split',group:'Layout',flags:{undo:false,internal:true},args:[{name:'path',type:'string'},{name:'ratio',type:'number'}],exec(a){return layoutOp({type:'resize',split:a.path,ratio:a.ratio})?'finished':'cancelled';}});
+reg({id:'layout.undo',label:'Undo panel change',group:'Layout',flags:{undo:false},poll:'canUndoLayout',exec(){return uiw&&uiw.undoLayout()?'finished':'cancelled';}});
+reg({id:'layout.redo',label:'Redo panel change',group:'Layout',flags:{undo:false},poll:'canRedoLayout',exec(){return uiw&&uiw.redoLayout()?'finished':'cancelled';}});
+reg({id:'layout.tab.reopen',label:'Reopen closed tab',group:'Layout',flags:{undo:false},poll:'canReopenTab',exec(){return uiw&&uiw.reopenClosedTab()?'finished':'cancelled';}});
 reg({id:'layout.area.maximize',label:'Maximize area (toggle)',group:'Layout',flags:{undo:false},exec(){maxPath=maxPath===null?activePath:null;return 'finished';}});
 reg({id:'layout.tab.activate',label:'Activate tab (view state, not a core op)',group:'Layout',flags:{undo:false,internal:true},args:[{name:'index',type:'int'}],exec(a){nodeAt(activePath).active=a.index;return 'finished';}});
 reg({id:'layout.workspace.reset',label:'Reset layout',group:'Layout',flags:{undo:false},exec(){layout=defLayout();activePath='';maxPath=null;return 'finished';}});
@@ -1630,11 +1673,11 @@ function run(id,args={},src='ui'){const o=OPS[id];if(!o){log('error','unknown op
  if(r==='finished'&&o.flags.undo)pushH(o.label+(args.name?' '+args.name:''),o.flags.grouped?id+':'+args.name:null,snapshot());
  if(r==='running_modal'){modal={id,n:0};}
  if(!noRender)render();return r;}
-const pollCtx=()=>({...ctx,canUndo:H.cur>0,canRedo:H.cur<H.steps.length,multiArea:areaPaths().length>1});
+const pollCtx=()=>({...ctx,canUndo:H.cur>0,canRedo:H.cur<H.steps.length,multiArea:areaPaths().length>1,canUndoLayout:!!(uiw&&uiw.canUndoLayout),canRedoLayout:!!(uiw&&uiw.canRedoLayout),canReopenTab:!!(uiw&&uiw.canReopenClosedTab)});
 /* ---- keymap (keymap.md) ---- */
 const PRESET={'edit.undo':[{code:'KeyZ',ctrl:true,shift:false,alt:false}],'edit.redo':[{code:'KeyZ',ctrl:true,shift:true,alt:false},{code:'KeyY',ctrl:true,shift:false,alt:false}],
  'scene.object.add':[{code:'KeyN',ctrl:false,shift:true,alt:false}],'scene.object.delete':[{code:'Delete',ctrl:false,shift:false,alt:false}],
- 'layout.area.maximize':[{code:'Space',ctrl:true,shift:false,alt:false}],'view.encoding.toggle':[{code:'KeyE',ctrl:false,shift:true,alt:false}],
+ 'layout.area.maximize':[{code:'Space',ctrl:true,shift:false,alt:false}],'layout.undo':[{code:'KeyZ',ctrl:true,shift:false,alt:true}],'layout.redo':[{code:'KeyZ',ctrl:true,shift:true,alt:true}],'view.encoding.toggle':[{code:'KeyE',ctrl:false,shift:true,alt:false}],
  'debug.ping':[{code:'KeyP',ctrl:false,shift:false,alt:false}],'debug.ping.kind':[{code:'KeyK',ctrl:false,shift:false,alt:false}],'debug.ping.global':[{code:'KeyK',ctrl:false,shift:false,alt:false}]};
 const SURF={'debug.ping.kind':'viewport'};const SURF_DEFAULT='global';
 const USER={set:{},clear:[]};
@@ -1663,10 +1706,10 @@ function opRow(id,args,ico,ja,en,cls=''){return `<div class="mrow"><span class="
 let curArea=null;
 const would=op=>{const r=core('ui_layout_op',{layout,registry:REG,op});return !!(r.ok&&r.layout);};
 function refusal(o){if(!o.dry)return '';const ap=curArea!==null?curArea:activePath;const op=o.dry(ap);return op&&!would(op)?'押せません: 核が拒否します（必須のパネルなど）/ Not available: the core refuses it (for example a required panel)':'';}
-const POLLWHY={canUndo:'元に戻す履歴がありません / Nothing to undo',canRedo:'やり直す履歴がありません / Nothing to redo',multiArea:'領域が 1 つだけです / Only one area',hasSelection:'四角が選ばれていません / No rectangle selected'};
+const POLLWHY={canUndo:'元に戻す履歴がありません / Nothing to undo',canRedo:'やり直す履歴がありません / Nothing to redo',multiArea:'領域が 1 つだけです / Only one area',hasSelection:'四角が選ばれていません / No rectangle selected',canUndoLayout:'戻せるパネル操作がありません / No panel change to undo',canRedoLayout:'やり直せるパネル操作がありません / No panel change to redo',canReopenTab:'閉じたタブがありません / No closed tab'};
 function pollWhy(o){const p=o.poll;if(p==null)return '';if(ev(p,pollCtx()))return '';return typeof p==='string'&&POLLWHY[p]?POLLWHY[p]:(p&&p.not==='encoding'?'encoding が ON のため使えません / Disabled while “encoding” is ON':'今は使えません（条件が満たされていません）/ Not available now (condition not met)');}
 function opBtn(id,args,label,extra=''){const o=OPS[id],why=refusal(o)||pollWhy(o),ok=!why;return `<button data-ui="op:${id}${args?':'+Object.values(args).join(','):''}" data-op="${id}" data-args='${esc(JSON.stringify(args||{}))}' ${ok?'':'disabled'} ${extra} title="${esc(why||(o.label+' '+keyLabel(id)))}">${label}</button>`;}
-function renderMenus(){const M={File:[['layout.workspace.reset',{}],['debug.ping',{}]],Edit:[['edit.undo',{}],['edit.redo',{}],['edit.history.clear',{}]],
+function renderMenus(){const M={File:[['layout.workspace.reset',{}],['debug.ping',{}]],Edit:[['edit.undo',{}],['edit.redo',{}],['layout.undo',{}],['layout.redo',{}],['layout.tab.reopen',{}],['edit.history.clear',{}]],
  Scene:[['scene.object.add',{}],['scene.object.delete',{}],['scene.mode.set',{mode:'build'}],['scene.mode.set',{mode:'sculpt'}],['scene.mode.set',{mode:'paint'}]],
  View:[['layout.area.split',{axis:'h'}],['layout.area.split',{axis:'v'}],['layout.area.join',{}],['layout.area.swap',{}],['layout.tab.move',{}],['layout.area.collapse',{}],['layout.area.close',{}],['layout.area.maximize',{}],['view.encoding.toggle',{}]],
  Debug:[['debug.modal.demo',{}],['debug.ping',{}],['debug.ping.kind',{}],['debug.ping.global',{}]]};

@@ -68,10 +68,28 @@ export function createRenderer({ core, registry, panels, root, onChange = () => 
   let dropMarker;
   const el = (tag, cls, text) => { const e = doc.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 
+  // Layout history (panel Undo/Redo): separate from the host's own Undo, covers every layout change made through this renderer.
+  const HISTORY_MAX = 100;
+  const past = [], future = [];
+  const closed = []; // closed tabs, newest last: { kind, area } for "reopen closed tab"
+  const same = (x, y) => JSON.stringify(x) === JSON.stringify(y);
+  const remember = (before) => { if (same(before, layout)) return; past.push(before); if (past.length > HISTORY_MAX) past.shift(); future.length = 0; };
   function apply(op) {
+    const before = layout;
+    // note what a close is about to remove, so "reopen closed tab" can bring it back
+    let gone = [];
+    if (op.type === 'closeTab') { const t = nodeAt(layout.root, op.area)?.tabs[op.index]; if (t) gone = [{ kind: kindOf(t), area: op.area }]; }
+    else if (op.type === 'close') gone = (nodeAt(layout.root, op.area)?.tabs || []).map((t) => ({ kind: kindOf(t), area: op.area }));
     const next = core.layoutOp({ layout, registry, op });
     if (!next) return false; // not allowed: nothing changes
-    layout = next; draw(); onChange(layout, op); return true;
+    layout = next; if (op.type !== 'activate') remember(before); // switching the shown tab is view state, not worth an Undo step
+    closed.push(...gone); if (closed.length > 50) closed.splice(0, closed.length - 50);
+    draw(); onChange(layout, op); return true;
+  }
+  function stepHistory(from, to, why) {
+    if (!from.length) return false;
+    to.push(layout); layout = from.pop();
+    draw(); onChange(layout, { type: why }); return true;
   }
 
   // Version 2 tabs are { id, kind }: contents are keyed by the tab id, so they survive splits and moves.
@@ -704,6 +722,11 @@ export function createRenderer({ core, registry, panels, root, onChange = () => 
     const can = (op) => !core.canLayoutOp || core.canLayoutOp({ layout, registry, op });
     const closeOp = { type: 'closeTab', area: path, index };
     item('uw-tm-close', 'このタブを閉じる', 'Close tab', () => apply(closeOp), can(closeOp) ? null : `「${title(kind)}」は必要なので閉じられません / "${title(kind)}" is required`);
+    {
+      const dup = { type: 'addTab', area: path, kind };
+      item('uw-tm-dup', 'このタブを複製', 'Duplicate tab', () => apply(dup), can(dup) ? null : `「${title(kind)}」は 1 つしか持てません / Only one "${title(kind)}" is allowed`);
+      item('uw-tm-reopen', '閉じたタブを開き直す', 'Reopen closed tab', () => reopenClosedTab(), closed.length ? null : '閉じたタブがありません / No closed tab');
+    }
     const n = a.tabs.length;
     if (n > 1) {
       // remove the other tabs one by one (indices shift, so track where the kept tab is); whatever the core refuses stays
@@ -785,6 +808,16 @@ export function createRenderer({ core, registry, panels, root, onChange = () => 
     root.textContent = '';
   }
   draw();
+  // Reopen the most recently closed tab (into the area it came from if that still exists, else the first area).
+  function reopenClosedTab() {
+    while (closed.length) {
+      const c = closed.pop();
+      const paths = areaPaths(layout.root);
+      const to = paths.includes(c.area) ? c.area : paths[0];
+      if (apply({ type: 'addTab', area: to, kind: c.kind })) return true;
+    }
+    return false;
+  }
   function setMaximized(p) { maximized = p && areaPaths(layout.root).includes(p) ? p : null; draw(); }
   // narrow window: stacked, scrolling (the class only changes when the width crosses the line)
   const NARROW_PX = 640;
@@ -792,5 +825,12 @@ export function createRenderer({ core, registry, panels, root, onChange = () => 
   let ro;
   if (typeof doc.defaultView?.ResizeObserver === 'function') { ro = new doc.defaultView.ResizeObserver(fit); ro.observe(root); }
   fit();
-  return { get layout() { return layout; }, get maximized() { return maximized; }, setMaximized, setLayout(l) { layout = l; draw(); }, destroy };
+  return { get layout() { return layout; }, get maximized() { return maximized; }, setMaximized, reopenClosedTab,
+    /** Panel Undo / Redo (layout only; the host's own Undo is separate). Return true when something changed. */
+    undoLayout: () => stepHistory(past, future, 'undoLayout'),
+    redoLayout: () => stepHistory(future, past, 'redoLayout'),
+    get canUndoLayout() { return past.length > 0; },
+    get canRedoLayout() { return future.length > 0; },
+    get canReopenClosedTab() { return closed.length > 0; },
+    setLayout(l) { const prev = layout; layout = l; if (prev !== l) remember(prev); draw(); }, destroy };
 }

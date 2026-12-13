@@ -230,5 +230,47 @@ for (const w of [320, 480, 600]) {
   assert.deepEqual(errors, []);
   await ctx.close();
 }
+// 9. panel Undo / Redo (separate from the object Undo), duplicate tab, reopen closed tab
+{
+  const { page, ctx, errors } = await open();
+  const nAreas = async () => (await sizes(page)).length;
+  const n0 = await nAreas();
+  await page.mouse.click(60, 120);
+  await page.evaluate(() => window.__test.run('layout.area.split', { axis: 'v', kind: 'viewport' }));
+  assert.equal(await nAreas(), n0 + 1);
+  await page.keyboard.press('Control+Alt+z');
+  assert.equal(await nAreas(), n0, 'Ctrl+Alt+Z undoes the panel change');
+  await page.keyboard.press('Control+Alt+Shift+z');
+  assert.equal(await nAreas(), n0 + 1, 'Ctrl+Alt+Shift+Z redoes it');
+  // the object Undo is untouched by panel changes: Ctrl+Z does not undo the split
+  await page.keyboard.press('Control+z');
+  assert.equal(await nAreas(), n0 + 1, 'Ctrl+Z (object Undo) leaves panels alone');
+  // Edit menu entries
+  await page.locator('#menubar button', { hasText: '編集' }).click();
+  assert.ok(await page.locator('text=layout.undo').count() + await page.locator('text=Undo panel change').count() >= 1, 'Edit menu offers Undo panel change');
+  await page.keyboard.press('Escape'); await page.mouse.click(5, 5);
+  await page.evaluate(() => window.__test.run('layout.undo', {}));
+  assert.equal(await nAreas(), n0);
+  // duplicate + reopen on the first area's tabs
+  await page.evaluate(() => window.__test.run('layout.workspace.reset', {}));
+  const tabsOf = () => page.locator('#uiweb .uw-area').first().locator('.uw-tab').allTextContents();
+  const tab = (name) => page.locator('#uiweb .uw-area').first().locator('.uw-tab', { hasText: name }).first();
+  await tab('Widgets').click({ button: 'right' });
+  await page.locator('.uw-tm-dup').click();
+  assert.deepEqual(await tabsOf(), ['Viewport', 'Widgets', 'Widgets'], 'Duplicate tab adds a second one');
+  await page.locator('#uiweb .uw-area').first().locator('.uw-tab', { hasText: 'Widgets' }).nth(1).click({ button: 'right' });
+  assert.ok(await page.locator('.uw-tm-reopen').isDisabled(), 'Reopen is greyed while nothing was closed');
+  await page.keyboard.press('Escape');
+  await page.locator('#uiweb .uw-area').first().locator('.uw-tab', { hasText: 'Widgets' }).nth(1).click({ button: 'middle' });
+  assert.deepEqual(await tabsOf(), ['Viewport', 'Widgets']);
+  await tab('Widgets').click({ button: 'right' });
+  await page.locator('.uw-tm-reopen').click();
+  assert.deepEqual(await tabsOf(), ['Viewport', 'Widgets', 'Widgets'], 'Reopen closed tab brings it back into the same area');
+  // Undo panel change reverts the reopen
+  await page.keyboard.press('Control+Alt+z');
+  assert.deepEqual(await tabsOf(), ['Viewport', 'Widgets']);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+}
 await browser.close();
-console.log('ui-test completeness: ok (maximize, narrow 320/480/600, auto-restore, palette ×4 keys, reduced motion, Ctrl snap, Shift link, two Viewports live, tab menu)');
+console.log('ui-test completeness: ok (maximize, narrow 320/480/600, auto-restore, palette ×4 keys, reduced motion, Ctrl snap, Shift link, two Viewports live, tab menu, panel Undo, duplicate, reopen)');

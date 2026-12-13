@@ -306,6 +306,31 @@ impl Layout {
         self.replacing(path, Node::Area { tabs: tabs.clone(), active, collapsed })
     }
 
+    /// Adds a tab of `kind` at the end of an area and shows it (duplicate a tab, reopen a closed one). `id` (optional) must be
+    /// unused. Refused for an unknown kind, a required single kind, or when `maxInstances` is reached.
+    pub fn add_tab(&self, reg: &[PanelDef], path: &str, kind: &str, id: Option<&str>) -> Option<Layout> {
+        let (tabs, _, collapsed) = self.area(path)?;
+        let def = reg.iter().find(|d| d.kind == kind)?;
+        if is_single(reg, kind) {
+            return None;
+        }
+        if let Some(max) = def.max_instances {
+            let have = self.area_paths().iter().filter_map(|p| self.area(p)).flat_map(|(t, _, _)| t.iter()).filter(|t| t.kind == kind).count();
+            if have >= max {
+                return None;
+            }
+        }
+        let id = match id {
+            Some(i) if !i.is_empty() && !self.tab_ids().iter().any(|x| x == i) => i.to_string(),
+            Some(_) => return None,
+            None => self.fresh_id(),
+        };
+        let mut rest = tabs.clone();
+        rest.push(Tab { id, kind: kind.to_string() });
+        let active = rest.len() - 1;
+        self.replacing(path, Node::Area { tabs: rest, active, collapsed })
+    }
+
     /// Closes one tab of an area (the area itself goes when it was the last tab, like `close`). Refused for a required
     /// single kind, or when it would leave fewer than `minInstances` of its kind. The shown tab stays shown when it can.
     pub fn close_tab(&self, reg: &[PanelDef], path: &str, index: usize) -> Option<Layout> {

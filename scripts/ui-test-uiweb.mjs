@@ -54,6 +54,26 @@ await page.evaluate(() => window.__test.run('layout.workspace.reset', {}));
   if (await close.isDisabled()) assert.ok(await page.locator('.uw-more[open] .uw-close .uw-why').count(), 'a disabled close shows its reason');
   await page.keyboard.press('Escape');
 }
+// 2c. drag a tab onto an area edge / centre / divider (drop band shows the target); tab id and content stay
+await page.evaluate(() => window.__test.run('layout.workspace.reset', {}));
+{
+  const n0 = await areas();
+  const gallery = page.locator('.uw-tab', { hasText: 'Widgets' }).first();
+  const target = page.locator('.uw-area', { has: page.locator('.uw-tab.active', { hasText: 'Properties' }) }).first();
+  const tb = await target.boundingBox();
+  // hover near the bottom edge: a band appears
+  await gallery.hover();
+  await page.mouse.down();
+  await page.mouse.move(tb.x + tb.width / 2, tb.y + tb.height / 2, { steps: 5 });
+  await page.mouse.move(tb.x + tb.width / 2, tb.y + tb.height - 8, { steps: 5 });
+  assert.ok(await page.locator('.uw-dropband').count(), 'a drop band shows while dragging over an edge');
+  await page.mouse.up();
+  assert.equal(await areas(), n0 + 1, 'edge drop: one more area');
+  const alone = page.locator('.uw-area', { has: page.locator('.uw-tab.active', { hasText: 'Widgets' }) }).first();
+  assert.equal(await alone.locator('.uw-tab').count(), 1, 'the dropped tab sits alone in its new area');
+  assert.ok((await alone.boundingBox()).y > tb.y, 'the new area is below the Properties area');
+  assert.equal(await page.locator('.uw-dropband').count(), 0, 'the band goes away after the drop');
+}
 // 3. Join two areas, then move one tab out again (the reverse of Join)
 await page.evaluate(() => window.__test.run('layout.workspace.reset', {}));
 const base = await areas();

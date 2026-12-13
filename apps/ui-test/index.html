@@ -431,7 +431,7 @@ h4{margin:8px 0 4px;font-size:13px;font-weight:600}
 
 /*UIWEB-CSS:END*/
 #layout:not(.classic){display:flex}#uiweb{display:flex;flex:1 1 0;min-width:0;min-height:0}
-#uiweb .uw-content{padding:10px}#uiweb .uw-content>.vp{flex:1 1 auto;height:auto}
+#uiweb .uw-content{padding:10px}#uiweb input[data-pt],#uiweb input[data-pv],#uiweb input[data-px]{cursor:ew-resize}#uiweb input[data-pt]:focus,#uiweb input[data-pv]:focus,#uiweb input[data-px]:focus{cursor:text}#uiweb .uw-content>.vp{flex:1 1 auto;height:auto}
 #layout.classic #uiweb{display:none}#layout:not(.classic)>:not(#uiweb){display:none}
 </style></head><body>
 <div id="app">
@@ -1066,21 +1066,21 @@ function createRenderer({ core, registry, panels, root, onChange = () => {}, lay
 }
 
 // Number-field helpers shared by every app's Properties panel (plan R01 / R02 / A01 / A02). Pure functions: no DOM needed.
-// 日本語: 数値欄の共通部品。ラベルを左右ドラッグして値を変える（Shift=10 倍、Alt=細かく、Ctrl=刻みに吸着）、↑↓キーで増減。
+// 日本語: 数値欄の共通部品（After Effects 準拠）。数値かラベルを左右ドラッグして値を変える（Shift=10 倍、Ctrl/Cmd/Alt=細かく）、↑↓キーで増減。
 
 const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
 const decimals = (step) => { const s = String(step); const i = s.indexOf('.'); return i < 0 ? 0 : s.length - i - 1; };
 const round = (v, step) => Number(v.toFixed(Math.min(10, decimals(step) + 2)));
 
 /**
- * Value after dragging `dx` pixels from `start`. 1 step per `pxPerStep` pixels; Shift = 10x, Alt = 0.1x,
- * Ctrl = snap to multiples of `step`. Result is clamped to [min, max].
+ * Value after dragging `dx` pixels from `start` (After Effects style). 1 step per `pxPerStep` pixels; Shift = 10x,
+ * Ctrl / Cmd / Alt = 0.1x. Result is clamped to [min, max].
  */
 function scrubValue(start, dx, { min = -Infinity, max = Infinity, step = 1, pxPerStep = 4, shift = false, ctrl = false, alt = false } = {}) {
-  const mult = shift ? 10 : alt ? 0.1 : 1;
-  let v = start + (dx / pxPerStep) * step * mult;
-  if (ctrl) v = Math.round(v / step) * step;
-  return round(clamp(v, min, max), step * (alt ? 0.1 : 1));
+  const fine = ctrl || alt;
+  const mult = shift ? 10 : fine ? 0.1 : 1;
+  const v = start + (dx / pxPerStep) * step * mult;
+  return round(clamp(v, min, max), step * (fine ? 0.1 : 1));
 }
 
 /** Value after an arrow key: Up / Down change it by one step (Shift = 10 steps, Alt = a tenth). null for other keys. */
@@ -1245,7 +1245,7 @@ function kindBody(k){
  if(k==='operators')return `<table><tr><th>id</th><th>flags</th><th></th></tr>${Object.values(OPS).map(o=>`<tr><td>${o.id}<br><span class="kbd">${o.label}</span></td><td class="kbd">${Object.entries(o.flags).filter(x=>x[1]).map(x=>x[0]).join(',')}</td><td>${o.args?'<span class="kbd">needs args</span>':opBtn(o.id,null,'run')}</td></tr>`).join('')}</table>`;
  if(k==='properties'||k==='gallery')return propsBody(k==='gallery');
  return '';}
-function numRow(d,sc){const v=(sc?objs[sel].p:P)[d.name];return `<div class="row"><label style="cursor:ew-resize" title="左右にドラッグで値を変える（Shift=10倍・Alt=細かく・Ctrl=刻み） / drag sideways to change">${d.name}</label><div class="ctl"><input type="range" data-ui="prop:${d.name}:slider" data-p="${d.name}" data-sc="${sc||''}" min="${d.min}" max="${d.max}" step="${d.step||.01}" value="${v}" title="double-click = reset"><input type="text" data-ui="prop:${d.name}:text" data-pt="${d.name}" data-sc="${sc||''}" value="${esc(fmtP(d,v))}" title="click to type, Enter to apply (e.g. 50%, 2s, 120ms)"><button data-ui="prop:${d.name}:reset" data-reset="${d.name}" data-sc="${sc||''}">⟲</button></div></div>`;}
+function numRow(d,sc){const v=(sc?objs[sel].p:P)[d.name];return `<div class="row"><label style="cursor:ew-resize" title="数値か名前を左右にドラッグで変更（Shift=10倍・Ctrl/Alt=細かく）、クリックで入力 / drag the number or name sideways, click to type">${d.name}</label><div class="ctl"><input type="range" data-ui="prop:${d.name}:slider" data-p="${d.name}" data-sc="${sc||''}" min="${d.min}" max="${d.max}" step="${d.step||.01}" value="${v}" title="double-click = reset"><input type="text" data-ui="prop:${d.name}:text" data-pt="${d.name}" data-sc="${sc||''}" value="${esc(fmtP(d,v))}" title="click to type, Enter to apply (e.g. 50%, 2s, 120ms)"><button data-ui="prop:${d.name}:reset" data-reset="${d.name}" data-sc="${sc||''}">⟲</button></div></div>`;}
 function objProps(){if(sel<0||!objs[sel])return `<h4>Properties</h4><div class="kbd">Viewport の四角を 1 つ選ぶと、その設定がここに出ます / Select a rectangle in the Viewport to edit its settings here.</div>`;
  const o=objs[sel],q=o.p,sc='o';
  let h=`<h4>Properties — ${esc(q.name)} <span class="kbd">(rect ${o.id})</span></h4>`;
@@ -1253,7 +1253,7 @@ function objProps(){if(sel<0||!objs[sel])return `<h4>Properties</h4><div class="
  h+=`<div class="row"><label>name</label><div class="ctl"><input type="text" style="text-align:left;width:140px" data-ui="prop:name:text" data-ps="name" data-sc="o" value="${esc(q.name)}"></div></div>`;
  h+=`<div class="row"><label>visible</label><div class="ctl"><input type="checkbox" data-ui="prop:visible" data-pb="visible" data-sc="o" ${q.visible?'checked':''}></div></div>`;
  h+=`<div class="row"><label>color</label><div class="ctl"><input type="color" data-ui="prop:color" data-pc="color" data-sc="o" value="${q.color}"></div></div>`;
- h+=`<div class="row"><label>position</label><div class="ctl kbd">x ${o.x}% · y ${o.y}% (drag the rectangle / 四角をドラッグ)</div></div>`;
+ h+=`<div class="row"><label>position</label><div class="ctl">${['x','y'].map(k=>`<input type="text" style="width:64px" data-ui="prop:position:${k}" data-px="${k}" value="${(+o[k]).toFixed(1)}" title="横にドラッグで変更 / クリックで入力（% 0〜100）"> `).join('')}<span class="kbd">%（四角のドラッグでも動く / or drag the rectangle）</span></div></div>`;
  return h;}
 function coreBody(){return `<h4>Core (Rust → WebAssembly) <span class="kbd" id="coreVer"></span></h4><div class="kbd">各ボタンは本物の核を呼び、結果をログに出します / each button calls the real core and logs the result</div>
  <div class="ctl" style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0"><button data-ui="core:version" data-core="version">version</button><button data-ui="core:migrate" data-core="migrate">配置 v1→v2 / migrate</button><button data-ui="core:repair" data-core="repair">壊れた配置を直す / repair broken layout</button><button data-ui="core:hidden" data-core="hidden">poll で隠す / poll-hidden tab</button><button data-ui="core:owner" data-core="owner">持ち主つき Undo / owner undo</button><button data-ui="core:ops" data-core="ops">操作の可否と履歴 / operators available + finish</button><button data-ui="core:setkind" data-core="setkind">setKind 拒否例 / refused setKind</button></div>`;}
@@ -1332,6 +1332,7 @@ root.addEventListener('change',e=>{const t=e.target;
  if(t.dataset.pb){run('prop.set',{scope:(t.dataset.sc||''),name:t.dataset.pb,value:t.checked});return;}
  if(t.dataset.pc){run('prop.set',{scope:(t.dataset.sc||''),name:t.dataset.pc,value:t.value});return;}
  if(t.dataset.ps){run('prop.set',{scope:(t.dataset.sc||''),name:t.dataset.ps,value:t.value});return;}
+ if(t.dataset.px){const o=objs[sel],v=parseFloat(t.value);if(!o||isNaN(v)){render();return;}const c=Math.min(100,Math.max(0,v));run('scene.object.move',{index:sel,x:t.dataset.px==='x'?c:o.x,y:t.dataset.px==='y'?c:o.y},'ui');return;}
  if(t.dataset.pv!==undefined){const v=parseFloat(t.value);if(isNaN(v)){log('error','vec parse failed',{text:t.value});render();return;}const p=P.pos.slice();p[+t.dataset.pv]=v;run('prop.set',{scope:(t.dataset.sc||''),name:'pos',value:p});return;}
  if(t.dataset.pt){const d=PDm[t.dataset.pt];const r=parseP(d,t.value);log('prop','parse',{text:t.value,result:r});if(!r.ok){t.classList.add('err');return;}t.classList.remove('err');run('prop.set',{scope:(t.dataset.sc||''),name:d.name,value:r.value});return;}
  if(t.dataset.p){return;}
@@ -1342,13 +1343,23 @@ root.addEventListener('input',e=>{const t=e.target;if(t.dataset.p){const d=PDm[t
  /* colour, name and visible apply while you change them, not only when you let go */
  else if(t.dataset.pc||t.dataset.pb||t.dataset.ps){const name=t.dataset.pc||t.dataset.pb||t.dataset.ps;const value=t.dataset.pb?t.checked:t.value;noRender=true;run('prop.set',{scope:(t.dataset.sc||''),name,value});noRender=false;paintObjs();}});
 function paintObjs(){document.querySelectorAll('.vp .obj').forEach(el=>{const o=objs[+el.dataset.sel];if(!o)return;el.style.background=o.p.color;el.style.opacity=o.p.visible?o.p.opacity:0.12;el.style.transform=`translate(-50%,-50%) rotate(${o.p.rotation}deg)`;el.title=o.p.name;});}
-// number fields: drag the label sideways to change the value (one undo step on release); Up / Down keys step it
-root.addEventListener('pointerdown',e=>{const lab=e.target.closest&&e.target.closest('.row > label');if(!lab)return;const tx=lab.parentElement.querySelector('[data-pt]');if(!tx)return;const d=PDm[tx.dataset.pt],sc=tx.dataset.sc||'';const r0=parseP(d,tx.value);if(!r0.ok)return;e.preventDefault();lab.setPointerCapture?.(e.pointerId);const x0=e.clientX,v0=r0.value;let v=v0;
- const opt=ev=>({min:d.min,max:d.max,step:d.step||.01,shift:ev.shiftKey,ctrl:ev.ctrlKey||ev.metaKey,alt:ev.altKey});
- const mv=ev=>{v=UiWeb.scrubValue(v0,ev.clientX-x0,opt(ev));tx.value=fmtP(d,v);const sl=lab.parentElement.querySelector('input[type=range]');if(sl)sl.value=v;};
- const up=ev=>{lab.removeEventListener('pointermove',mv);lab.removeEventListener('pointerup',up);if(v!==v0)run('prop.set',{scope:sc,name:d.name,value:v});};
- lab.addEventListener('pointermove',mv);lab.addEventListener('pointerup',up);});
-root.addEventListener('keydown',e=>{const t=e.target;if(!t.dataset||!t.dataset.pt||(e.key!=='ArrowUp'&&e.key!=='ArrowDown'))return;const d=PDm[t.dataset.pt],r=parseP(d,t.value);if(!r.ok)return;const v=UiWeb.keyValue(e.key,r.value,{min:d.min,max:d.max,step:d.step||.01,shift:e.shiftKey,alt:e.altKey});if(v==null)return;e.preventDefault();t.value=fmtP(d,v);run('prop.set',{scope:(t.dataset.sc||''),name:d.name,value:v});});
+// number fields (After Effects style): drag the number (or its label) sideways to change it, click it to type. Shift = 10x, Ctrl/Cmd/Alt = 0.1x. One drag = one undo step.
+function scrubCfg(tx){
+ if(tx.dataset.pt){const d=PDm[tx.dataset.pt],sc=tx.dataset.sc||'';const r=parseP(d,tx.value);if(!r.ok)return null;return {v0:r.value,base:{min:d.min,max:d.max,step:d.step||.01,pxPerStep:4},fmt:v=>fmtP(d,v),commit:v=>run('prop.set',{scope:sc,name:d.name,value:v}),slider:true};}
+ if(tx.dataset.pv!==undefined){const i=+tx.dataset.pv,v0=parseFloat(tx.value);if(isNaN(v0))return null;return {v0,base:{step:0.1,pxPerStep:1},fmt:v=>v.toFixed(2),commit:v=>{const p=P.pos.slice();p[i]=v;run('prop.set',{scope:(tx.dataset.sc||''),name:'pos',value:p});}};}
+ if(tx.dataset.px){const k=tx.dataset.px,o=objs[sel];if(!o)return null;return {v0:o[k],base:{min:0,max:100,step:0.1,pxPerStep:1},fmt:v=>v.toFixed(1),commit:v=>run('scene.object.move',{index:sel,x:k==='x'?v:o.x,y:k==='y'?v:o.y},'ui')};}
+ return null;}
+root.addEventListener('pointerdown',e=>{
+ const el=e.target.closest&&e.target.closest('input[data-pt],input[data-pv],input[data-px],.row > label');if(!el||e.button!==0)return;
+ const isLabel=el.tagName==='LABEL';const tx=isLabel?el.parentElement.querySelector('input[data-pt],input[data-px],input[data-pv]'):el;if(!tx)return;
+ if(!isLabel&&document.activeElement===tx)return; // already typing: normal text editing
+ const cfg=scrubCfg(tx);if(!cfg)return;
+ e.preventDefault();el.setPointerCapture?.(e.pointerId);const x0=e.clientX;let v=cfg.v0,moved=false;
+ const mv=ev=>{if(!moved&&Math.abs(ev.clientX-x0)<3)return;moved=true;v=UiWeb.scrubValue(cfg.v0,ev.clientX-x0,{...cfg.base,shift:ev.shiftKey,ctrl:ev.ctrlKey||ev.metaKey,alt:ev.altKey});tx.value=cfg.fmt(v);if(cfg.slider){const sl=tx.parentElement.querySelector('input[type=range]');if(sl)sl.value=v;}};
+ const up=()=>{el.removeEventListener('pointermove',mv);el.removeEventListener('pointerup',up);
+  if(moved){if(v!==cfg.v0)cfg.commit(v);}else if(!isLabel){tx.focus();tx.select();}};
+ el.addEventListener('pointermove',mv);el.addEventListener('pointerup',up);});
+root.addEventListener('keydown',e=>{const t=e.target;if(!t.dataset||!(t.dataset.pt||t.dataset.pv!==undefined||t.dataset.px)||(e.key!=='ArrowUp'&&e.key!=='ArrowDown'))return;const cfg=scrubCfg(t);if(!cfg)return;const v=UiWeb.keyValue(e.key,cfg.v0,{...cfg.base,shift:e.shiftKey,alt:e.altKey||e.ctrlKey||e.metaKey});if(v==null)return;e.preventDefault();t.value=cfg.fmt(v);cfg.commit(v);});
 root.addEventListener('dblclick',e=>{const t=e.target;if(t.dataset.p)run('prop.reset',{scope:(t.dataset.sc||''),name:t.dataset.p});});
 /* dividers + viewport drag */
 let drag=null;

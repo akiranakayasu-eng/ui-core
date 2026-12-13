@@ -7,6 +7,8 @@
 - 配置の操作 `dropTab`: タブを（id を保ったまま）別の領域の縁に落として新しい領域にする。ui-web: タブのドラッグで領域の縁（新しい領域）・中央（タブとして入る）・境目（2 つの間に新しい領域）に落とせる。半透明の帯で落ち先を見せる。
 - ui-web のメニュー: 見出しの種類ボタンは種類の一覧だけ（追加は「…」に 1 行 + 矢印 4 つ）。1 つしか持てない種類を選ぶと、その領域と場所を入れ替える。できない操作は灰色にして理由を文字で出す。横スクロールバーを出さない。
 ### 未リリース
+- 試験アプリ: History の「(initial)」を押すと最初の状態に戻る（ほかの行と同じ）。
+- ui-web: スクロールの下限に余白（`--uw-scroll-end`、既定 1.5rem）。内容が領域より高いとき、最後の部品が枠に接しない。
 - ui-web: 複数タブの領域は、見出し（タブ行）の空いた所をドラッグすると、タブの組ごと移動できる。他の領域の縁（新しい領域）・中央やタブ行（合流）・境目に落とせる。順番とタブ id は保たれる（1 タブずつの移動の連鎖）。
 - ui-web: 折りたたんだ領域の隣の分割線をドラッグしても、領域が勝手に開かない（何も起きない）。
 - ui-web: タブ行の空いた所をダブルクリックで折りたたみ／開くを切り替え。折りたたんだ領域だけの列は、隙間を残さず縮み、開いている隣が広がる。
@@ -66,6 +68,8 @@
 - New layout op `dropTab`: drop a tab (id kept) on the edge of another area to make a new area. ui-web: drag a tab onto an area edge (new area), the centre (joins as a tab) or a divider (new area between the neighbours); a translucent band shows the target.
 - ui-web menus: the header type button only lists panel types (add lives in ⋯ as one row with four arrow buttons). Choosing a once-only kind that is in use swaps places with that area. Refused actions are greyed out with the reason in text. No horizontal scrollbar.
 ### Unreleased
+- Test app: clicking "(initial)" in History goes back to the first state (like the other rows).
+- ui-web: room at the end of the scroll (`--uw-scroll-end`, default 1.5rem) so the last control no longer touches the panel edge.
 - ui-web: an area with several tabs can be dragged by the empty part of its tab bar to move the whole set of tabs: onto another area's edge (new area), centre or tab bar (merge) or onto a divider. Order and tab ids are kept (a chain of single-tab moves).
 - ui-web: dragging a divider next to a folded area no longer opens it (nothing happens).
 - ui-web: double-click on the empty part of the tab bar to fold / unfold. A column made only of folded areas shrinks (no empty gap) and the open neighbour grows.

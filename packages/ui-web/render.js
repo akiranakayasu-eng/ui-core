@@ -44,6 +44,7 @@ export function createRenderer({ core, registry, panels, root, onChange = () => 
   // Panel contents stay mounted while their tab stays in the layout (tab id in version 2): dividers, tab
   // switches and menus never remount them, so a panel keeps its own view state (zoom, scroll).
   const live = new Map(); // key -> { body, dispose }
+  const areaEls = new Map(); // area path -> element of the current draw
   const tabButtons = new Map(); // area path -> buttons from the current draw
   let menus = []; // the \u22ef menus of the current draw: only one is open at a time
   let draggedTab;
@@ -407,6 +408,46 @@ export function createRenderer({ core, registry, panels, root, onChange = () => 
     return more;
   }
 
+  // Corner handle (bottom-right): drag inward to split this area there, drag into the neighbouring area to join it.
+  const CORNER_MIN = 24;
+  function drawCorner(a, path, box, paths, kinds) {
+    const h = el('div', 'uw-corner');
+    h.title = '角をドラッグ: 内側へ＝分割、隣の領域へ＝結合 / Drag the corner: inward = split, into the neighbour = join';
+    h.setAttribute('aria-hidden', 'true');
+    h.onpointerdown = (ev) => {
+      ev.preventDefault?.(); ev.stopPropagation?.();
+      try { h.setPointerCapture?.(ev.pointerId); } catch {}
+      const x0 = ev.clientX, y0 = ev.clientY;
+      const up = (e) => {
+        doc.removeEventListener('pointerup', up); doc.removeEventListener('pointercancel', up);
+        const dx = e.clientX - x0, dy = e.clientY - y0;
+        const sibling = path ? path.slice(0, -1) + (path.endsWith('a') ? 'b' : 'a') : null;
+        const sibEl = sibling && paths.includes(sibling) ? areaEls.get(sibling) : null;
+        if (sibEl) {
+          const sr = sibEl.getBoundingClientRect();
+          if (e.clientX >= sr.left && e.clientX <= sr.right && e.clientY >= sr.top && e.clientY <= sr.bottom) {
+            apply({ type: 'join', keep: path, remove: sibling });
+            return;
+          }
+        }
+        if (Math.max(Math.abs(dx), Math.abs(dy)) < CORNER_MIN || (dx > 0 && dy > 0)) return;
+        const r = box.getBoundingClientRect();
+        const axis = Math.abs(dx) >= Math.abs(dy) ? 'h' : 'v';
+        const ratio = axis === 'h' ? (e.clientX - r.left) / r.width : (e.clientY - r.top) / r.height;
+        // the new area gets the same kind when the core allows it, else the first kind it allows
+        const want = kindOf(a.tabs[a.active]);
+        const order = [want, ...kinds.filter((k) => k !== want)];
+        for (const kind of order) {
+          if (!kinds.includes(kind)) continue;
+          const op = { type: 'split', area: path, axis, ratio: Math.min(0.95, Math.max(0.05, ratio)), kind };
+          if (!core.canLayoutOp || core.canLayoutOp({ layout, registry, op })) { apply(op); return; }
+        }
+      };
+      doc.addEventListener('pointerup', up); doc.addEventListener('pointercancel', up);
+    };
+    return h;
+  }
+
   function drawArea(a, path, wanted, paths, kinds) {
     const box = el('div', 'uw-area'); box.dataset.path = path;
     allowAreaDrop(box, path, a);
@@ -431,6 +472,8 @@ export function createRenderer({ core, registry, panels, root, onChange = () => 
       body.append(mounted.body);
     }
     box.append(bar, body);
+    areaEls.set(path, box);
+    if (!a.collapsed) box.append(drawCorner(a, path, box, paths, kinds));
     return box;
   }
 
@@ -461,6 +504,8 @@ export function createRenderer({ core, registry, panels, root, onChange = () => 
     a.style.flex = flexOf(n.a, n.ratio); b.style.flex = flexOf(n.b, 1 - n.ratio);
     const bar = el('div', 'uw-divider ' + n.axis); bar.dataset.path = path;
     allowDividerDrop(bar, n.axis, path);
+    // double-click: back to an even split (the way Blender / VS Code reset a divider)
+    bar.ondblclick = () => { if (Math.abs(n.ratio - 0.5) > 0.001) apply({ type: 'resize', split: path, ratio: 0.5 }); };
     bar.onpointerdown = (ev) => {
       try { bar.setPointerCapture?.(ev.pointerId); } catch {}
       ev.preventDefault?.();
@@ -481,6 +526,7 @@ export function createRenderer({ core, registry, panels, root, onChange = () => 
   function draw() {
     endDrag();
     tabButtons.clear();
+    areaEls.clear();
     menus = [];
     const wanted = new Set();
     const tree = drawNode(layout.root, '', wanted, areaPaths(layout.root), core.kinds(registry, context));

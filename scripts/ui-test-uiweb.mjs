@@ -96,6 +96,39 @@ await page.evaluate(() => window.__test.run('layout.workspace.reset', {}));
   assert.ok(rw >= 90, `the right side keeps its minimum width (${rw}px)`);
   await page.evaluate(() => window.__test.run('layout.workspace.reset', {}));
 }
+// 2e. double-click on a divider resets it to an even split
+{
+  const div = page.locator('#uiweb > .uw-flow-h > .uw-divider');
+  const db = await div.boundingBox();
+  await page.mouse.move(db.x + db.width / 2, db.y + db.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(db.x + db.width / 2 + 150, db.y + db.height / 2, { steps: 5 });
+  await page.mouse.up();
+  const r1 = await page.evaluate(() => window.__test.layout.root.ratio);
+  assert.ok(Math.abs(r1 - 0.5) > 0.02, 'the drag moved the divider');
+  await div.dblclick();
+  const r2 = await page.evaluate(() => window.__test.layout.root.ratio);
+  assert.equal(r2, 0.5, 'double-click resets the divider to 0.5');
+}
+// 2f. corner handle: drag inward = split, drag into the neighbour = join
+{
+  const props = () => page.locator('.uw-area', { has: page.locator('.uw-tab.active', { hasText: 'Properties' }) }).first();
+  const corner = async () => { const b = await props().locator('.uw-corner').boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; };
+  await page.evaluate(() => window.__test.run('layout.workspace.reset', {}));
+  let n = await areas();
+  let [cx, cy] = await corner();
+  await page.mouse.move(cx, cy); await page.mouse.down();
+  await page.mouse.move(cx - 120, cy - 10, { steps: 6 }); await page.mouse.up();
+  assert.equal(await areas(), n + 1, 'dragging the corner inward splits the area');
+  await page.evaluate(() => window.__test.run('layout.workspace.reset', {}));
+  n = await areas();
+  [cx, cy] = await corner();
+  const hist = await page.locator('.uw-area', { has: page.locator('.uw-tab.active', { hasText: 'History' }) }).first().boundingBox();
+  await page.mouse.move(cx, cy); await page.mouse.down();
+  await page.mouse.move(cx - 20, hist.y + hist.height / 2, { steps: 8 }); await page.mouse.up();
+  assert.equal(await areas(), n - 1, 'dragging the corner into the neighbour joins the two areas');
+  await page.evaluate(() => window.__test.run('layout.workspace.reset', {}));
+}
 // 3. Join two areas, then move one tab out again (the reverse of Join)
 await page.evaluate(() => window.__test.run('layout.workspace.reset', {}));
 const base = await areas();

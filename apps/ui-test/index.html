@@ -339,12 +339,13 @@ h4{margin:8px 0 4px;font-size:13px;font-weight:600}
 
 /* a panel's container fills the body, so a panel can use the whole area (flex: 1) */
 .uw-content {
-  flex: 1 1 auto;
-  min-block-size: 0;
+  flex: 1 0 auto; /* never shrinks below its content, so the body scrolls and bottom padding / margin stays reachable */
   display: flex;
   flex-direction: column;
 }
 .uw-content > * { flex: 0 0 auto; }
+/* a little room at the end of the scroll, so the last control does not touch the panel edge */
+.uw-content::after { content: ''; flex: 0 0 var(--uw-scroll-end, 0.5rem); }
 
 /* ---------- dividers: a thin gap that is easy to grab ---------- */
 .uw-divider {

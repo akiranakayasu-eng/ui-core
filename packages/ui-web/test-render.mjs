@@ -408,6 +408,35 @@ assert.ok(disposes > beforeClose, 'panels of a closed area are disposed');
   r.setMaximized('b'); r.setLayout({ version: 1, root: area(['main']) }); assert.equal(r.maximized, null, 'a maximized area that is gone resets it');
   r.setLayout(structuredClone(l0));
 }
+{ // tab menu: right click opens it; its Close item sends closeTab; middle click closes; double click maximizes
+  r.setLayout(structuredClone(l0));
+  const tb = tabs('b');
+  const n0 = calls.length;
+  respond = (next) => next;
+  tb[1].oncontextmenu({ clientX: 10, clientY: 10, preventDefault() {} });
+  const menu = find(root, (n) => n.className === 'uw-tabmenu');
+  assert.ok(menu, 'right click opens the tab menu');
+  const items = menu.children.filter((c) => c.className && c.className.startsWith('uw-tabmenu-item'));
+  const close = items.find((c) => c.className.includes('uw-tm-close'));
+  const others = items.find((c) => c.className.includes('uw-tm-others'));
+  assert.ok(close && others, 'close and close-others are offered for a multi-tab area');
+  close.onclick();
+  assert.deepEqual(calls.slice(n0).map((c) => [c.type, c.area, c.index]), [['closeTab', 'b', 1]]);
+  r.setLayout(structuredClone(l0));
+  const n1 = calls.length;
+  respond = (next) => next;
+  tabs('b')[0].onauxclick({ button: 1, preventDefault() {} });
+  assert.deepEqual(calls.slice(n1).map((c) => [c.type, c.index]), [['closeTab', 0]], 'middle click closes the tab');
+  tabs('b')[0].onauxclick({ button: 0, preventDefault() {} });
+  assert.equal(calls.length, n1 + 1, 'other buttons do nothing');
+  respond = undefined;
+  const t0 = tabs('b')[0];
+  t0.ondblclick();
+  assert.equal(r.maximized, 'b', 'double click on a tab maximizes its area');
+  t0.ondblclick();
+  assert.equal(r.maximized, null, '…and again restores it');
+  r.setLayout(structuredClone(l0));
+}
 { // minimum sizes and folded areas
   assert.equal(clampRatio(0.02, 1000, 160, 120), 0.16, 'the left side keeps its minimum');
   assert.equal(clampRatio(0.99, 1000, 160, 120), 0.88, 'the right side keeps its minimum');

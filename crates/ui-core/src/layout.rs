@@ -306,6 +306,29 @@ impl Layout {
         self.replacing(path, Node::Area { tabs: tabs.clone(), active, collapsed })
     }
 
+    /// Closes one tab of an area (the area itself goes when it was the last tab, like `close`). Refused for a required
+    /// single kind, or when it would leave fewer than `minInstances` of its kind. The shown tab stays shown when it can.
+    pub fn close_tab(&self, reg: &[PanelDef], path: &str, index: usize) -> Option<Layout> {
+        let (tabs, active, collapsed) = self.area(path)?;
+        let tab = tabs.get(index)?;
+        if tabs.len() == 1 {
+            return self.close(reg, path);
+        }
+        if is_single(reg, &tab.kind) {
+            return None;
+        }
+        if let Some(d) = reg.iter().find(|d| d.kind == tab.kind && d.min_instances > 0) {
+            let all = self.area_paths().iter().filter_map(|p| self.area(p)).flat_map(|(t, _, _)| t.iter()).filter(|t| t.kind == tab.kind).count();
+            if all - 1 < d.min_instances {
+                return None;
+            }
+        }
+        let mut rest = tabs.clone();
+        rest.remove(index);
+        let active = if active > index { active - 1 } else if active == index { index.min(rest.len() - 1) } else { active };
+        self.replacing(path, Node::Area { tabs: rest, active, collapsed })
+    }
+
     /// The area goes away and its neighbour takes its room. Not the last area, not a single kind's.
     pub fn close(&self, reg: &[PanelDef], path: &str) -> Option<Layout> {
         let (tabs, _, _) = self.area(path)?;

@@ -260,6 +260,9 @@ export function createRenderer({ core, registry, panels, root, onChange = () => 
       };
       t.onclick = () => activate(i);
       t.onkeydown = (ev) => {
+        if (ev.key === 'ContextMenu' || (ev.key === 'F10' && ev.shiftKey)) { // keyboard way to the tab menu
+          ev.preventDefault?.(); const r = t.getBoundingClientRect(); openTabMenu(path, i, r.left, r.bottom); return;
+        }
         if (ev.altKey || ev.ctrlKey || ev.metaKey || ev.shiftKey) return;
         let index;
         switch (ev.key) {
@@ -273,6 +276,9 @@ export function createRenderer({ core, registry, panels, root, onChange = () => 
         ev.stopPropagation();
         activate(index);
       };
+      t.oncontextmenu = (ev) => { ev.preventDefault?.(); openTabMenu(path, i, ev.clientX, ev.clientY); };
+      t.ondblclick = () => { setMaximized(maximized === path ? null : path); onMaximize(maximized); }; // double-click a tab: maximize / restore its area
+      t.onauxclick = (ev) => { if (ev.button === 1) { ev.preventDefault?.(); apply({ type: 'closeTab', area: path, index: i }); } }; // middle click closes (like a browser)
       t.draggable = true;
       t.ondragstart = (ev) => {
         draggedTab = { path, index: i };
@@ -666,6 +672,7 @@ export function createRenderer({ core, registry, panels, root, onChange = () => 
 
   function draw() {
     endDrag();
+    closeTabMenu();
     tabButtons.clear();
     areaEls.clear();
     menus = [];
@@ -676,6 +683,68 @@ export function createRenderer({ core, registry, panels, root, onChange = () => 
     for (const [key, m] of live) if (!wanted.has(key)) { m.dispose(); live.delete(key); }
     root.textContent = '';
     root.append(tree);
+  }
+  // Tab menu (right click, or the menu key / Shift+F10 on a tab): close, close others, close to the right, change type,
+  // move this tab out beside its area, maximize. What the core refuses is greyed with the reason.
+  let tabMenu = null;
+  function closeTabMenu() { if (tabMenu) { tabMenu.remove?.(); tabMenu = null; } }
+  function openTabMenu(path, index, x, y) {
+    closeTabMenu(); closeMenus();
+    const a = nodeAt(layout.root, path);
+    if (!a || !a.tabs[index]) return;
+    const tab = a.tabs[index], kind = kindOf(tab);
+    const menu = el('div', 'uw-tabmenu'); menu.setAttribute('role', 'menu'); menu.setAttribute('aria-label', `${title(kind)}`);
+    const item = (cls, ja, en, run, why) => {
+      const b = el('button', 'uw-tabmenu-item ' + cls); b.type = 'button'; b.setAttribute('role', 'menuitem');
+      b.append(el('span', 'uw-ja', ja), el('span', 'uw-en', en));
+      if (why) { b.disabled = true; b.append(el('span', 'uw-why', why)); } else b.onclick = () => { closeTabMenu(); run(); };
+      menu.append(b); return b;
+    };
+    const head = (ja, en) => menu.append(el('div', 'uw-tabmenu-head', `${ja} / ${en}`));
+    const can = (op) => !core.canLayoutOp || core.canLayoutOp({ layout, registry, op });
+    const closeOp = { type: 'closeTab', area: path, index };
+    item('uw-tm-close', 'このタブを閉じる', 'Close tab', () => apply(closeOp), can(closeOp) ? null : `「${title(kind)}」は必要なので閉じられません / "${title(kind)}" is required`);
+    const n = a.tabs.length;
+    if (n > 1) {
+      // remove the other tabs one by one (indices shift, so track where the kept tab is); whatever the core refuses stays
+      const closeMany = (pick) => {
+        let keep = index;
+        const order = [...a.tabs.keys()].filter((j) => j !== index && pick(j)).sort((p, q) => q - p);
+        for (const j of order) if (apply({ type: 'closeTab', area: path, index: j }) && j < keep) keep -= 1;
+      };
+      item('uw-tm-others', 'ほかのタブを閉じる', 'Close other tabs', () => closeMany(() => true));
+      item('uw-tm-right', '右側のタブを閉じる', 'Close tabs to the right', () => closeMany((j) => j > index), index === n - 1 ? '右にタブがありません / No tab to the right' : null);
+    }
+    const others = core.kinds(registry, context).filter((k) => k !== kind);
+    if (others.length) {
+      head('種類を変える', 'Change type');
+      for (const k of others) {
+        const op = { type: 'setKind', area: path, index, kind: k };
+        const ok = can(op);
+        item('uw-tm-kind', title(k), k, () => apply(op), ok ? null : `「${title(k)}」にはできません（使用中か必要） / Not possible (in use or required)`);
+      }
+    }
+    if (n > 1) {
+      head('このタブを分けて表示', 'Move this tab out beside');
+      for (const [ax, sd, ja, en] of [['h', 'after', '右へ', 'to the right'], ['h', 'before', '左へ', 'to the left'], ['v', 'after', '下へ', 'below'], ['v', 'before', '上へ', 'above']]) {
+        const op = { type: 'splitTab', area: path, index, axis: ax, ratio: 0.5, ...(sd === 'before' ? { side: sd } : {}) };
+        item('uw-tm-out', ja, en, () => apply(op), can(op) ? null : '分けられません / Not possible');
+      }
+    }
+    if (areaPaths(layout.root).length > 1 || maximized !== null) {
+      menu.append(el('div', 'uw-tabmenu-sep'));
+      item('uw-tm-max', maximized === path ? '元の大きさに戻す' : '最大化', maximized === path ? 'Restore' : 'Maximize', () => { setMaximized(maximized === path ? null : path); onMaximize(maximized); });
+    }
+    root.append(menu); tabMenu = menu;
+    const win = doc.defaultView, pad = 4;
+    menu.style.position = 'fixed';
+    if (win) {
+      menu.style.maxHeight = `${win.innerHeight - pad * 2}px`; menu.style.overflowY = 'auto';
+      const m = menu.getBoundingClientRect();
+      menu.style.left = `${Math.max(pad, Math.min(x, win.innerWidth - m.width - pad))}px`;
+      menu.style.top = `${Math.max(pad, Math.min(y, win.innerHeight - m.height - pad))}px`;
+    } else { menu.style.left = `${x}px`; menu.style.top = `${y}px`; }
+    menu.querySelector?.('button:not(:disabled)')?.focus?.();
   }
   // Open the popover where it fits: right edge under the button, pulled inside the window, upward near the bottom.
   function placeMenu(button, menu) {
@@ -694,8 +763,9 @@ export function createRenderer({ core, registry, panels, root, onChange = () => 
   }
   // Close the open \u22ef menu with a click outside it or with Esc.
   const closeMenus = () => { for (const m of menus) m.open = false; };
-  const onDocPointer = (ev) => { if (!ev.target?.closest?.('.uw-more')) closeMenus(); };
+  const onDocPointer = (ev) => { if (!ev.target?.closest?.('.uw-more')) closeMenus(); if (tabMenu && !ev.target?.closest?.('.uw-tabmenu')) closeTabMenu(); };
   const onDocKey = (ev) => {
+    if (ev.key === 'Escape' && tabMenu) { closeTabMenu(); return; }
     if (ev.key !== 'Escape') return;
     const open = menus.find((m) => m.open);
     if (!open) return;

@@ -3,7 +3,9 @@
 [日本語](#日本語) | [English](#english)
 
 ## 日本語
-### 未リリース（版番号は 0.12.1 のまま・核の変更なし）
+### 0.13.0
+- ui-web: 画面試験の指摘 5 点。(1) タブ列が窓の上端に近くても、タブをほかのタブの上へ落とすと並べ替えになる（窓の縁の「新しい領域」にならない）。(2) パネルの見出しの左端に、いつも見える折りたたみボタン ▾/▸。Ctrl/Cmd+クリックで他の領域をすべて畳む（すでに畳んでいれば全部開く）。(3) 操作部品（ボタン・選択・入力）の枠の色トークン `--uw-border-control`（面に対して 3:1 以上、コントラストテーマでは白／黒）。プリセットのボタンと選択に使う。(4) コマンドパレットの各項目に割り当てキー（`keys`）を表示し、キー名でも検索できる。(5) 試験アプリ: ` キー（Backquote）でポインタ下のパネルを最大化／元へ戻す、ボタンの枠を 3:1 に。
+### 未リリース（Swift 描画部品・核の変更なし）
 - ui-swift: SwiftUI の描画部品 `UiCoreUI`（第 1 段〜第 2 段）。配置の型、`UiLayoutStore`（全変更は `uiLayoutOp` 経由、パネルの Undo/Redo、閉じたタブの開き直し、最大化）、`UiLayoutView`（分割と区切りのドラッグ、タブ、タブのメニュー、タブのドラッグ移動と縁へのドロップ、操作ボタン列、言語、`UiTheme`）。共通の配置試験データ全件を Swift の Store でも通す。
 ### 0.12.1
 - ui-web: 画面試験の指摘（コントラストと押す大きさ）。パネルの操作ボタンは最小 24px 四方（以前は 18px のことがあった）。使用中のプリセットの文字色をトークンの「選択中」の組（`--uw-accent-soft` 上に `--uw-active-text`）にし、ダークでも 4.5:1 を保つ。試験アプリの色（Clear ボタン、ヒント文字、履歴の現在行）も 4.5:1 以上に直し、明暗 2 テーマで「文字 4.5:1・ボタン 20px 以上」を CI で確認する。
@@ -99,7 +101,9 @@
 - アプリは版を固定して取り込む。互換が切れる変更は major を上げ、ここに移行手順を書く。
 
 ## English
-### Unreleased (version stays 0.12.1; no core change)
+### 0.13.0
+- ui-web: five fixes from screen tests. (1) Dropping a tab on another tab reorders even when the tab row sits near the window's top edge (it no longer becomes a new window-edge area). (2) An always-visible fold button ▾/▸ at the start of each panel header; Ctrl/Cmd+click folds all other areas (or unfolds them all when already folded). (3) A control-outline token `--uw-border-control` (at least 3:1 against the surface; white/black in the contrast themes), used by preset buttons and selects. (4) The command palette shows each command's keys (`keys`) and can search by them. (5) Test app: the ` key (Backquote) maximizes / restores the panel under the pointer; button outlines at 3:1.
+### Unreleased (Swift renderer; no core change)
 - ui-swift: the SwiftUI renderer `UiCoreUI` (stages 1-2): layout types, `UiLayoutStore` (every change through `uiLayoutOp`, panel Undo/Redo, reopen closed tab, maximize), `UiLayoutView` (splits with draggable dividers, tabs, tab menu, drag a tab to another area or an edge, action buttons, language, `UiTheme`). Every shared layout vector also passes through the Swift store.
 ### 0.12.1
 - ui-web: fixes from the screen test (contrast and target size). Panel action buttons are at least 24px square (they could be 18px). The active preset uses the token pair for "selected" (`--uw-active-text` on `--uw-accent-soft`), keeping 4.5:1 in dark too. The test app's colours (Clear button, hint text, current history row) now meet 4.5:1, and CI checks "text 4.5:1, buttons at least 20px" in both light and dark.

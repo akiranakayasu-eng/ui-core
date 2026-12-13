@@ -324,6 +324,17 @@ assert.ok(disposes > beforeClose, 'panels of a closed area are disposed');
   byClass(root, 'uw-divider').ondblclick();
   lastOp({ type: 'resize', split: '', ratio: 0.5 });
 }
+{ // double-click on the empty tab bar toggles fold
+  r.setLayout(structuredClone(l0));
+  const bar = find(pane('a'), (n) => n.className === 'uw-tabs');
+  respond = (next) => next;
+  bar.ondblclick({ target: bar });
+  lastOp({ type: 'setCollapsed', area: 'a', collapsed: true });
+  respond = (next) => next;
+  const before = calls.length;
+  bar.ondblclick({ target: tabs('a')[0] });
+  assert.equal(calls.length, before, 'double-click on a tab does not fold');
+}
 { // minimum sizes and folded areas
   assert.equal(clampRatio(0.02, 1000, 160, 120), 0.16, 'the left side keeps its minimum');
   assert.equal(clampRatio(0.99, 1000, 160, 120), 0.88, 'the right side keeps its minimum');
@@ -334,6 +345,10 @@ assert.ok(disposes > beforeClose, 'panels of a closed area are disposed');
   r.setLayout(folded);
   assert.equal(pane('b').style.flex, '0 0 auto', 'a folded area shrinks to its tab row');
   assert.notEqual(pane('a').style.flex, '0 0 auto');
+  { const d0 = byClass(root, 'uw-divider'); const n0 = calls.length; d0.onpointerdown({ pointerId: 1 }); doc.emit('pointermove', { clientX: 30 }); doc.emit('pointerup'); assert.equal(calls.length, n0, 'dragging a divider next to a folded area does nothing'); }
+  nodeAt(folded.root, 'a').collapsed = true;
+  r.setLayout(folded);
+  assert.equal(pane('a').style.flex, '0 0 auto', 'both folded: both shrink to their tab rows');
 }
 r.destroy();
 assert.equal(disposes, mounts);

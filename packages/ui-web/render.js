@@ -452,6 +452,12 @@ export function createRenderer({ core, registry, panels, root, onChange = () => 
     const box = el('div', 'uw-area'); box.dataset.path = path;
     allowAreaDrop(box, path, a);
     const bar = el('div', 'uw-tabs');
+    // double-click on an empty part of the tab bar: fold / unfold the area
+    bar.ondblclick = (ev) => {
+      const t = ev.target;
+      const cls = t && typeof t.className === 'string' ? t.className.split(' ') : [];
+      if (t === bar || cls.includes('uw-tabs') || cls.includes('uw-tab-list')) apply({ type: 'setCollapsed', area: path, collapsed: !a.collapsed });
+    };
     bar.append(...(a.tabs.length ? [drawControls(a, path, paths, kinds, 'header')] : []), drawTabs(a, path), drawControls(a, path, paths, kinds));
     const body = el('div', 'uw-body');
     const active = a.tabs[a.active];
@@ -500,13 +506,17 @@ export function createRenderer({ core, registry, panels, root, onChange = () => 
     const a = drawNode(n.a, path + 'a', wanted, paths, kinds);
     const b = drawNode(n.b, path + 'b', wanted, paths, kinds);
     // a folded area shrinks to its tab row (its height, or its width in a side-by-side split); the other side takes the rest
-    const flexOf = (node, share) => (!node.axis && node.collapsed ? '0 0 auto' : `${share} 1 0`);
-    a.style.flex = flexOf(n.a, n.ratio); b.style.flex = flexOf(n.b, 1 - n.ratio);
+    // (a whole group of folded areas, e.g. two folded panels stacked in one column, shrinks too instead of leaving an empty gap)
+    const allFolded = (node) => (node.axis ? allFolded(node.a) && allFolded(node.b) : Boolean(node.collapsed));
+    const flexOf = (node, share) => (allFolded(node) ? '0 0 auto' : `${share} 1 0`);
+    a.style.flex = allFolded(n.b) && !allFolded(n.a) ? '1 1 0' : flexOf(n.a, n.ratio);
+    b.style.flex = allFolded(n.a) && !allFolded(n.b) ? '1 1 0' : flexOf(n.b, 1 - n.ratio);
     const bar = el('div', 'uw-divider ' + n.axis); bar.dataset.path = path;
     allowDividerDrop(bar, n.axis, path);
     // double-click: back to an even split (the way Blender / VS Code reset a divider)
     bar.ondblclick = () => { if (Math.abs(n.ratio - 0.5) > 0.001) apply({ type: 'resize', split: path, ratio: 0.5 }); };
     bar.onpointerdown = (ev) => {
+      if (allFolded(n.a) || allFolded(n.b)) return; // a folded side stays folded: nothing to resize
       try { bar.setPointerCapture?.(ev.pointerId); } catch {}
       ev.preventDefault?.();
       const r = wrap.getBoundingClientRect();

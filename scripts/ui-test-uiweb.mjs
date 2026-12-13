@@ -148,6 +148,20 @@ await page.evaluate(() => window.__test.run('layout.workspace.reset', {}));
   assert.ok(v2 > v1, `ArrowUp raises the value (${v1} -> ${v2})`);
   await page.evaluate(() => window.__test.run('layout.workspace.reset', {}));
 }
+// 2h. double-click on the empty tab bar folds / unfolds; folded groups shrink and the open neighbour takes the room
+{
+  await page.evaluate(() => window.__test.run('layout.workspace.reset', {}));
+  const area = page.locator('.uw-area', { has: page.locator('.uw-tab.active', { hasText: 'History' }) }).first();
+  const h0 = (await area.boundingBox()).height;
+  const bb = await area.locator('.uw-tabs').boundingBox();
+  await page.mouse.dblclick(bb.x + bb.width - 60, bb.y + bb.height / 2);
+  const h1 = (await area.boundingBox()).height;
+  assert.ok(h1 < h0 / 2, `double-click on the empty bar folds (${h0} -> ${h1})`);
+  const bb2 = await area.locator('.uw-tabs').boundingBox();
+  await page.mouse.dblclick(bb2.x + bb2.width - 60, bb2.y + bb2.height / 2);
+  assert.ok((await area.boundingBox()).height > h1 * 2, 'double-click again unfolds');
+  await page.evaluate(() => window.__test.run('layout.workspace.reset', {}));
+}
 // 3. Join two areas, then move one tab out again (the reverse of Join)
 await page.evaluate(() => window.__test.run('layout.workspace.reset', {}));
 const base = await areas();

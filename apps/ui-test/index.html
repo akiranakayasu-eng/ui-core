@@ -149,7 +149,7 @@ h4{margin:8px 0 4px;font-size:13px;font-weight:600}
 
 .uw-tab-list {
   flex: 1 1 6rem;
-  min-inline-size: 4rem; /* the buttons at its right scroll away before the tab names shrink below this */
+  min-inline-size: 0; /* with panel buttons see below; the buttons at its right scroll away before the tab names shrink below this */
   align-self: stretch;
   overflow-x: auto;
   scrollbar-width: none;
@@ -496,6 +496,8 @@ h4{margin:8px 0 4px;font-size:13px;font-weight:600}
 /* panel actions: buttons at the right of the tab row. When they do not fit, only they scroll sideways (wheel / Shift+wheel / Ctrl+wheel);
    a faint fade marks the hidden side. */
 .uw-pa-inline { display: flex; align-items: center; gap: 0.125rem; flex: 0 1 auto; min-inline-size: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; margin-inline: 0.25rem; }
+.uw-pa-inline[hidden] { display: none; }
+.uw-tab-list:has(+ .uw-pa-inline:not([hidden])) { min-inline-size: 4rem; }
 .uw-pa-inline::-webkit-scrollbar { display: none; }
 .uw-pa-inline.uw-fade-end { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 1.25rem), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 1.25rem), transparent); }
 .uw-pa-inline.uw-fade-start { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 1.25rem), transparent); mask-image: linear-gradient(to left, #000 calc(100% - 1.25rem), transparent); }
@@ -1216,6 +1218,7 @@ function createRenderer({ core, registry, panels, root, onChange = () => {}, onM
     const h = actionHosts.get(path);
     if (!h) return;
     h.inline.textContent = '';
+    h.inline.hidden = true; // no actions: no column at all (no margin, no gap), so narrow headers keep their old width
     const a = nodeAt(layout.root, path);
     const tab = a && a.tabs[a.active];
     const def = tab !== undefined ? panels.get(kindOf(tab)) : undefined;
@@ -1233,6 +1236,7 @@ function createRenderer({ core, registry, panels, root, onChange = () => {}, onM
       if (act.disabled) b.disabled = true; else b.onclick = go;
       h.inline.append(b);
     }
+    h.inline.hidden = !h.inline.children.length;
   }
   function refreshPanelActions() { for (const path of actionHosts.keys()) fillActions(path); for (const h of actionHosts.values()) fadeActions(h.inline); }
   let tabMenu = null;

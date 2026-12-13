@@ -108,16 +108,20 @@ struct AreaDropDelegate: DropDelegate {
 struct DropHint: View {
     let zone: DropZone
     let theme: UiTheme
+    var origin: CGPoint = .zero
+    var rootSize: CGSize = .zero
     var body: some View {
         GeometryReader { geo in
             let w = geo.size.width, h = geo.size.height
+            // Window-edge bars span the whole window, not just this area (root coordinates minus this area's origin).
+            let rw = rootSize.width > 0 ? rootSize.width : w, rh = rootSize.height > 0 ? rootSize.height : h
             let rect: CGRect = {
                 switch zone {
                 case .center: return CGRect(x: 0, y: 0, width: w, height: h)
-                case .windowLeft: return CGRect(x: 0, y: 0, width: 8, height: h)
-                case .windowRight: return CGRect(x: w - 8, y: 0, width: 8, height: h)
-                case .windowTop: return CGRect(x: 0, y: 0, width: w, height: 8)
-                case .windowBottom: return CGRect(x: 0, y: h - 8, width: w, height: 8)
+                case .windowLeft: return CGRect(x: -origin.x, y: -origin.y, width: 8, height: rh)
+                case .windowRight: return CGRect(x: rw - 8 - origin.x, y: -origin.y, width: 8, height: rh)
+                case .windowTop: return CGRect(x: -origin.x, y: -origin.y, width: rw, height: 8)
+                case .windowBottom: return CGRect(x: -origin.x, y: rh - 8 - origin.y, width: rw, height: 8)
                 case .left: return CGRect(x: 0, y: 0, width: w / 2, height: h)
                 case .right: return CGRect(x: w / 2, y: 0, width: w / 2, height: h)
                 case .top: return CGRect(x: 0, y: 0, width: w, height: h / 2)

@@ -86,12 +86,20 @@ struct SplitView: View {
     let lang: UiLang
     @State private var dragRatio: Double?
 
+    static func isFolded(_ n: UiLayoutNode) -> Bool {
+        if case let .area(x) = n { return x.collapsed }
+        return false
+    }
+
     var body: some View {
         GeometryReader { geo in
             let horizontal = axis == .h
             let total = max(1, (horizontal ? geo.size.width : geo.size.height) - theme.divider)
             let shown = min(max(dragRatio ?? ratio, 0.05), 0.95)
-            let first = total * shown
+            // A folded area shrinks to its header (vertical splits), and the sibling takes the rest.
+            let foldedA = axis == .v && SplitView.isFolded(a)
+            let foldedB = axis == .v && SplitView.isFolded(b)
+            let first = foldedA ? min(theme.headerHeight + 2, total) : (foldedB ? max(0, total - theme.headerHeight - 2) : total * shown)
             let layoutContent = Group {
                 NodeView(store: store, node: a, path: path + "a", theme: theme, lang: lang)
                     .frame(width: horizontal ? first : nil, height: horizontal ? nil : first)
@@ -156,8 +164,9 @@ struct AreaView: View {
                 .onDrop(of: [UTType.plainText], delegate: AreaDropDelegate(
                     store: store, path: path, tabCount: area.tabs.count, size: geo.size,
                     origin: frame.origin, rootSize: rootSize, zone: $dropZone))
-                .overlay { if let zone = dropZone { DropHint(zone: zone, theme: theme) } }
+                .overlay { if let zone = dropZone { DropHint(zone: zone, theme: theme, origin: frame.origin, rootSize: rootSize) } }
         }
+        .zIndex(dropZone == nil ? 0 : 10)
     }
 
     private var areaContent: some View {
@@ -197,6 +206,7 @@ struct AreaView: View {
                     }
                 }
             }
+            .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.92), .init(color: .black.opacity(0.25), location: 1)], startPoint: .leading, endPoint: .trailing))
             Spacer(minLength: 0)
             actionRow
             Menu {

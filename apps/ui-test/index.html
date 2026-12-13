@@ -1357,13 +1357,17 @@ function scrubCfg(tx){
  if(tx.dataset.pv!==undefined){const i=+tx.dataset.pv,v0=parseFloat(tx.value);if(isNaN(v0))return null;return {v0,base:{step:0.1,pxPerStep:1},fmt:v=>v.toFixed(2),commit:v=>{const p=P.pos.slice();p[i]=v;run('prop.set',{scope:(tx.dataset.sc||''),name:'pos',value:p});}};}
  if(tx.dataset.px){const k=tx.dataset.px,o=objs[sel];if(!o)return null;return {v0:o[k],base:{min:0,max:100,step:0.1,pxPerStep:1},fmt:v=>v.toFixed(1),commit:v=>run('scene.object.move',{index:sel,x:k==='x'?v:o.x,y:k==='y'?v:o.y},'ui')};}
  return null;}
+// Live preview while scrubbing: only the viewport element changes; the real operator (one undo step) runs on release.
+function liveObj(tx,v){const o=objs[sel];const el=o&&document.querySelector('.vp .obj.sel');if(!el)return;
+ if(tx.dataset.px){el.style[tx.dataset.px==='x'?'left':'top']=v+'%';return;}
+ if(tx.dataset.pt&&tx.dataset.sc==='o'){const n=tx.dataset.pt;if(n==='opacity'&&o.p.visible)el.style.opacity=v;else if(n==='rotation')el.style.transform='translate(-50%,-50%) rotate('+v+'deg)';}}
 root.addEventListener('pointerdown',e=>{
  const el=e.target.closest&&e.target.closest('input[data-pt],input[data-pv],input[data-px],.row > label');if(!el||e.button!==0)return;
  const isLabel=el.tagName==='LABEL';const tx=isLabel?el.parentElement.querySelector('input[data-pt],input[data-px],input[data-pv]'):el;if(!tx)return;
  if(!isLabel&&document.activeElement===tx)return; // already typing: normal text editing
  const cfg=scrubCfg(tx);if(!cfg)return;
  e.preventDefault();el.setPointerCapture?.(e.pointerId);const x0=e.clientX;let v=cfg.v0,moved=false;
- const mv=ev=>{if(!moved&&Math.abs(ev.clientX-x0)<3)return;moved=true;v=UiWeb.scrubValue(cfg.v0,ev.clientX-x0,{...cfg.base,shift:ev.shiftKey,ctrl:ev.ctrlKey||ev.metaKey,alt:ev.altKey});tx.value=cfg.fmt(v);if(cfg.slider){const sl=tx.parentElement.querySelector('input[type=range]');if(sl)sl.value=v;}};
+ const mv=ev=>{if(!moved&&Math.abs(ev.clientX-x0)<3)return;moved=true;v=UiWeb.scrubValue(cfg.v0,ev.clientX-x0,{...cfg.base,shift:ev.shiftKey,ctrl:ev.ctrlKey||ev.metaKey,alt:ev.altKey});tx.value=cfg.fmt(v);liveObj(tx,v);if(cfg.slider){const sl=tx.parentElement.querySelector('input[type=range]');if(sl)sl.value=v;}};
  const up=()=>{el.removeEventListener('pointermove',mv);el.removeEventListener('pointerup',up);
   if(moved){if(v!==cfg.v0)cfg.commit(v);}else if(!isLabel){tx.focus();tx.select();}};
  el.addEventListener('pointermove',mv);el.addEventListener('pointerup',up);});

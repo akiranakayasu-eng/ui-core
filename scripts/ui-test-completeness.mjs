@@ -327,6 +327,31 @@ for (const w of [320, 480, 600]) {
   st = await state(); assert.ok(st.ja && st.en, 'both languages');
   await ctx.close();
 }
+{ // text contrast 4.5:1 and a 20px target for every visible button, in both themes (the test app and ui-web)
+  const { page, ctx } = await open();
+  for (const th of ['light', 'dark']) {
+    await page.evaluate((t) => { document.documentElement.dataset.theme = t; document.documentElement.dataset.uwTheme = t; }, th);
+    const r = await page.evaluate(() => {
+      const P = (c) => c.match(/[\d.]+/g).slice(0, 4).map(Number);
+      const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+      const L = (c) => 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]);
+      const bg = (e) => { for (let n = e; n; n = n.parentElement) { const c = P(getComputedStyle(n).backgroundColor); if (c.length < 4 || c[3] > 0.5) return c; } return [255, 255, 255]; };
+      const low = [];
+      for (const e of document.querySelectorAll('body *')) {
+        if (!e.offsetParent || ![...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
+        const cs = getComputedStyle(e); if (parseFloat(cs.opacity) < 1 || e.disabled) continue;
+        const a = L(P(cs.color)), b = L(bg(e)); const ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+        if (ratio < 4.5) low.push(`${e.className.slice(0, 24)}|${(e.textContent || '').trim().slice(0, 14)}|${ratio.toFixed(2)}`);
+      }
+      const small = [...document.querySelectorAll('button')].filter((e) => e.offsetParent && !e.disabled).filter((e) => { const b = e.getBoundingClientRect(); return b.width < 20 || b.height < 20; }).map((e) => e.className.slice(0, 30));
+      return { low, small };
+    });
+    console.log(th, JSON.stringify(r));
+    assert.deepEqual(r.low, [], `${th}: text below 4.5:1`);
+    assert.deepEqual(r.small, [], `${th}: targets under 20px`);
+  }
+  await ctx.close();
+}
 { // narrow area: only the buttons scroll sideways (wheel, Shift+wheel, Ctrl+wheel); the tab names stay; a faint fade marks the hidden side
   const { page, ctx } = await open(1440, 800);
   const first = page.locator('#uiweb .uw-area').first();

@@ -4,7 +4,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
 <style>
 /* Design tokens follow OpenReel (MIT, (c) 2024-2026 Augustus Otu and Contributors): emerald accent, Inter, card panels, light/dark. No logo or assets copied. */
-:root,[data-theme=light]{color-scheme:light;--bg:#f4f4f6;--bg1:#fff;--bg2:#f0f0f3;--bg3:#ececed;--bd:#e7e7ea;--bds:#d4d4d8;--tx:#1d1d1f;--tx2:#3a3a3c;--mu:#64646c;--ac:#10b981;--acs:#059669;--acsoft:#e6f9f1;--acfg:#fff;--rd:#dc2626;--sh:0 1px 2px rgba(0,0,0,.06);--shm:0 6px 20px rgba(0,0,0,.12);--logbg:#fff;--c1:#3b6fb6;--c2:#047857;--c3:#7c3aed;--c4:#b45309;--c5:#9a6700;--c6:#0e7490}
+:root,[data-theme=light]{color-scheme:light;--bg:#f4f4f6;--bg1:#fff;--bg2:#f0f0f3;--bg3:#ececed;--bd:#e7e7ea;--bds:#d4d4d8;--tx:#1d1d1f;--tx2:#3a3a3c;--mu:#52525a;--ac:#10b981;--acs:#047857;--acsoft:#e6f9f1;--acfg:#fff;--rd:#dc2626;--sh:0 1px 2px rgba(0,0,0,.06);--shm:0 6px 20px rgba(0,0,0,.12);--logbg:#fff;--c1:#3b6fb6;--c2:#047857;--c3:#7c3aed;--c4:#b45309;--c5:#9a6700;--c6:#0e7490}
 [data-theme=dark]{color-scheme:dark;--bg:#0a0c0f;--bg1:#12151a;--bg2:#1a1e24;--bg3:#21262d;--bd:#262c34;--bds:#38404a;--tx:#f3f5f7;--tx2:#c3c9d1;--mu:#8a929d;--ac:#34d399;--acs:#10b981;--acsoft:rgba(52,211,153,.2);--acfg:#04130d;--rd:#ff7b7b;--sh:0 1px 2px rgba(0,0,0,.5);--shm:0 6px 24px rgba(0,0,0,.6);--logbg:#0a0c0f;--c1:#8fb8ff;--c2:#3ecf7a;--c3:#d6a7ff;--c4:#ff9f43;--c5:#ffe28a;--c6:#7ee0e0}
 *{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:12.5px/1.5 Inter,-apple-system,system-ui,sans-serif;letter-spacing:-.005em}
 #app{--dbgh:210px;display:grid;grid-template-rows:auto auto auto 1fr 10px var(--dbgh);height:100vh;gap:8px;padding:0 8px 8px}
@@ -19,7 +19,7 @@ button.on{background:var(--acsoft);color:var(--acs);border-color:var(--ac);font-
 .menu{position:relative}.menu>div{display:none;position:absolute;top:100%;left:0;z-index:20;background:var(--bg1);border:1px solid var(--bds);border-radius:10px;box-shadow:var(--shm);min-width:260px;padding:4px;margin-top:4px}
 .menu.open>div{display:block}.menu>div button{display:flex;justify-content:space-between;width:100%;border:0;background:transparent;text-align:left;gap:16px;border-radius:6px}.menu>div button:hover{background:var(--acsoft)}
 .menu kbd,.kbd{color:var(--mu);font:11px 'JetBrains Mono',ui-monospace,monospace}
-.pill{background:var(--acs);color:#fff;border-color:var(--acs)}.pill:hover{background:var(--ac)}
+.pill{background:var(--acs);color:var(--acfg);border-color:var(--acs)}.pill:hover{background:var(--ac)}
 #layout{position:relative;overflow:hidden;min-height:0}
 .split{display:flex;width:100%;height:100%}.split.v{flex-direction:column}
 .split>.d,#rowdiv{flex:none;display:flex;align-items:center;justify-content:center;background:var(--bd);opacity:.55;border-radius:3px;touch-action:none}
@@ -48,7 +48,7 @@ button.on{background:var(--acsoft);color:var(--acs);border-color:var(--ac);font-
 input[type=checkbox],input[type=radio]{accent-color:var(--ac)}
 .hl{font:12px 'JetBrains Mono',ui-monospace,monospace;margin:2px 0;padding:2px 6px;border-radius:6px;cursor:pointer}.hl:hover{background:var(--bg2)}.hl.cur{background:var(--acsoft);color:var(--acs);font-weight:600}.hl.fut{opacity:.45}
 
-#uiweb.nohints .kbd{display:none}.vpi{position:absolute;inset:0;transform-origin:0 0}.vp{overflow:hidden;height:100%;min-height:90px;border-radius:10px;position:relative;background:#000;touch-action:none}
+#uiweb.nohints .kbd{display:none}.vp>.kbd{color:#c3c9d1}.vpi{position:absolute;inset:0;transform-origin:0 0}.vp{overflow:hidden;height:100%;min-height:90px;border-radius:10px;position:relative;background:#000;touch-action:none}
 .obj{position:absolute;width:28px;height:28px;border-radius:8px;background:var(--ac);border:2px solid transparent;cursor:pointer}.obj.sel{border-color:#fff;box-shadow:0 0 0 2px var(--acs)}
 #dbg{display:flex;flex-direction:column;background:var(--bg1);border:1px solid var(--bd);border-radius:12px;box-shadow:var(--sh);min-height:0;overflow:hidden}
 #dbgh{display:flex;gap:6px;align-items:center;padding:5px 8px;border-bottom:1px solid var(--bd);flex-wrap:wrap}
@@ -493,7 +493,7 @@ h4{margin:8px 0 4px;font-size:13px;font-weight:600}
 .uw-preset-btn { font: inherit; color: inherit; background: transparent; border: 1px solid var(--uw-border, #8884); border-radius: var(--uw-radius); padding: 0.125rem 0.5rem; cursor: pointer; }
 .uw-preset-btn:hover:not(:disabled) { background: var(--uw-accent-soft); }
 .uw-preset-btn:disabled { opacity: 0.4; cursor: default; }
-.uw-preset-btn.uw-preset-on { background: var(--uw-accent); border-color: var(--uw-accent); color: #fff; }
+.uw-preset-btn.uw-preset-on { background: var(--uw-accent-soft); border-color: var(--uw-accent); color: var(--uw-active-text); font-weight: 600; }
 .uw-preset-sep { flex: 0 0 1px; align-self: stretch; background: var(--uw-border, #8884); margin: 0 0.25rem; }
 .uw-preset-name { font: inherit; padding: 0.125rem 0.375rem; min-inline-size: 10rem; }
 
@@ -563,7 +563,7 @@ h4{margin:8px 0 4px;font-size:13px;font-weight:600}
 .uw-pa-inline.uw-fade-end { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 1.25rem), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 1.25rem), transparent); }
 .uw-pa-inline.uw-fade-start { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 1.25rem), transparent); mask-image: linear-gradient(to left, #000 calc(100% - 1.25rem), transparent); }
 .uw-pa-inline.uw-fade-start.uw-fade-end { -webkit-mask-image: linear-gradient(to right, transparent, #000 1.25rem, #000 calc(100% - 1.25rem), transparent); mask-image: linear-gradient(to right, transparent, #000 1.25rem, #000 calc(100% - 1.25rem), transparent); }
-.uw-pa { flex: 0 0 auto; font: inherit; line-height: 1; color: var(--uw-text); background: transparent; border: 1px solid transparent; border-radius: calc(var(--uw-radius) / 2); min-inline-size: 1.5rem; min-block-size: 1.5rem; padding: 0 0.25rem; cursor: pointer; }
+.uw-pa { flex: 0 0 auto; font: inherit; line-height: 1; color: var(--uw-text); background: transparent; border: 1px solid transparent; border-radius: calc(var(--uw-radius) / 2); min-inline-size: max(1.5rem, 24px); min-block-size: max(1.5rem, 24px); padding: 0 0.25rem; cursor: pointer; }
 .uw-pa:hover:not(:disabled) { background: var(--uw-accent-soft); }
 .uw-pa[aria-pressed='true'] { background: var(--uw-accent-soft); border-color: var(--uw-accent); }
 .uw-pa:disabled { opacity: 0.4; cursor: default; }

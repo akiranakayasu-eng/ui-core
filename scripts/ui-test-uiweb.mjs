@@ -199,6 +199,17 @@ await page.evaluate(() => window.__test.run('layout.workspace.reset', {}));
   assert.equal(await areas(), n0, 'the old area is gone, the new one exists');
   await page.evaluate(() => window.__test.run('layout.workspace.reset', {}));
 }
+// 2n. Window edge: drag a tab onto the outer edge of the window -> a new area along the whole edge
+{
+  await page.evaluate(() => window.__test.run('layout.workspace.reset', {}));
+  const root = await page.locator('#uiweb').boundingBox();
+  const tab = page.locator('#uiweb .uw-tab', { hasText: 'Properties' }).first();
+  await tab.dragTo(page.locator('#uiweb'), { targetPosition: { x: root.width / 2, y: root.height - 6 } });
+  const l = await page.evaluate(() => window.__test.layout.root);
+  assert.equal(l.axis, 'v', 'dropping on the bottom edge wraps the whole window in a vertical split');
+  assert.ok(l.b.tabs && l.b.tabs.length === 1 && /properties/.test(JSON.stringify(l.b.tabs)), 'the dragged tab is the new area along the bottom');
+  await page.evaluate(() => window.__test.run('layout.workspace.reset', {}));
+}
 // 2l. Viewport view: wheel zoom, middle-button pan, double-click reset (display only, no undo step)
 {
   await page.evaluate(() => window.__test.run('layout.workspace.reset', {}));

@@ -524,6 +524,19 @@ function createRenderer({ core, registry, panels, root, onChange = () => {}, lay
   const iconOf = (kind) => panels.get(kind)?.icon ?? '\u25a1';
   const option = (label, value) => Object.assign(el('option', '', label), { value });
 
+  // Moving a whole set of tabs (dragged by the empty part of a tab bar) is a chain of single-tab moves that keeps order and ids.
+  function moveSetToArea(from, count, to, index) {
+    for (let i = 0; i < count; i++) if (!apply({ type: 'moveTab', from, tab: 0, to, index: index + i })) return false;
+    return true;
+  }
+  function moveSetToEdge(from, count, to, axis, side) {
+    const op = { type: 'dropTab', from, tab: 0, to, axis, ratio: 0.5 };
+    if (side === 'before') op.side = side;
+    if (!apply(op)) return false;
+    const made = to + (side === 'before' ? 'a' : 'b');
+    for (let i = 1; i < count; i++) if (!apply({ type: 'moveTab', from, tab: 0, to: made, index: i })) return false;
+    return true;
+  }
   let dropBand;
   function clearDropMarker() {
     if (dropMarker) delete dropMarker.dataset.drop;
@@ -553,9 +566,16 @@ function createRenderer({ core, registry, panels, root, onChange = () => {}, lay
     box.ondrop = (ev) => {
       if (!draggedTab) return;
       ev.preventDefault();
-      const { path: from, index: tab } = draggedTab;
+      const { path: from, index: tab, set } = draggedTab;
       const zone = dropZone(box.getBoundingClientRect(), ev.clientX, ev.clientY);
       endDrag();
+      if (set) {
+        if (from === path) return;
+        const count = nodeAt(layout.root, from).tabs.length;
+        if (zone === 'center') moveSetToArea(from, count, path, a.tabs.length);
+        else moveSetToEdge(from, count, path, ...ZONE_OP[zone]);
+        return;
+      }
       if (zone === 'center') { if (from !== path) apply({ type: 'moveTab', from, tab, to: path, index: a.tabs.length }); return; }
       const [axis, side] = ZONE_OP[zone];
       apply({ type: 'dropTab', from, tab, to: path, axis, ratio: 0.5, ...(side === 'before' ? { side } : {}) });
@@ -576,9 +596,10 @@ function createRenderer({ core, registry, panels, root, onChange = () => {}, lay
     bar.ondrop = (ev) => {
       if (!draggedTab) return;
       ev.preventDefault(); ev.stopPropagation();
-      const { path: from, index: tab } = draggedTab;
+      const { path: from, index: tab, set } = draggedTab;
       endDrag();
       const to = first();
+      if (set && to && to !== from) { moveSetToEdge(from, nodeAt(layout.root, from).tabs.length, to, axis, 'before'); return; }
       if (to) apply({ type: 'dropTab', from, tab, to, axis, ratio: 0.5, side: 'before' });
     };
   }
@@ -606,8 +627,9 @@ function createRenderer({ core, registry, panels, root, onChange = () => {}, lay
       if (!draggedTab) return;
       ev.preventDefault();
       ev.stopPropagation();
-      const { path: from, index: tab } = draggedTab;
+      const { path: from, index: tab, set } = draggedTab;
       const { index: slot } = position(ev);
+      if (set) { endDrag(); if (from !== path) moveSetToArea(from, nodeAt(layout.root, from).tabs.length, path, slot); return; }
       // The core takes an insertion index after removal from the source area.
       const index = from === path && tab < slot ? slot - 1 : slot;
       endDrag();
@@ -897,6 +919,19 @@ function createRenderer({ core, registry, panels, root, onChange = () => {}, lay
     const box = el('div', 'uw-area'); box.dataset.path = path;
     allowAreaDrop(box, path, a);
     const bar = el('div', 'uw-tabs');
+    // dragging the empty part of the tab bar moves the whole set of tabs (only when there are several)
+    if (a.tabs.length > 1) {
+      bar.draggable = true;
+      bar.ondragstart = (ev) => {
+        const t = ev.target;
+        const cls = t && typeof t.className === 'string' ? t.className.split(' ') : [];
+        if (!(t === bar || cls.includes('uw-tabs') || cls.includes('uw-tab-list'))) return; // a tab drags by itself
+        draggedTab = { path, index: a.active, set: true };
+        ev.dataTransfer.effectAllowed = 'move';
+        ev.dataTransfer.setData('application/x-ui-web-tab', 'set');
+      };
+      bar.ondragend = endDrag;
+    }
     // double-click on an empty part of the tab bar: fold / unfold the area
     bar.ondblclick = (ev) => {
       const t = ev.target;

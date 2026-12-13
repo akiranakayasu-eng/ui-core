@@ -162,6 +162,24 @@ await page.evaluate(() => window.__test.run('layout.workspace.reset', {}));
   assert.ok((await area.boundingBox()).height > h1 * 2, 'double-click again unfolds');
   await page.evaluate(() => window.__test.run('layout.workspace.reset', {}));
 }
+// 2i. drag the empty tab bar of a multi-tab area: the whole set moves (here to the bottom edge of Properties)
+{
+  await page.evaluate(() => window.__test.run('layout.workspace.reset', {}));
+  const n0 = await areas();
+  const src = page.locator('.uw-area', { has: page.locator('.uw-tab.active', { hasText: 'Viewport' }) }).first();
+  const bar = await src.locator('.uw-tabs').boundingBox();
+  const target = await page.locator('.uw-area', { has: page.locator('.uw-tab.active', { hasText: 'Properties' }) }).first().boundingBox();
+  await page.mouse.move(bar.x + bar.width - 70, bar.y + bar.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(target.x + target.width / 2, target.y + target.height / 2, { steps: 6 });
+  await page.mouse.move(target.x + target.width / 2, target.y + target.height - 8, { steps: 6 });
+  await page.mouse.up();
+  const moved = page.locator('.uw-area', { has: page.locator('.uw-tab', { hasText: 'Viewport' }) }).first();
+  assert.equal(await moved.locator('.uw-tab').count(), 2, 'both tabs (Viewport, Widgets) moved together');
+  assert.ok((await moved.boundingBox()).y > target.y, 'the set landed below Properties');
+  assert.equal(await areas(), n0, 'the old area is gone, the new one exists');
+  await page.evaluate(() => window.__test.run('layout.workspace.reset', {}));
+}
 // 3. Join two areas, then move one tab out again (the reverse of Join)
 await page.evaluate(() => window.__test.run('layout.workspace.reset', {}));
 const base = await areas();

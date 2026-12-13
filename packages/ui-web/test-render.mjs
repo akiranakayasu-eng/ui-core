@@ -54,6 +54,7 @@ const core = {
     if (op.type === 'resize') nodeAt(next.root, op.split).ratio = op.ratio;
     else if (op.type === 'activate') nodeAt(next.root, op.area).active = op.index;
     else if (op.type === 'setCollapsed') nodeAt(next.root, op.area).collapsed = op.collapsed;
+    else if (op.type === 'moveTab' || op.type === 'dropTab') { /* chained single-tab moves of a whole set */ }
     else assert.fail('Missing mock response for ' + op.type);
     return next;
   },
@@ -334,6 +335,31 @@ assert.ok(disposes > beforeClose, 'panels of a closed area are disposed');
   const before = calls.length;
   bar.ondblclick({ target: tabs('a')[0] });
   assert.equal(calls.length, before, 'double-click on a tab does not fold');
+}
+{ // dragging the empty tab bar moves the whole tab set (order kept)
+  const l = structuredClone(l0);
+  r.setLayout(l);
+  const nb = nodeAt(l.root, 'b').tabs.length;
+  const bar = find(pane('b'), (n) => n.className === 'uw-tabs');
+  assert.ok(nb >= 2 && bar.draggable, 'an area with several tabs can be dragged by its tab bar');
+  const box = pane('a');
+  box.getBoundingClientRect = () => ({ left: 0, top: 0, width: 200, height: 100 });
+  bar.ondragstart({ target: bar, dataTransfer: dragData });
+  const n0 = calls.length;
+  respond = (next) => next;
+  box.ondrop(event({ clientX: 100, clientY: 50 })); // centre: all tabs join area a, in order
+  const added = calls.slice(n0);
+  assert.equal(added.length, nb, 'one move per tab');
+  assert.deepEqual(added.map((c) => c.type), Array(nb).fill('moveTab'));
+  assert.deepEqual(added.map((c) => c.index), added.map((_, i) => nodeAt(l.root, 'a').tabs.length + i), 'tabs keep their order');
+  assert.ok(added.every((c) => c.tab === 0 && c.from === 'b' && c.to === 'a'));
+  bar.ondragstart({ target: bar, dataTransfer: dragData });
+  const n1 = calls.length;
+  respond = (next) => next;
+  box.ondrop(event({ clientX: 195, clientY: 50 })); // right edge: first tab makes the new area, the others follow into it
+  assert.equal(calls[n1].type, 'dropTab');
+  assert.equal(calls[n1 + 1].to, 'ab', 'the other tabs follow into the new area');
+  bar.ondragstart({ target: tabs('b')[0], dataTransfer: dragData });
 }
 { // minimum sizes and folded areas
   assert.equal(clampRatio(0.02, 1000, 160, 120), 0.16, 'the left side keeps its minimum');

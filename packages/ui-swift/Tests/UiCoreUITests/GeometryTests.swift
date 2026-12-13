@@ -1,4 +1,4 @@
-// Where areas and dividers are drawn, against SyncPlayer's shared numbers (vectors/layout-geometry-vectors.json)
+// Where areas and dividers are drawn, against the shared numbers (vectors/layout-geometry-vectors.json)
 // and a fill-the-window property over random trees.
 import XCTest
 @testable import UiCoreUI

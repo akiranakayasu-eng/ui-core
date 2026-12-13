@@ -1,5 +1,5 @@
 // Where each area and divider of a layout is drawn: pure arithmetic, so a test can check it without a window.
-// The same rule as SyncPlayer's `docs/design/layout-geometry-vectors.json` (copied to `vectors/`): the areas and the
+// The shared rule (`vectors/layout-geometry-vectors.json`, see vectors/README.md): the areas and the
 // dividers fill a width × height window with no gap and no overlap; each divider is `handle` thick and centred on the
 // split's ratio (the two sides give up half of it each).
 import CoreGraphics

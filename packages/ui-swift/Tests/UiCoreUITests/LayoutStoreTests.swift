@@ -80,6 +80,14 @@ final class LayoutStoreTests: XCTestCase {
         XCTAssertFalse(store.apply(["type": "closeTab", "area": "a", "index": 0]), "the required viewer cannot be closed")
     }
 
+    func testThemesAndDensity() {
+        XCTAssertEqual(UiTheme.light.density(.compact).headerHeight, 26)
+        XCTAssertEqual(UiTheme.light.density(.standard).headerHeight, 30)
+        XCTAssertEqual(UiTheme.dark.density(.roomy).headerHeight, 38)
+        XCTAssertEqual(UiTheme.contrastDark.borderWidth, 2)
+        XCTAssertEqual(UiTheme.light.borderWidth, 1)
+    }
+
     func testDropZonesAndOps() {
         let size = CGSize(width: 400, height: 300)
         XCTAssertEqual(DropZone.at(CGPoint(x: 200, y: 150), in: size), .center)

@@ -143,7 +143,7 @@ struct AreaView: View {
         }
         .background(theme.surface)
         .clipShape(RoundedRectangle(cornerRadius: theme.radius))
-        .overlay(RoundedRectangle(cornerRadius: theme.radius).stroke(theme.border, lineWidth: 1))
+        .overlay(RoundedRectangle(cornerRadius: theme.radius).stroke(theme.border, lineWidth: theme.borderWidth))
         .foregroundColor(theme.text)
         .font(theme.font)
         .accessibilityElement(children: .contain)

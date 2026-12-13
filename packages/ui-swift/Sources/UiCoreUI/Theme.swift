@@ -34,6 +34,7 @@ public struct UiTheme: Sendable {
     public var minAreaSize: CGFloat = 60
     public var font: Font = .system(size: 13)
     public var fontSmall: Font = .system(size: 11)
+    public var borderWidth: CGFloat = 1
 
     private static func rgb(_ hex: UInt32) -> Color {
         Color(red: Double((hex >> 16) & 0xff) / 255, green: Double((hex >> 8) & 0xff) / 255, blue: Double(hex & 0xff) / 255)
@@ -48,6 +49,30 @@ public struct UiTheme: Sendable {
         background: rgb(0x16171a), surface: rgb(0x212327), toolbar: rgb(0x2a2c31), border: rgb(0x393c43), borderStrong: rgb(0x565a64),
         text: rgb(0xe7e9ed), textDim: rgb(0x9ba2ad), hover: rgb(0x34373d), accent: rgb(0x5aa2ff), accentSoft: rgb(0x26364d),
         activeText: rgb(0xcfe2ff), focus: rgb(0x7db4ff), close: rgb(0xff9a8c))
+
+    /// High contrast (the same values as ui-web's `contrast` / `contrast-light` themes).
+    public static let contrastDark = UiTheme(
+        background: rgb(0x000000), surface: rgb(0x000000), toolbar: rgb(0x0a0a0a), border: rgb(0xffffff), borderStrong: rgb(0xffffff),
+        text: rgb(0xffffff), textDim: rgb(0xe0e0e0), hover: rgb(0x2b2b2b), accent: rgb(0x5fd0ff), accentSoft: rgb(0x00334d),
+        activeText: rgb(0xffffff), focus: rgb(0xffe14d), close: rgb(0xff8f85), borderWidth: 2)
+
+    public static let contrastLight = UiTheme(
+        background: rgb(0xffffff), surface: rgb(0xffffff), toolbar: rgb(0xf5f5f5), border: rgb(0x000000), borderStrong: rgb(0x000000),
+        text: rgb(0x000000), textDim: rgb(0x1f1f1f), hover: rgb(0xe0e0e0), accent: rgb(0x00408c), accentSoft: rgb(0xcfe3ff),
+        activeText: rgb(0x000000), focus: rgb(0x7a3d00), close: rgb(0x8a0000), borderWidth: 2)
+
+    public enum Density: Sendable { case compact, standard, roomy }
+
+    /// The same colours with the header height, spacing and type of a density (compact 26 / standard 30 / roomy 38 points).
+    public func density(_ d: Density) -> UiTheme {
+        var t = self
+        switch d {
+        case .compact: t.headerHeight = 26; t.space1 = 2; t.space2 = 6; t.font = .system(size: 12)
+        case .standard: break
+        case .roomy: t.headerHeight = 38; t.space1 = 6; t.space2 = 12; t.font = .system(size: 14)
+        }
+        return t
+    }
 
     public static func standard(_ scheme: ColorScheme) -> UiTheme { scheme == .dark ? .dark : .light }
 }

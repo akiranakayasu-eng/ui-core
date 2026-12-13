@@ -89,7 +89,7 @@ h4{margin:8px 0 4px;font-size:13px;font-weight:600}
   --uw-radius-sm: 4px;
   --uw-gap: 0.25rem;
   --uw-pad: 0.375rem;
-  --uw-header-h: 2rem;
+  --uw-header-h: max(2rem, 30px);
   --uw-font: 0.8125rem;
   --uw-font-small: 0.6875rem;
   --uw-divider: 6px;       /* visible gap between areas; the grab area is wider (see .uw-divider::before) */
@@ -116,8 +116,8 @@ h4{margin:8px 0 4px;font-size:13px;font-weight:600}
 }
 
 /* density: set data-uw-density="compact" | "roomy" on any ancestor (default is the standard one) */
-[data-uw-density='compact'] { --uw-header-h: 1.625rem; --uw-pad: 0.25rem; --uw-gap: 0.125rem; --uw-font: 0.75rem; }
-[data-uw-density='roomy'] { --uw-header-h: 2.5rem; --uw-pad: 0.625rem; --uw-gap: 0.375rem; --uw-font: 0.875rem; }
+[data-uw-density='compact'] { --uw-header-h: max(1.625rem, 26px); --uw-pad: 0.25rem; --uw-gap: 0.125rem; --uw-font: 0.75rem; }
+[data-uw-density='roomy'] { --uw-header-h: max(2.5rem, 38px); --uw-pad: 0.625rem; --uw-gap: 0.375rem; --uw-font: 0.875rem; }
 
 /* high contrast: data-uw-theme="contrast" (dark) or "contrast-light"; also follows prefers-contrast: more */
 [data-uw-theme='contrast'], [data-uw-theme='contrast-light'] {

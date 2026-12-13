@@ -253,6 +253,7 @@ await page.evaluate(() => window.__test.run('layout.workspace.reset', {}));
   // opacity number in Properties
   const op0 = await page.evaluate(() => window.__test.objs[window.__test.sel].p.opacity);
   const fo = page.locator('#uiweb input[data-pt="opacity"]').first();
+  await fo.scrollIntoViewIfNeeded();
   const ob = await fo.boundingBox();
   await page.mouse.move(ob.x + ob.width / 2, ob.y + ob.height / 2); await page.mouse.down();
   await page.mouse.move(ob.x + ob.width / 2 - 30, ob.y + ob.height / 2, { steps: 6 }); await page.mouse.up();

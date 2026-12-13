@@ -376,3 +376,6 @@
 .uw-dirico-left { background: linear-gradient(to left, transparent 50%, currentColor 50%); }
 .uw-dirico-bottom { background: linear-gradient(to bottom, transparent 50%, currentColor 50%); }
 .uw-dirico-top { background: linear-gradient(to top, transparent 50%, currentColor 50%); }
+
+/* the chosen direction of "add panel" stays highlighted */
+.uw-adddirs .uw-dir.uw-dir-on { background: var(--uw-accent); color: var(--uw-accent-text, #fff); border-color: var(--uw-accent); }

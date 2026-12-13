@@ -329,6 +329,8 @@ export function createRenderer({ core, registry, panels, root, onChange = () => 
     const cls = (ax, side) => `uw-split-${ax}${side === 'before' ? '-before' : ''}`;
     const addRows = (into) => {
       let axis = 'h', side = 'after';
+      const dirButtons = [];
+      const DIRNAME = { right: ['右', 'on the right'], left: ['左', 'on the left'], top: ['上', 'above'], bottom: ['下', 'below'] };
       const kindPick = picker('uw-add', 'どのパネルを追加する？', 'Which panel?', (kind) => apply(side === 'before'
         ? { type: 'split', area: path, axis, ratio: 0.5, kind, side }
         : { type: 'split', area: path, axis, ratio: 0.5, kind }));
@@ -353,7 +355,14 @@ export function createRenderer({ core, registry, panels, root, onChange = () => 
         b.type = 'button';
         named(b, ja, en);
         b.disabled = kinds.length === 0;
-        b.onclick = () => { axis = ax; side = sd; kindPick.hidden = false; kindPick.focus?.(); };
+        b.setAttribute('aria-pressed', 'false');
+        dirButtons.push(b);
+        b.onclick = () => {
+          axis = ax; side = sd; kindPick.hidden = false; kindPick.focus?.();
+          for (const x of dirButtons) { const on = x === b; x.setAttribute('aria-pressed', String(on)); x.className = x.className.replace(' uw-dir-on', '') + (on ? ' uw-dir-on' : ''); }
+          const first = kindPick.children?.[0];
+          if (first) first.textContent = `${DIRNAME[dirName][0]}に追加するパネルは？ / Panel to add ${DIRNAME[dirName][1]}?`;
+        };
         r.append(b);
       }
       into.append(r);

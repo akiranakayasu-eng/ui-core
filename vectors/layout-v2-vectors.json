@@ -2618,6 +2618,94 @@
     "kind": "stack"
    },
    "expect": null
+  },
+  {
+   "name": "moveTab keeps tab ids, the folded flags and the source's shown tab",
+   "input": {
+    "version": 2,
+    "root": {
+     "axis": "h",
+     "ratio": 0.5,
+     "a": {
+      "tabs": [
+       {
+        "id": "t1",
+        "kind": "viewer"
+       },
+       {
+        "id": "t5",
+        "kind": "stack"
+       }
+      ],
+      "active": 0,
+      "collapsed": true
+     },
+     "b": {
+      "tabs": [
+       {
+        "id": "t2",
+        "kind": "stack"
+       },
+       {
+        "id": "t3",
+        "kind": "debug"
+       },
+       {
+        "id": "t4",
+        "kind": "viewer"
+       }
+      ],
+      "active": 2,
+      "collapsed": true
+     }
+    }
+   },
+   "op": {
+    "type": "moveTab",
+    "from": "b",
+    "tab": 0,
+    "to": "a",
+    "index": 1
+   },
+   "expect": {
+    "version": 2,
+    "root": {
+     "axis": "h",
+     "ratio": 0.5,
+     "a": {
+      "tabs": [
+       {
+        "id": "t1",
+        "kind": "viewer"
+       },
+       {
+        "id": "t2",
+        "kind": "stack"
+       },
+       {
+        "id": "t5",
+        "kind": "stack"
+       }
+      ],
+      "active": 1,
+      "collapsed": true
+     },
+     "b": {
+      "tabs": [
+       {
+        "id": "t3",
+        "kind": "debug"
+       },
+       {
+        "id": "t4",
+        "kind": "viewer"
+       }
+      ],
+      "active": 1,
+      "collapsed": true
+     }
+    }
+   }
   }
  ],
  "validate": [

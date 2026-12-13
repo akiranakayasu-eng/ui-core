@@ -27,7 +27,7 @@ assert.ok(await page.$('#uiweb .uw-tab.active:text("History")'), 'the area shows
 for (const [cls, axis] of [['uw-split-h-before', 'h'], ['uw-split-v-before', 'v']]) {
   await page.evaluate(() => window.__test.run('layout.workspace.reset', {}));
   const n = await areas();
-  await page.locator('.uw-area').first().locator('.uw-kind-btn').click();
+  await page.locator('.uw-area').first().locator('.uw-more-btn:not(.uw-kind-btn)').click();
   await page.locator(`.uw-more[open] .${cls}`).click();
   await page.locator('.uw-more[open] .uw-add').selectOption('properties');
   assert.equal(await areas(), n + 1, `${cls}: one more area`);
@@ -35,6 +35,44 @@ for (const [cls, axis] of [['uw-split-h-before', 'h'], ['uw-split-v-before', 'v'
   const find = (n) => (n.axis ? [n.a, n.b].map(find).find(Boolean) : null);
   const first = await page.evaluate(() => { let n = window.__test.layout.root; while (n.axis) n = n.a; return n.tabs[0]; });
   assert.equal(first, 'properties', `${cls}: the new panel is the first child (left / above)`);
+}
+// 2b. a kind that may exist once and is in use elsewhere swaps places; refused close says why; no horizontal scrollbar
+await page.evaluate(() => window.__test.run('layout.workspace.reset', {}));
+{
+  const snap = () => page.evaluate(() => { const out = []; const w = (n, p) => n.axis ? (w(n.a, p + 'a'), w(n.b, p + 'b')) : out.push(p + ':' + n.tabs.map((t) => t.kind || t).join(',')); w(window.__test.layout.root, ''); return out.join(' | '); });
+  const first = page.locator('.uw-area').first();
+  await first.locator('.uw-kind-btn').click();
+  const menu = page.locator('.uw-more[open] > .uw-controls');
+  assert.ok(await menu.evaluate((m) => m.scrollWidth <= m.clientWidth + 1), 'no horizontal scrollbar in the type menu');
+  const row = menu.locator('.uw-kindrow[data-kind="keymap"]');
+  const before2 = await snap();
+  if (await row.count() && await row.isEnabled()) { await row.click(); assert.notEqual(await snap(), before2, 'swap changed the layout'); }
+  await page.keyboard.press('Escape');
+  const vpArea = page.locator('.uw-area', { has: page.locator('.uw-tab.active', { hasText: 'Viewport' }) }).first();
+  await vpArea.locator('.uw-more-btn:not(.uw-kind-btn)').click();
+  const close = page.locator('.uw-more[open] .uw-close');
+  if (await close.isDisabled()) assert.ok(await page.locator('.uw-more[open] .uw-close .uw-why').count(), 'a disabled close shows its reason');
+  await page.keyboard.press('Escape');
+}
+// 2c. drag a tab onto an area edge / centre / divider (drop band shows the target); tab id and content stay
+await page.evaluate(() => window.__test.run('layout.workspace.reset', {}));
+{
+  const n0 = await areas();
+  const gallery = page.locator('.uw-tab', { hasText: 'Widgets' }).first();
+  const target = page.locator('.uw-area', { has: page.locator('.uw-tab.active', { hasText: 'Properties' }) }).first();
+  const tb = await target.boundingBox();
+  // hover near the bottom edge: a band appears
+  await gallery.hover();
+  await page.mouse.down();
+  await page.mouse.move(tb.x + tb.width / 2, tb.y + tb.height / 2, { steps: 5 });
+  await page.mouse.move(tb.x + tb.width / 2, tb.y + tb.height - 8, { steps: 5 });
+  assert.ok(await page.locator('.uw-dropband').count(), 'a drop band shows while dragging over an edge');
+  await page.mouse.up();
+  assert.equal(await areas(), n0 + 1, 'edge drop: one more area');
+  const alone = page.locator('.uw-area', { has: page.locator('.uw-tab.active', { hasText: 'Widgets' }) }).first();
+  assert.equal(await alone.locator('.uw-tab').count(), 1, 'the dropped tab sits alone in its new area');
+  assert.ok((await alone.boundingBox()).y > tb.y, 'the new area is below the Properties area');
+  assert.equal(await page.locator('.uw-dropband').count(), 0, 'the band goes away after the drop');
 }
 // 3. Join two areas, then move one tab out again (the reverse of Join)
 await page.evaluate(() => window.__test.run('layout.workspace.reset', {}));

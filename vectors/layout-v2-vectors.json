@@ -1396,6 +1396,334 @@
     "ratio": 0.5
    },
    "expect": null
+  },
+  {
+   "name": "dropTab moves a tab to the bottom edge of another area, keeping its id",
+   "input": {
+    "version": 2,
+    "root": {
+     "axis": "h",
+     "ratio": 0.5,
+     "a": {
+      "tabs": [
+       {
+        "id": "t1",
+        "kind": "viewer"
+       }
+      ],
+      "active": 0,
+      "collapsed": false
+     },
+     "b": {
+      "tabs": [
+       {
+        "id": "t2",
+        "kind": "stack"
+       },
+       {
+        "id": "t3",
+        "kind": "debug"
+       }
+      ],
+      "active": 0,
+      "collapsed": false
+     }
+    }
+   },
+   "op": {
+    "type": "dropTab",
+    "from": "b",
+    "tab": 1,
+    "to": "a",
+    "axis": "v",
+    "ratio": 0.5
+   },
+   "expect": {
+    "version": 2,
+    "root": {
+     "axis": "h",
+     "ratio": 0.5,
+     "a": {
+      "axis": "v",
+      "ratio": 0.5,
+      "a": {
+       "tabs": [
+        {
+         "id": "t1",
+         "kind": "viewer"
+        }
+       ],
+       "active": 0,
+       "collapsed": false
+      },
+      "b": {
+       "tabs": [
+        {
+         "id": "t3",
+         "kind": "debug"
+        }
+       ],
+       "active": 0,
+       "collapsed": false
+      }
+     },
+     "b": {
+      "tabs": [
+       {
+        "id": "t2",
+        "kind": "stack"
+       }
+      ],
+      "active": 0,
+      "collapsed": false
+     }
+    }
+   }
+  },
+  {
+   "name": "dropTab from a one-tab area removes that area and puts the tab beside the target (left)",
+   "input": {
+    "version": 2,
+    "root": {
+     "axis": "h",
+     "ratio": 0.5,
+     "a": {
+      "tabs": [
+       {
+        "id": "t1",
+        "kind": "viewer"
+       }
+      ],
+      "active": 0,
+      "collapsed": false
+     },
+     "b": {
+      "tabs": [
+       {
+        "id": "t2",
+        "kind": "stack"
+       },
+       {
+        "id": "t3",
+        "kind": "debug"
+       }
+      ],
+      "active": 0,
+      "collapsed": false
+     }
+    }
+   },
+   "op": {
+    "type": "dropTab",
+    "from": "a",
+    "tab": 0,
+    "to": "b",
+    "axis": "h",
+    "ratio": 0.3,
+    "side": "before"
+   },
+   "expect": {
+    "version": 2,
+    "root": {
+     "axis": "h",
+     "ratio": 0.3,
+     "a": {
+      "tabs": [
+       {
+        "id": "t1",
+        "kind": "viewer"
+       }
+      ],
+      "active": 0,
+      "collapsed": false
+     },
+     "b": {
+      "tabs": [
+       {
+        "id": "t2",
+        "kind": "stack"
+       },
+       {
+        "id": "t3",
+        "kind": "debug"
+       }
+      ],
+      "active": 0,
+      "collapsed": false
+     }
+    }
+   }
+  },
+  {
+   "name": "dropTab inside the same area works like splitTab",
+   "input": {
+    "version": 2,
+    "root": {
+     "axis": "h",
+     "ratio": 0.5,
+     "a": {
+      "tabs": [
+       {
+        "id": "t1",
+        "kind": "viewer"
+       }
+      ],
+      "active": 0,
+      "collapsed": false
+     },
+     "b": {
+      "tabs": [
+       {
+        "id": "t2",
+        "kind": "stack"
+       },
+       {
+        "id": "t3",
+        "kind": "debug"
+       }
+      ],
+      "active": 0,
+      "collapsed": false
+     }
+    }
+   },
+   "op": {
+    "type": "dropTab",
+    "from": "b",
+    "tab": 0,
+    "to": "b",
+    "axis": "v",
+    "ratio": 0.5,
+    "side": "before"
+   },
+   "expect": {
+    "version": 2,
+    "root": {
+     "axis": "h",
+     "ratio": 0.5,
+     "a": {
+      "tabs": [
+       {
+        "id": "t1",
+        "kind": "viewer"
+       }
+      ],
+      "active": 0,
+      "collapsed": false
+     },
+     "b": {
+      "axis": "v",
+      "ratio": 0.5,
+      "a": {
+       "tabs": [
+        {
+         "id": "t2",
+         "kind": "stack"
+        }
+       ],
+       "active": 0,
+       "collapsed": false
+      },
+      "b": {
+       "tabs": [
+        {
+         "id": "t3",
+         "kind": "debug"
+        }
+       ],
+       "active": 0,
+       "collapsed": false
+      }
+     }
+    }
+   }
+  },
+  {
+   "name": "dropTab refuses a tab index that does not exist",
+   "input": {
+    "version": 2,
+    "root": {
+     "axis": "h",
+     "ratio": 0.5,
+     "a": {
+      "tabs": [
+       {
+        "id": "t1",
+        "kind": "viewer"
+       }
+      ],
+      "active": 0,
+      "collapsed": false
+     },
+     "b": {
+      "tabs": [
+       {
+        "id": "t2",
+        "kind": "stack"
+       },
+       {
+        "id": "t3",
+        "kind": "debug"
+       }
+      ],
+      "active": 0,
+      "collapsed": false
+     }
+    }
+   },
+   "op": {
+    "type": "dropTab",
+    "from": "b",
+    "tab": 5,
+    "to": "a",
+    "axis": "h",
+    "ratio": 0.5
+   },
+   "expect": null
+  },
+  {
+   "name": "dropTab refuses an unknown side",
+   "input": {
+    "version": 2,
+    "root": {
+     "axis": "h",
+     "ratio": 0.5,
+     "a": {
+      "tabs": [
+       {
+        "id": "t1",
+        "kind": "viewer"
+       }
+      ],
+      "active": 0,
+      "collapsed": false
+     },
+     "b": {
+      "tabs": [
+       {
+        "id": "t2",
+        "kind": "stack"
+       },
+       {
+        "id": "t3",
+        "kind": "debug"
+       }
+      ],
+      "active": 0,
+      "collapsed": false
+     }
+    }
+   },
+   "op": {
+    "type": "dropTab",
+    "from": "b",
+    "tab": 0,
+    "to": "a",
+    "axis": "h",
+    "ratio": 0.5,
+    "side": "middle"
+   },
+   "expect": null
   }
  ],
  "validate": [

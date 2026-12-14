@@ -61,6 +61,26 @@ public struct UiTheme: Sendable {
         text: rgb(0x000000), textDim: rgb(0x1f1f1f), hover: rgb(0xe0e0e0), accent: rgb(0x00408c), accentSoft: rgb(0xcfe3ff),
         activeText: rgb(0x000000), focus: rgb(0x7a3d00), close: rgb(0x8a0000), borderWidth: 2)
 
+
+    /// A flat neutral-grey look in the style of Blender: dim grey panels on a darker gap, thin grey outlines, 5 pt corners,
+    /// and one solid accent for the chosen tab or row (dark text on it). The app passes its own accent
+    /// (for example orange, or green for a master); nothing about the app lives here.
+    public static func neutralGrey(dark isDark: Bool, accent: UInt32 = 0xe87d0d) -> UiTheme {
+        var t: UiTheme = isDark ? .dark : .light
+        if isDark {
+            t.background = rgb(0x161616); t.surface = rgb(0x303030); t.toolbar = rgb(0x3d3d3d)
+            t.border = rgb(0x424242); t.borderStrong = rgb(0x6b6b6b); t.hover = rgb(0x545454)
+            t.text = rgb(0xe6e6e6); t.textDim = rgb(0xa8a8a8); t.activeText = rgb(0x111111)
+        } else {
+            t.background = rgb(0x9a9a9a); t.surface = rgb(0xd6d6d6); t.toolbar = rgb(0xc6c6c6)
+            t.border = rgb(0xb0b0b0); t.borderStrong = rgb(0x7a7a7a); t.hover = rgb(0xf2f2f2)
+            t.text = rgb(0x1a1a1a); t.textDim = rgb(0x555555); t.activeText = rgb(0x111111)
+        }
+        t.accent = rgb(accent); t.accentSoft = rgb(accent); t.focus = rgb(accent)
+        t.radius = 5
+        return t
+    }
+
     public enum Density: Sendable { case compact, standard, roomy }
 
     /// The same colours with the header height, spacing and type of a density (compact 26 / standard 30 / roomy 38 points).

@@ -84,6 +84,8 @@ final class LayoutStoreTests: XCTestCase {
         XCTAssertEqual(UiTheme.light.density(.compact).headerHeight, 26)
         XCTAssertEqual(UiTheme.light.density(.standard).headerHeight, 30)
         XCTAssertEqual(UiTheme.dark.density(.roomy).headerHeight, 38)
+        XCTAssertEqual(UiTheme.neutralGrey(dark: true).radius, 5)
+        XCTAssertEqual(UiTheme.neutralGrey(dark: false).density(.compact).headerHeight, 26)
         XCTAssertEqual(UiTheme.contrastDark.borderWidth, 2)
         XCTAssertEqual(UiTheme.light.borderWidth, 1)
     }

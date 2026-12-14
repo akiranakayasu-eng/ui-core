@@ -599,6 +599,8 @@ h4{margin:8px 0 4px;font-size:13px;font-weight:600}
 .uw-ctl-dot { inline-size: 0.5rem; block-size: 0.5rem; border-radius: 50%; box-sizing: border-box; border: 1px solid currentColor; background: transparent; flex: 0 0 auto; }
 .uw-ctl-on .uw-ctl-dot { background: currentColor; }
 .uw-ctl-choice { padding-inline-end: 0; }
+.uw-ctl-label { display: inline-flex; flex-direction: column; align-items: flex-start; }
+.uw-ctl-label::after { content: attr(data-widest); height: 0; overflow: hidden; visibility: hidden; white-space: nowrap; }
 .uw-ctl-caret { align-self: stretch; display: inline-flex; align-items: center; padding: 0 0.25rem; margin-inline-start: 0.25rem; border-inline-start: 1px solid var(--uw-border-control); font-size: 0.75em; }
 .uw-ctl:focus-visible, .uw-ctl-opt:focus-visible { outline: 2px solid var(--uw-focus); outline-offset: 1px; }
 .uw-ctl-wrap { position: relative; display: inline-flex; }
@@ -1603,11 +1605,11 @@ function createChoiceButton(opts) {
   const caret = doc.createElement('span'); caret.className = 'uw-ctl-caret'; caret.textContent = '▾'; caret.setAttribute('aria-hidden', 'true');
   b.append(label, caret);
   b.setAttribute('aria-haspopup', 'listbox'); b.setAttribute('aria-expanded', 'false');
-  const hint = pick(lang, 'クリックで次へ、長押しか Alt+↓ で一覧', 'click = next, hold or Alt+↓ = list');
+  const hint = pick(lang, 'クリックで一覧を開いて選ぶ', 'click to open the list and pick');
   b.title = opts.title ? `${opts.title} — ${hint}` : hint;
   let value = opts.value, list = null;
   const options = () => opts.options;
-  const show = () => { const o = options().find((x) => x.value === value); label.textContent = o ? o.label : ''; b.dataset.value = String(value); };
+  const show = () => { const o = options().find((x) => x.value === value); label.textContent = o ? o.label : ''; label.className = 'uw-ctl-label'; label.dataset.widest = options().reduce((m, x) => (String(x.label).length > m.length ? String(x.label) : m), ''); b.dataset.value = String(value); }; // the widest label is reserved (rule STAB1): the button never changes width when the value changes
   const set = (v) => { if (v === value) return; value = v; show(); opts.onChange(v); };
   function close() {
     if (!list) return;

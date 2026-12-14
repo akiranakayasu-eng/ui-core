@@ -19,6 +19,8 @@ public struct UiTheme: Sendable {
     public var toolbar: Color
     /// A button's face: lighter than the header or menu it sits on, so it reads as a button.
     public var buttonFill: Color
+    /// Text on a solid accent fill (a toggle that is on).
+    public var onAccent: Color
     public var border: Color
     public var borderStrong: Color
     public var text: Color
@@ -43,23 +45,23 @@ public struct UiTheme: Sendable {
     }
 
     public static let light = UiTheme(
-        background: rgb(0xe9ebef), surface: rgb(0xffffff), toolbar: rgb(0xf1f2f5), buttonFill: rgb(0xffffff), border: rgb(0xd3d7de), borderStrong: rgb(0xaab1bd),
+        background: rgb(0xe9ebef), surface: rgb(0xffffff), toolbar: rgb(0xf1f2f5), buttonFill: rgb(0xffffff), onAccent: rgb(0xffffff), border: rgb(0xd3d7de), borderStrong: rgb(0xaab1bd),
         text: rgb(0x1c2027), textDim: rgb(0x5d6573), hover: rgb(0xe4e7ec), accent: rgb(0x1f6feb), accentSoft: rgb(0xdbe8fd),
         activeText: rgb(0x0f3f8f), focus: rgb(0x1f6feb), close: rgb(0xb3382a))
 
     public static let dark = UiTheme(
-        background: rgb(0x16171a), surface: rgb(0x212327), toolbar: rgb(0x2a2c31), buttonFill: rgb(0x31343a), border: rgb(0x393c43), borderStrong: rgb(0x565a64),
+        background: rgb(0x16171a), surface: rgb(0x212327), toolbar: rgb(0x2a2c31), buttonFill: rgb(0x31343a), onAccent: rgb(0x0b1220), border: rgb(0x393c43), borderStrong: rgb(0x565a64),
         text: rgb(0xe7e9ed), textDim: rgb(0x9ba2ad), hover: rgb(0x34373d), accent: rgb(0x5aa2ff), accentSoft: rgb(0x26364d),
         activeText: rgb(0xcfe2ff), focus: rgb(0x7db4ff), close: rgb(0xff9a8c))
 
     /// High contrast (the same values as ui-web's `contrast` / `contrast-light` themes).
     public static let contrastDark = UiTheme(
-        background: rgb(0x000000), surface: rgb(0x000000), toolbar: rgb(0x0a0a0a), buttonFill: rgb(0x1f1f1f), border: rgb(0xffffff), borderStrong: rgb(0xffffff),
+        background: rgb(0x000000), surface: rgb(0x000000), toolbar: rgb(0x0a0a0a), buttonFill: rgb(0x1f1f1f), onAccent: rgb(0x000000), border: rgb(0xffffff), borderStrong: rgb(0xffffff),
         text: rgb(0xffffff), textDim: rgb(0xe0e0e0), hover: rgb(0x2b2b2b), accent: rgb(0x5fd0ff), accentSoft: rgb(0x00334d),
         activeText: rgb(0xffffff), focus: rgb(0xffe14d), close: rgb(0xff8f85), borderWidth: 2)
 
     public static let contrastLight = UiTheme(
-        background: rgb(0xffffff), surface: rgb(0xffffff), toolbar: rgb(0xf5f5f5), buttonFill: rgb(0xffffff), border: rgb(0x000000), borderStrong: rgb(0x000000),
+        background: rgb(0xffffff), surface: rgb(0xffffff), toolbar: rgb(0xf5f5f5), buttonFill: rgb(0xffffff), onAccent: rgb(0xffffff), border: rgb(0x000000), borderStrong: rgb(0x000000),
         text: rgb(0x000000), textDim: rgb(0x1f1f1f), hover: rgb(0xe0e0e0), accent: rgb(0x00408c), accentSoft: rgb(0xcfe3ff),
         activeText: rgb(0x000000), focus: rgb(0x7a3d00), close: rgb(0x8a0000), borderWidth: 2)
 
@@ -78,7 +80,7 @@ public struct UiTheme: Sendable {
             t.border = rgb(0xb0b0b0); t.borderStrong = rgb(0x7a7a7a); t.hover = rgb(0xf2f2f2)
             t.text = rgb(0x1a1a1a); t.textDim = rgb(0x555555); t.activeText = rgb(0x111111)
         }
-        t.accent = rgb(accent); t.accentSoft = rgb(accent); t.focus = rgb(accent)
+        t.accent = rgb(accent); t.onAccent = rgb(0x111111); t.accentSoft = rgb(accent); t.focus = rgb(accent)
         t.radius = 5
         return t
     }
@@ -127,5 +129,84 @@ private struct UiButtonBody: View {
             .offset(y: configuration.isPressed ? 1 : 0)
             .opacity(enabled ? 1 : 0.55)
             .onHover { hovering = $0 }
+    }
+}
+
+/// A toggle (rule BTN2): flat when off; accent fill, a lit dot and `onAccent` text when on.
+public struct UiToggleStyle: ButtonStyle {
+    public var theme: UiTheme
+    public var isOn: Bool
+    public init(theme: UiTheme, isOn: Bool) { self.theme = theme; self.isOn = isOn }
+    public func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 4) {
+            Circle().fill(isOn ? theme.onAccent : Color.clear)
+                .overlay(Circle().stroke(isOn ? theme.onAccent : theme.text, lineWidth: 1)).frame(width: 8, height: 8)
+            configuration.label
+        }
+        .padding(.horizontal, 8).frame(minHeight: 24)
+        .foregroundColor(isOn ? theme.onAccent : theme.text)
+        .background(isOn ? theme.accent : (configuration.isPressed ? theme.hover : Color.clear))
+        .overlay(RoundedRectangle(cornerRadius: theme.radius / 2).stroke(isOn ? theme.accent : theme.borderStrong, lineWidth: theme.borderWidth))
+        .clipShape(RoundedRectangle(cornerRadius: theme.radius / 2))
+        .accessibilityAddTraits(isOn ? [.isSelected] : [])
+    }
+}
+
+/// A choice of three or more (rule BTN2): raised, shows the current choice and a ▾ tab. A tap steps to the next choice;
+/// holding (0.45 s) or ⌥↓ opens the list to pick directly.
+public struct UiChoiceButton<Value: Hashable>: View {
+    public var theme: UiTheme
+    public var options: [(value: Value, label: String)]
+    @Binding public var value: Value
+    @State private var open = false
+    @State private var hovering = false
+    public init(theme: UiTheme, options: [(value: Value, label: String)], value: Binding<Value>) {
+        self.theme = theme; self.options = options; self._value = value
+    }
+    private var index: Int { options.firstIndex { $0.value == value } ?? 0 }
+    /// The choice after stepping `dir` from `current`, wrapping at both ends (nil when there are no options).
+    public static func step(_ options: [(value: Value, label: String)], from current: Value, _ dir: Int) -> Value? {
+        guard !options.isEmpty else { return nil }
+        let i = options.firstIndex { $0.value == current } ?? 0
+        return options[(i + dir + options.count) % options.count].value
+    }
+    public var body: some View {
+        HStack(spacing: 0) {
+            Text(options.indices.contains(index) ? options[index].label : "").padding(.horizontal, 8)
+            Text("▾").font(.system(size: 9)).padding(.horizontal, 4).frame(maxHeight: .infinity)
+                .overlay(Rectangle().fill(theme.borderStrong).frame(width: theme.borderWidth), alignment: .leading)
+        }
+        .frame(minHeight: 24)
+        .foregroundColor(theme.text)
+        .background(hovering ? theme.hover : theme.buttonFill)
+        .overlay(RoundedRectangle(cornerRadius: theme.radius / 2).stroke(hovering ? theme.accent : theme.borderStrong, lineWidth: theme.borderWidth))
+        .clipShape(RoundedRectangle(cornerRadius: theme.radius / 2))
+        .shadow(color: theme.borderStrong.opacity(0.6), radius: 0, x: 0, y: 1)
+        .onHover { hovering = $0 }
+        .contentShape(Rectangle())
+        .onTapGesture { if let v = Self.step(options, from: value, 1) { value = v } }
+        .onLongPressGesture(minimumDuration: 0.45) { open = true }
+        .popover(isPresented: $open, arrowEdge: .bottom) {
+            VStack(alignment: .leading, spacing: 2) {
+                ForEach(options.indices, id: \.self) { i in
+                    Button(action: { value = options[i].value; open = false }) {
+                        HStack(spacing: 6) {
+                            Text(options[i].value == value ? "✓" : "").frame(width: 12)
+                            Text(options[i].label)
+                            Spacer(minLength: 0)
+                        }
+                        .padding(.horizontal, 8).frame(minHeight: 24)
+                        .foregroundColor(options[i].value == value ? theme.onAccent : theme.text)
+                        .background(options[i].value == value ? theme.accent : Color.clear)
+                        .clipShape(RoundedRectangle(cornerRadius: theme.radius / 2))
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(4)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(options.indices.contains(index) ? options[index].label : "")
+        .accessibilityAddTraits(.isButton)
     }
 }

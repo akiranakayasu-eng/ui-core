@@ -3,6 +3,8 @@
 [日本語](#日本語) | [English](#english)
 
 ## 日本語
+### 0.14.0
+- ui-web / ui-swift: 操作部品の 3 種（規則 BTN2）。`controls.js` に `createActionButton`（浮いた見た目・1 回動作）、`createToggleButton`（入で強調色の塗りとランプ、`aria-pressed`）、`createChoiceButton`（3 種以上。▾つき。クリックで順送り、長押し 0.45 秒か Alt+↓ で一覧）、`nextChoice`。すべて `data-kind` つき。新トークン `--uw-on-accent`（Swift は `UiTheme.onAccent`）。Swift は `UiToggleStyle`・`UiChoiceButton`（Alt+↓ は未対応）。試験アプリに 3 種の実例、試験 `scripts/ui-web-controls.mjs`、仕様 `docs/spec/controls.md`。核の変更なし。
 ### 0.13.2
 - ui-web / ui-swift: パネルの操作ボタン（タブ行の ⤢・⇉・⌗ などの `.uw-pa`、⋯ とパネル種類のボタン、折りたたみ、⋯ メニューの各行 `.uw-act`）がボタンに見えるようにする。枠（`--uw-border-control`）と、周囲より明るい面（新トークン `--uw-button-bg`、Swift は `UiTheme.buttonFill`）、高さ 24px 以上、ホバー（枠がアクセント色）と押下（面が変わり 1px 沈む）の変化。Swift は `UiButtonStyle` を追加。核の変更なし。
 ### 0.13.1
@@ -105,6 +107,8 @@
 - アプリは版を固定して取り込む。互換が切れる変更は major を上げ、ここに移行手順を書く。
 
 ## English
+### 0.14.0
+- ui-web / ui-swift: the three small controls (rule BTN2). `controls.js` adds `createActionButton` (raised, acts once), `createToggleButton` (accent fill and a lit dot when on, `aria-pressed`), `createChoiceButton` (three or more; ▾ tab; a click steps, holding 0.45 s or Alt+↓ opens the list) and `nextChoice`; all carry `data-kind`. New token `--uw-on-accent` (Swift `UiTheme.onAccent`). Swift adds `UiToggleStyle` and `UiChoiceButton` (no Alt+↓ yet). The test app shows all three, tested by `scripts/ui-web-controls.mjs`; spec in `docs/spec/controls.md`. No core change.
 ### 0.13.2
 - ui-web / ui-swift: panel buttons now look like buttons: the tab-row actions (`.uw-pa`, e.g. ⤢ ⇉ ⌗), the ⋯ and panel-type buttons, the fold button and every row of the ⋯ menu (`.uw-act`) get an outline (`--uw-border-control`), a face lighter than its surroundings (new token `--uw-button-bg`; Swift `UiTheme.buttonFill`), a height of at least 24px, and visible hover (accent outline) and press (face changes, sinks 1px) states. Swift adds `UiButtonStyle`. No core change.
 ### 0.13.1

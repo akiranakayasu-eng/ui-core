@@ -14,3 +14,15 @@ assert.equal(keyValue('ArrowUp', 0.995, d), 1, 'clamped');
 assert.equal(keyValue('a', 0.5, d), null);
 assert.equal(scrubValue(10, 8, { min: 0, max: 100, step: 1 }), 12);
 console.log('ui-web widgets: ok');
+
+// controls.js: stepping through a choice list (rule BTN2)
+{
+  const { nextChoice } = await import('./controls.js');
+  const o = [{ value: 'a' }, { value: 'b' }, { value: 'c' }];
+  assert.equal(nextChoice(o, 'a', 1), 1);
+  assert.equal(nextChoice(o, 'c', 1), 0);
+  assert.equal(nextChoice(o, 'a', -1), 2);
+  assert.equal(nextChoice(o, 'zzz', 1), 1);
+  assert.equal(nextChoice([], 'a', 1), -1);
+  console.log('controls: nextChoice ok');
+}

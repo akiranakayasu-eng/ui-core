@@ -10,6 +10,8 @@ ui-core は今後つくる各アプリに**パッケージとして組み込む*
 3. アプリ固有の設定は**アプリ側で別に保持**する。核は中身を知らなくても保存・読み込みできる形にする（グラフ／配置の形式と、アプリ設定の別の欄）。
 4. 試験: 見た目・操作・核の試験（`vectors/`、`cargo test`）はここ、プラグインの試験はアプリ側。
 5. 禁止語を回避するための言い換え・難読化・検査の削除はしない。禁止語が必要に見えたら、それはアプリ側に置くべきものとして設計を直す。
+### 操作部品は 3 種を見た目で分ける（2026-12-14 Akira さん決定、BTN2）
+- ボタン（浮いた見た目・1 回動作）／切り替え（入で強調色の塗り＋ランプ）／選択式（3 種以上。▾つき。クリックで順送り、**長押しか Alt+↓ で一覧**）。部品は `packages/ui-web/controls.js`（Swift: `UiButtonStyle`・`UiToggleStyle`・`UiChoiceButton`）。素の `<button>` を新しく作らず、これを使う。パネルのボタンは枠・明るい面・24px 以上・ホバー・押下の変化つき。詳細と試験: `docs/spec/controls.md`、`scripts/ui-web-controls.mjs`。
 - 作業前にこの節を読み返すこと。この節を引用して指示を出すこと。
 - コマンド: `cargo test --workspace`、`cargo clippy --workspace --all-targets -- -D warnings`、`tools/check-core-neutral.sh`。
 - 公開向けでない文書は日本語のみで可。
@@ -22,5 +24,7 @@ ui-core is the shared UI core that every future app **embeds as a package**.
 3. App-specific settings are **kept by the app, separately**; the core must save/load them without understanding them.
 4. Tests: look, interaction and core tests (`vectors/`, `cargo test`) live here; plugin tests live in the app.
 5. Never evade the check by renaming, obfuscating or deleting it. If a forbidden word seems necessary, the design belongs in the app.
+### The three small controls are told apart by look (Akira, 2026-12-14, BTN2)
+- Action button (raised, acts once) / toggle (accent fill + lit dot when on) / choice (three or more; ▾ tab; a click steps, **holding or Alt+↓ opens the list**). Components: `packages/ui-web/controls.js` (Swift: `UiButtonStyle`, `UiToggleStyle`, `UiChoiceButton`). Do not write new bare `<button>`s; use these. Panel buttons carry an outline, a lighter face, 24px+ height, hover and pressed states. Details and tests: `docs/spec/controls.md`, `scripts/ui-web-controls.mjs`.
 - Re-read this section before working, and quote it when instructing others.
 - Commands: `cargo test --workspace`, `cargo clippy --workspace --all-targets -- -D warnings`, `tools/check-core-neutral.sh`.

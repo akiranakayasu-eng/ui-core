@@ -1,6 +1,6 @@
 [package]
 name = "ui-core-uniffi"
-version = "0.14.0"
+version = "0.14.1"
 edition = "2021"
 description = "UniFFI (Swift) entry points for ui-core: the same JSON in / JSON out calls as ui-core-wasm"
 license = "MIT OR Apache-2.0"

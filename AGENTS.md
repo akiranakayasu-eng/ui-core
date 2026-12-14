@@ -10,6 +10,12 @@ ui-core は今後つくる各アプリに**パッケージとして組み込む*
 3. アプリ固有の設定は**アプリ側で別に保持**する。核は中身を知らなくても保存・読み込みできる形にする（グラフ／配置の形式と、アプリ設定の別の欄）。
 4. 試験: 見た目・操作・核の試験（`vectors/`、`cargo test`）はここ、プラグインの試験はアプリ側。
 5. 禁止語を回避するための言い換え・難読化・検査の削除はしない。禁止語が必要に見えたら、それはアプリ側に置くべきものとして設計を直す。
+### 方針 REG1: 全部入りで登録し、既定は少数（2026-12-15 Akira さん承認）
+- アプリは機能（ボタン・部品）を**登録するだけ**。既定配置は少数の「よく使うもの」、残りはライブラリから使う人が足す（一時的、Reset で戻る）。登録は群・名前（日英）・アイコン・説明（日英）が必須で、ライブラリは検索できる。登録された部品には基盤が自動試験（位置 STAB1、保存・読み込み）をかける。詳細: `docs/spec/registry.md`。アプリのスレッドへの指示でこの節を引用すること。
+
+### 【絶対】ボタンを押しても UI の場所は動かない（2026-12-15 Akira さん、STAB1）
+- 変わる数字は等幅数字＋最小幅、状態で文字が変わるボタン・選択式は最も広い候補の幅に固定、使えない部品は消さず無効にして場所を空ける、長い文字は専用の枠で「…」、押して出る一覧は重ねて表示、段の折り返しはパネル幅だけで決める。詳細: `docs/spec/stability.md`。
+
 ### 操作部品は 3 種を見た目で分ける（2026-12-14 Akira さん決定、BTN2）
 - ボタン（浮いた見た目・1 回動作）／切り替え（入で強調色の塗り＋ランプ）／選択式（3 種以上。▾つき。**クリックで一覧が開いて選ぶ。クリックだけで値は切り替わらない**）。部品は `packages/ui-web/controls.js`（Swift: `UiButtonStyle`・`UiToggleStyle`・`UiChoiceButton`）。素の `<button>` を新しく作らず、これを使う。パネルのボタンは枠・明るい面・24px 以上・ホバー・押下の変化つき。詳細と試験: `docs/spec/controls.md`、`scripts/ui-web-controls.mjs`。
 - 作業前にこの節を読み返すこと。この節を引用して指示を出すこと。
@@ -24,6 +30,12 @@ ui-core is the shared UI core that every future app **embeds as a package**.
 3. App-specific settings are **kept by the app, separately**; the core must save/load them without understanding them.
 4. Tests: look, interaction and core tests (`vectors/`, `cargo test`) live here; plugin tests live in the app.
 5. Never evade the check by renaming, obfuscating or deleting it. If a forbidden word seems necessary, the design belongs in the app.
+### Policy REG1: register everything, show a few by default (Akira, 2026-12-15, approved)
+- An app **only registers** its features (buttons, parts). The default layout holds a few "most used" parts; the rest come from the library, added by the user (temporary; Reset restores). A registration needs group, name (ja/en), icon and description (ja/en); the library is searchable. The base auto-tests every registered part (position STAB1, save/load). Details: `docs/spec/registry.md`. Quote this section when instructing app threads.
+
+### Hard rule: pressing a button never moves the UI (Akira, 2026-12-15, STAB1)
+- Changing numbers: tabular numerals + min-width; buttons whose text changes with state and choice controls are sized to the widest option; unavailable controls are disabled, not removed; long text in its own box with an ellipsis; lists opened by a press are overlaid; row wrapping depends on panel width only. Details: `docs/spec/stability.md`.
+
 ### The three small controls are told apart by look (Akira, 2026-12-14, BTN2)
 - Action button (raised, acts once) / toggle (accent fill + lit dot when on) / choice (three or more; ▾ tab; **a click opens the list to pick from and never switches the value by itself**). Components: `packages/ui-web/controls.js` (Swift: `UiButtonStyle`, `UiToggleStyle`, `UiChoiceButton`). Do not write new bare `<button>`s; use these. Panel buttons carry an outline, a lighter face, 24px+ height, hover and pressed states. Details and tests: `docs/spec/controls.md`, `scripts/ui-web-controls.mjs`.
 - Re-read this section before working, and quote it when instructing others.

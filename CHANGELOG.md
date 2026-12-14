@@ -3,6 +3,8 @@
 [日本語](#日本語) | [English](#english)
 
 ## 日本語
+### 0.13.2
+- ui-web / ui-swift: パネルの操作ボタン（タブ行の ⤢・⇉・⌗ などの `.uw-pa`、⋯ とパネル種類のボタン、折りたたみ、⋯ メニューの各行 `.uw-act`）がボタンに見えるようにする。枠（`--uw-border-control`）と、周囲より明るい面（新トークン `--uw-button-bg`、Swift は `UiTheme.buttonFill`）、高さ 24px 以上、ホバー（枠がアクセント色）と押下（面が変わり 1px 沈む）の変化。Swift は `UiButtonStyle` を追加。核の変更なし。
 ### 0.13.1
 - ui-web: 折りたたみボタンを足したことで、幅 768px の 4 タブの領域でタブ名が 4〜8px 切れた退行を直す。タブ名が切れるときは折りたたみボタンを隠す（⋯ メニューには残る）。十分に広がれば戻る。
 ### 0.13.0
@@ -103,6 +105,8 @@
 - アプリは版を固定して取り込む。互換が切れる変更は major を上げ、ここに移行手順を書く。
 
 ## English
+### 0.13.2
+- ui-web / ui-swift: panel buttons now look like buttons: the tab-row actions (`.uw-pa`, e.g. ⤢ ⇉ ⌗), the ⋯ and panel-type buttons, the fold button and every row of the ⋯ menu (`.uw-act`) get an outline (`--uw-border-control`), a face lighter than its surroundings (new token `--uw-button-bg`; Swift `UiTheme.buttonFill`), a height of at least 24px, and visible hover (accent outline) and press (face changes, sinks 1px) states. Swift adds `UiButtonStyle`. No core change.
 ### 0.13.1
 - ui-web: fixes a regression from the fold button where four tab names were clipped by 4-8px at 768px. The fold button now yields (it stays in the ⋯ menu) as soon as a tab name would be clipped, and returns once there is clear room.
 ### 0.13.0

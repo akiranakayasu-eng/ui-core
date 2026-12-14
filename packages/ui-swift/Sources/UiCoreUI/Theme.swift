@@ -17,6 +17,8 @@ public struct UiTheme: Sendable {
     public var background: Color
     public var surface: Color
     public var toolbar: Color
+    /// A button's face: lighter than the header or menu it sits on, so it reads as a button.
+    public var buttonFill: Color
     public var border: Color
     public var borderStrong: Color
     public var text: Color
@@ -41,23 +43,23 @@ public struct UiTheme: Sendable {
     }
 
     public static let light = UiTheme(
-        background: rgb(0xe9ebef), surface: rgb(0xffffff), toolbar: rgb(0xf1f2f5), border: rgb(0xd3d7de), borderStrong: rgb(0xaab1bd),
+        background: rgb(0xe9ebef), surface: rgb(0xffffff), toolbar: rgb(0xf1f2f5), buttonFill: rgb(0xffffff), border: rgb(0xd3d7de), borderStrong: rgb(0xaab1bd),
         text: rgb(0x1c2027), textDim: rgb(0x5d6573), hover: rgb(0xe4e7ec), accent: rgb(0x1f6feb), accentSoft: rgb(0xdbe8fd),
         activeText: rgb(0x0f3f8f), focus: rgb(0x1f6feb), close: rgb(0xb3382a))
 
     public static let dark = UiTheme(
-        background: rgb(0x16171a), surface: rgb(0x212327), toolbar: rgb(0x2a2c31), border: rgb(0x393c43), borderStrong: rgb(0x565a64),
+        background: rgb(0x16171a), surface: rgb(0x212327), toolbar: rgb(0x2a2c31), buttonFill: rgb(0x31343a), border: rgb(0x393c43), borderStrong: rgb(0x565a64),
         text: rgb(0xe7e9ed), textDim: rgb(0x9ba2ad), hover: rgb(0x34373d), accent: rgb(0x5aa2ff), accentSoft: rgb(0x26364d),
         activeText: rgb(0xcfe2ff), focus: rgb(0x7db4ff), close: rgb(0xff9a8c))
 
     /// High contrast (the same values as ui-web's `contrast` / `contrast-light` themes).
     public static let contrastDark = UiTheme(
-        background: rgb(0x000000), surface: rgb(0x000000), toolbar: rgb(0x0a0a0a), border: rgb(0xffffff), borderStrong: rgb(0xffffff),
+        background: rgb(0x000000), surface: rgb(0x000000), toolbar: rgb(0x0a0a0a), buttonFill: rgb(0x1f1f1f), border: rgb(0xffffff), borderStrong: rgb(0xffffff),
         text: rgb(0xffffff), textDim: rgb(0xe0e0e0), hover: rgb(0x2b2b2b), accent: rgb(0x5fd0ff), accentSoft: rgb(0x00334d),
         activeText: rgb(0xffffff), focus: rgb(0xffe14d), close: rgb(0xff8f85), borderWidth: 2)
 
     public static let contrastLight = UiTheme(
-        background: rgb(0xffffff), surface: rgb(0xffffff), toolbar: rgb(0xf5f5f5), border: rgb(0x000000), borderStrong: rgb(0x000000),
+        background: rgb(0xffffff), surface: rgb(0xffffff), toolbar: rgb(0xf5f5f5), buttonFill: rgb(0xffffff), border: rgb(0x000000), borderStrong: rgb(0x000000),
         text: rgb(0x000000), textDim: rgb(0x1f1f1f), hover: rgb(0xe0e0e0), accent: rgb(0x00408c), accentSoft: rgb(0xcfe3ff),
         activeText: rgb(0x000000), focus: rgb(0x7a3d00), close: rgb(0x8a0000), borderWidth: 2)
 
@@ -68,11 +70,11 @@ public struct UiTheme: Sendable {
     public static func neutralGrey(dark isDark: Bool, accent: UInt32 = 0xe87d0d) -> UiTheme {
         var t: UiTheme = isDark ? .dark : .light
         if isDark {
-            t.background = rgb(0x161616); t.surface = rgb(0x303030); t.toolbar = rgb(0x3d3d3d)
+            t.background = rgb(0x161616); t.surface = rgb(0x303030); t.toolbar = rgb(0x3d3d3d); t.buttonFill = rgb(0x545454)
             t.border = rgb(0x424242); t.borderStrong = rgb(0x6b6b6b); t.hover = rgb(0x545454)
             t.text = rgb(0xe6e6e6); t.textDim = rgb(0xa8a8a8); t.activeText = rgb(0x111111)
         } else {
-            t.background = rgb(0x9a9a9a); t.surface = rgb(0xd6d6d6); t.toolbar = rgb(0xc6c6c6)
+            t.background = rgb(0x9a9a9a); t.surface = rgb(0xd6d6d6); t.toolbar = rgb(0xc6c6c6); t.buttonFill = rgb(0xf2f2f2)
             t.border = rgb(0xb0b0b0); t.borderStrong = rgb(0x7a7a7a); t.hover = rgb(0xf2f2f2)
             t.text = rgb(0x1a1a1a); t.textDim = rgb(0x555555); t.activeText = rgb(0x111111)
         }
@@ -95,4 +97,35 @@ public struct UiTheme: Sendable {
     }
 
     public static func standard(_ scheme: ColorScheme) -> UiTheme { scheme == .dark ? .dark : .light }
+}
+
+/// The look of a panel button: an outlined face lighter than its surroundings, at least 24 pt square, with a
+/// visible change on hover and on press. `selected` shows the accent (for a toggle that is on).
+public struct UiButtonStyle: ButtonStyle {
+    public var theme: UiTheme
+    public var selected: Bool
+    public init(theme: UiTheme, selected: Bool = false) { self.theme = theme; self.selected = selected }
+    public func makeBody(configuration: Configuration) -> some View {
+        UiButtonBody(configuration: configuration, theme: theme, selected: selected)
+    }
+}
+
+private struct UiButtonBody: View {
+    let configuration: ButtonStyle.Configuration
+    let theme: UiTheme
+    let selected: Bool
+    @Environment(\.isEnabled) private var enabled
+    @State private var hovering = false
+    var body: some View {
+        let fill: Color = configuration.isPressed ? theme.hover.opacity(0.9) : (selected ? theme.accentSoft : (hovering ? theme.hover : theme.buttonFill))
+        configuration.label
+            .padding(.horizontal, 4)
+            .frame(minWidth: 24, minHeight: 24)
+            .background(fill)
+            .overlay(RoundedRectangle(cornerRadius: theme.radius / 2).stroke(hovering || selected ? theme.accent : theme.borderStrong, lineWidth: theme.borderWidth))
+            .clipShape(RoundedRectangle(cornerRadius: theme.radius / 2))
+            .offset(y: configuration.isPressed ? 1 : 0)
+            .opacity(enabled ? 1 : 0.55)
+            .onHover { hovering = $0 }
+    }
 }

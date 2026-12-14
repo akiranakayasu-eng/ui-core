@@ -4,7 +4,7 @@
 
 ## 日本語
 ### 0.15.0
-- 規則 STAB1（Akira さん 2026-12-15 の絶対ルール「ボタンを押して UI の場所が変わるのは失格」）を `docs/spec/stability.md` と AGENTS.md に追加。ui-web: 選択式（`createChoiceButton`）は最長の候補の幅を確保し、値を変えても幅が変わらない。画面試験への組み込みは次の版。
+- 規則 STAB1（Akira さん 2026-12-15 の絶対ルール「ボタンを押して UI の場所が変わるのは失格」）を `docs/spec/stability.md` と AGENTS.md に追加。ui-web: 選択式（`createChoiceButton`）は最長の候補の幅を確保し、値を変えても幅が変わらない。画面試験への組み込みは次の版。方針 REG1（全部入りで登録し、既定は少数）を `docs/spec/registry.md` と AGENTS.md に追加（Akira さん承認）。
 ### 0.14.1
 - ui-web / ui-swift: 選択式（3 種以上）は、クリックだけでは値が切り替わらない。クリック（または Alt+↓）で一覧が開き、そこから選ぶ（Akira さん 2026-12-14）。長押しの判定は廃止。フォーカス中の ↑↓ は順送りのまま。Swift の `UiChoiceButton` もタップで一覧を開く。AGENTS.md・`docs/spec/controls.md`・`scripts/ui-web-controls.mjs` を更新。核の変更なし。
 ### 0.14.0
@@ -112,7 +112,7 @@
 
 ## English
 ### 0.15.0
-- Rule STAB1 (Akira, 2026-12-15, hard rule: "a UI whose places change when you press a button is a failed UI") added to `docs/spec/stability.md` and AGENTS.md. ui-web: `createChoiceButton` reserves the width of the longest option so changing the value never changes its width. The browser-test check comes in the next version.
+- Rule STAB1 (Akira, 2026-12-15, hard rule: "a UI whose places change when you press a button is a failed UI") added to `docs/spec/stability.md` and AGENTS.md. ui-web: `createChoiceButton` reserves the width of the longest option so changing the value never changes its width. The browser-test check comes in the next version. Policy REG1 (register everything, show a few by default) added to `docs/spec/registry.md` and AGENTS.md (approved by Akira).
 ### 0.14.1
 - ui-web / ui-swift: a choice (three or more) no longer switches its value on a click. A click (or Alt+↓) opens the list and you pick from it (Akira, 2026-12-14); the hold timer is gone. ↑/↓ on the focused button still step. Swift's `UiChoiceButton` opens its list on tap too. AGENTS.md, `docs/spec/controls.md` and `scripts/ui-web-controls.mjs` updated. No core change.
 ### 0.14.0

@@ -257,7 +257,10 @@ struct AreaView: View {
             Menu {
                 tabMenu(index: area.active, tab: area.tabs.indices.contains(area.active) ? area.tabs[area.active] : nil)
             } label: {
-                Text("⋯").frame(minWidth: 24, minHeight: 24)
+                Text("⋯").padding(.horizontal, 4).frame(minWidth: 24, minHeight: 24)
+                    .background(theme.buttonFill)
+                    .overlay(RoundedRectangle(cornerRadius: theme.radius / 2).stroke(theme.borderStrong, lineWidth: theme.borderWidth))
+                    .clipShape(RoundedRectangle(cornerRadius: theme.radius / 2))
             }
             .menuStyle(.borderlessButton)
             .menuIndicator(.hidden)
@@ -292,20 +295,16 @@ struct AreaView: View {
                         let name = lang.text(action.titleJa, action.titleEn)
                         Button(action: action.run) {
                             Text(action.icon)
-                                .frame(minWidth: 24, minHeight: 24)
-                                .background(action.pressed == true ? theme.accentSoft : Color.clear)
-                                .clipShape(RoundedRectangle(cornerRadius: theme.radius / 2))
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(UiButtonStyle(theme: theme, selected: action.pressed == true))
                         .disabled(reason != nil)
-                        .opacity(reason != nil ? 0.4 : 1)
                         .help(reason.map { "\(name) — \($0)" } ?? name)
                         .accessibilityLabel(name)
                         .accessibilityAddTraits(action.pressed == true ? [.isSelected] : [])
                     }
                 }
             }
-            .frame(maxWidth: CGFloat(list.count) * 28)
+            .frame(maxWidth: CGFloat(list.count) * 32)
         }
     }
 

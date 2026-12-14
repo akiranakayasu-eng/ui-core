@@ -3,6 +3,8 @@
 [日本語](#日本語) | [English](#english)
 
 ## 日本語
+### 0.14.1
+- ui-web / ui-swift: 選択式（3 種以上）は、クリックだけでは値が切り替わらない。クリック（または Alt+↓）で一覧が開き、そこから選ぶ（Akira さん 2026-12-14）。長押しの判定は廃止。フォーカス中の ↑↓ は順送りのまま。Swift の `UiChoiceButton` もタップで一覧を開く。AGENTS.md・`docs/spec/controls.md`・`scripts/ui-web-controls.mjs` を更新。核の変更なし。
 ### 0.14.0
 - ui-web / ui-swift: 操作部品の 3 種（規則 BTN2）。`controls.js` に `createActionButton`（浮いた見た目・1 回動作）、`createToggleButton`（入で強調色の塗りとランプ、`aria-pressed`）、`createChoiceButton`（3 種以上。▾つき。クリックで順送り、長押し 0.45 秒か Alt+↓ で一覧）、`nextChoice`。すべて `data-kind` つき。新トークン `--uw-on-accent`（Swift は `UiTheme.onAccent`）。Swift は `UiToggleStyle`・`UiChoiceButton`（Alt+↓ は未対応）。試験アプリに 3 種の実例、試験 `scripts/ui-web-controls.mjs`、仕様 `docs/spec/controls.md`。核の変更なし。
 ### 0.13.2
@@ -107,6 +109,8 @@
 - アプリは版を固定して取り込む。互換が切れる変更は major を上げ、ここに移行手順を書く。
 
 ## English
+### 0.14.1
+- ui-web / ui-swift: a choice (three or more) no longer switches its value on a click. A click (or Alt+↓) opens the list and you pick from it (Akira, 2026-12-14); the hold timer is gone. ↑/↓ on the focused button still step. Swift's `UiChoiceButton` opens its list on tap too. AGENTS.md, `docs/spec/controls.md` and `scripts/ui-web-controls.mjs` updated. No core change.
 ### 0.14.0
 - ui-web / ui-swift: the three small controls (rule BTN2). `controls.js` adds `createActionButton` (raised, acts once), `createToggleButton` (accent fill and a lit dot when on, `aria-pressed`), `createChoiceButton` (three or more; ▾ tab; a click steps, holding 0.45 s or Alt+↓ opens the list) and `nextChoice`; all carry `data-kind`. New token `--uw-on-accent` (Swift `UiTheme.onAccent`). Swift adds `UiToggleStyle` and `UiChoiceButton` (no Alt+↓ yet). The test app shows all three, tested by `scripts/ui-web-controls.mjs`; spec in `docs/spec/controls.md`. No core change.
 ### 0.13.2

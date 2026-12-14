@@ -152,8 +152,8 @@ public struct UiToggleStyle: ButtonStyle {
     }
 }
 
-/// A choice of three or more (rule BTN2): raised, shows the current choice and a ▾ tab. A tap steps to the next choice;
-/// holding (0.45 s) or ⌥↓ opens the list to pick directly.
+/// A choice of three or more (rule BTN2): raised, shows the current choice and a ▾ tab. A tap opens the list to pick from;
+/// a tap never switches the value by itself.
 public struct UiChoiceButton<Value: Hashable>: View {
     public var theme: UiTheme
     public var options: [(value: Value, label: String)]
@@ -184,8 +184,7 @@ public struct UiChoiceButton<Value: Hashable>: View {
         .shadow(color: theme.borderStrong.opacity(0.6), radius: 0, x: 0, y: 1)
         .onHover { hovering = $0 }
         .contentShape(Rectangle())
-        .onTapGesture { if let v = Self.step(options, from: value, 1) { value = v } }
-        .onLongPressGesture(minimumDuration: 0.45) { open = true }
+        .onTapGesture { open.toggle() }
         .popover(isPresented: $open, arrowEdge: .bottom) {
             VStack(alignment: .leading, spacing: 2) {
                 ForEach(options.indices, id: \.self) { i in

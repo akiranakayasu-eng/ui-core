@@ -32,16 +32,16 @@ for (const scheme of ['light', 'dark']) {
   const L1 = lum(t1.bg), L2 = lum(col), ratio = (Math.max(L1, L2) + 0.05) / (Math.min(L1, L2) + 0.05);
   if (ratio < 4.5) bad.push(`${scheme}: toggle-on text contrast ${ratio.toFixed(2)}:1`);
   await q('ctl-toggle').click();
-  // choice: click steps
+  // choice: a click opens the list and never switches the value by itself
   const val = () => q('ctl-choice').getAttribute('data-value');
-  const v0 = await val(); await q('ctl-choice').click(); const v1 = await val();
-  if (v0 !== 'build' || v1 !== 'sculpt') bad.push(`${scheme}: click should step build→sculpt (got ${v0}→${v1})`);
-  // hold opens the list; picking closes it
-  const b = await q('ctl-choice').boundingBox();
-  await page.mouse.move(b.x + 10, b.y + 8); await page.mouse.down(); await page.waitForTimeout(650); await page.mouse.up();
+  if ((await val()) !== 'build') bad.push(`${scheme}: start value`);
+  await q('ctl-choice').click();
   const opts = await page.locator('[data-testid=ctl-choice-list] [role=option]').count();
-  if (opts !== 3) bad.push(`${scheme}: hold should open a list of 3 (got ${opts})`);
-  if ((await val()) !== 'sculpt') bad.push(`${scheme}: a hold must not also step`);
+  if (opts !== 3) bad.push(`${scheme}: a click should open a list of 3 (got ${opts})`);
+  if ((await val()) !== 'build') bad.push(`${scheme}: a click must not switch the value`);
+  await q('ctl-choice').click();
+  if ((await page.locator('[data-testid=ctl-choice-list]').count()) !== 0) bad.push(`${scheme}: a second click should close the list`);
+  await q('ctl-choice').click();
   await page.locator('[data-testid=ctl-choice-list] [data-value=paint]').click();
   if ((await val()) !== 'paint' || (await page.locator('[data-testid=ctl-choice-list]').count()) !== 0) bad.push(`${scheme}: picking from the list failed`);
   // Alt+ArrowDown opens, Escape closes
@@ -53,4 +53,4 @@ for (const scheme of ['light', 'dark']) {
 }
 await browser.close();
 assert.deepEqual(bad, [], 'controls: ' + bad.join(' / '));
-console.log('ui-web controls: ok (3 kinds differ in look, 24px+, toggle-on 4.5:1, click steps, hold / Alt+↓ opens list, light + dark)');
+console.log('ui-web controls: ok (3 kinds differ in look, 24px+, toggle-on 4.5:1, a click opens the list and never switches by itself, Alt+↓ opens it, light + dark)');

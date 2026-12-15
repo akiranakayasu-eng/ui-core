@@ -3,6 +3,8 @@
 [日本語](#日本語) | [English](#english)
 
 ## 日本語
+### 0.18.1
+- ui-web: 縦に畳んだ細い帯のタイトルを上合わせにする（Akira さん 2026-12-16）。回転をやめて上から下へ読む縦書きにし、畳むボタンのすぐ下から始まる。複数のタブは上から順に縦に並ぶ（以前は横に重なっていた）。保存形式は変わらない。
 ### 0.18.0
 - ui-web: `extraItems` の各項目に `when(path, area)` を足せる（false を返す領域の ⋯ メニューには出ない）。ホストが「設定」など一部のパネルだけの項目を出すため。後方互換。
 ### 0.17.0
@@ -117,6 +119,8 @@
 - アプリは版を固定して取り込む。互換が切れる変更は major を上げ、ここに移行手順を書く。
 
 ## English
+### 0.18.1
+- ui-web: the title in a vertically folded strip is now top-aligned (Akira 2026-12-16). The 180-degree rotation is gone: the text reads top to bottom and starts right under the fold button. Several tabs now stack vertically from the top (they used to overlap side by side). The saved layout format is unchanged.
 ### 0.18.0
 - ui-web: each `extraItems` entry can carry `when(path, area)`; areas for which it returns false do not show the item in their ⋯ menu (host actions for only some panels, e.g. a panel-settings entry). Backward compatible.
 ### 0.17.0

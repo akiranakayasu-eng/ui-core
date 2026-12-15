@@ -43,7 +43,8 @@ for (const d of ['compact', 'default', 'roomy']) {
     if (th === 'light') (globalThis.hs ||= {})[d] = r.h;
   }
 }
-if (!(hs.compact < hs.default && hs.default < hs.roomy)) bad.push('header height does not follow density ' + JSON.stringify(hs));
+// 0.15.0: the panel heading is 24px (the hit-target floor), so compact and default may be equal; roomy is taller
+if (!(hs.compact <= hs.default && hs.default < hs.roomy && hs.default <= 28)) bad.push('header height does not follow density ' + JSON.stringify(hs));
 // reduced motion: duration tokens are 0
 await p.emulateMedia({ reducedMotion: 'reduce' });
 const dur = await p.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--uw-dur').trim());

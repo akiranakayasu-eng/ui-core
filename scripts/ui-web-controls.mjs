@@ -17,12 +17,26 @@ for (const scheme of ['light', 'dark']) {
   for (const [id, k] of [['ctl-action', 'action'], ['ctl-toggle', 'toggle'], ['ctl-choice', 'choice']]) {
     if ((await q(id).getAttribute('data-kind')) !== k) bad.push(`${scheme}: ${id} is not ${k}`);
   }
-  // looks differ: action/choice raised (shadow), toggle flat; toggle on changes fill; caret only on the choice
-  const look = (id) => q(id).evaluate((e) => { const c = getComputedStyle(e); return { bg: c.backgroundColor, sh: c.boxShadow, txt: e.textContent, h: e.getBoundingClientRect().height }; });
+  // frameless (F01-F03): at rest no fill and a transparent 1px border; hover shows a fill without moving anything; the \u25be tab is always visible on a choice
+  const look = (id) => q(id).evaluate((e) => { const c = getComputedStyle(e); const r = e.getBoundingClientRect(); return { bg: c.backgroundColor, bc: c.borderTopColor, bw: parseFloat(c.borderTopWidth), sh: c.boxShadow, txt: e.textContent, h: r.height, x: r.x, y: r.y, w: r.width }; });
+  const clear = (c) => /rgba\(\d+, \d+, \d+, 0\)|transparent/.test(c);
   const a = await look('ctl-action'), t0 = await look('ctl-toggle'), c = await look('ctl-choice');
-  if (a.sh === 'none' || c.sh === 'none' || t0.sh !== 'none') bad.push(`${scheme}: raised/flat looks wrong (${a.sh} | ${t0.sh} | ${c.sh})`);
-  if (!c.txt.includes('▾') || a.txt.includes('▾') || t0.txt.includes('▾')) bad.push(`${scheme}: the ▾ tab must be on the choice only`);
+  for (const [n, l] of [['action', a], ['toggle', t0], ['choice', c]]) {
+    if (!clear(l.bg) || !clear(l.bc) || l.bw < 1 || l.sh !== 'none') bad.push(`${scheme}: ${n} must be frameless and fill-less at rest with a transparent 1px border (${l.bg} | ${l.bc} | ${l.bw} | ${l.sh})`);
+  }
+  if (!c.txt.includes('\u25be') || a.txt.includes('\u25be') || t0.txt.includes('\u25be')) bad.push(`${scheme}: the \u25be tab must be on the choice only`);
   if (a.h < 24 || t0.h < 24 || c.h < 24) bad.push(`${scheme}: a control is shorter than 24px`);
+  for (const id of ['ctl-action', 'ctl-choice']) {
+    const before = await look(id); await q(id).hover(); await page.waitForTimeout(250); const after = await look(id);
+    if (clear(after.bg)) bad.push(`${scheme}: ${id} shows no fill on hover`);
+    if (before.x !== after.x || before.y !== after.y || before.w !== after.w || before.h !== after.h) bad.push(`${scheme}: ${id} moves or resizes on hover`);
+    await page.mouse.move(2, 2);
+  }
+  // keyboard focus: a 2px ring
+  await q('ctl-action').focus(); await page.keyboard.press('Shift+Tab'); await page.keyboard.press('Tab');
+  const ring = await q('ctl-action').evaluate((e) => { const c = getComputedStyle(e); return { s: c.outlineStyle, w: parseFloat(c.outlineWidth) }; });
+  if (ring.s === 'none' || ring.w < 2) bad.push(`${scheme}: keyboard focus needs a 2px ring (${ring.s} ${ring.w})`);
+  await page.mouse.move(2, 2);
   await q('ctl-toggle').click();
   const t1 = await look('ctl-toggle');
   if (t1.bg === t0.bg || (await q('ctl-toggle').getAttribute('aria-pressed')) !== 'true') bad.push(`${scheme}: toggle on does not change the fill`);
@@ -53,4 +67,4 @@ for (const scheme of ['light', 'dark']) {
 }
 await browser.close();
 assert.deepEqual(bad, [], 'controls: ' + bad.join(' / '));
-console.log('ui-web controls: ok (3 kinds differ in look, 24px+, toggle-on 4.5:1, a click opens the list and never switches by itself, Alt+↓ opens it, light + dark)');
+console.log('ui-web controls: ok (frameless at rest, hover fill without movement, focus ring, 24px+, toggle-on 4.5:1, a click opens the list and never switches by itself, Alt+↓ opens it, light + dark)');

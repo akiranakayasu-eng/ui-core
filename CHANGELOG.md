@@ -3,6 +3,8 @@
 [日本語](#日本語) | [English](#english)
 
 ## 日本語
+### 0.18.0
+- ui-web: `extraItems` の各項目に `when(path, area)` を足せる（false を返す領域の ⋯ メニューには出ない）。ホストが「設定」など一部のパネルだけの項目を出すため。後方互換。
 ### 0.17.0
 - ui-web: 横に並ぶパネルは、畳むと縦の細い帯（幅 `--uw-title`）になり、タイトルを 90 度回して縦書きで出す（Blender のサイドバー風）。帯のタイトルをクリックすると開く。縦に積んだ・幅いっぱいのパネルは今までどおり見出しの帯に畳む。`createRenderer({ foldDir: 'auto' | 'horizontal' })` と `renderer.setFoldDir()` で、いつでも見出しの帯に畳む（`horizontal`）にも切り替えられる。配置の保存形式は変わらない（畳みの向きは配置から決まる）。Akira さん 2026-12-14。
 ### 0.16.0
@@ -115,6 +117,8 @@
 - アプリは版を固定して取り込む。互換が切れる変更は major を上げ、ここに移行手順を書く。
 
 ## English
+### 0.18.0
+- ui-web: each `extraItems` entry can carry `when(path, area)`; areas for which it returns false do not show the item in their ⋯ menu (host actions for only some panels, e.g. a panel-settings entry). Backward compatible.
 ### 0.17.0
 - ui-web: an area beside another one now folds to a narrow vertical strip (width `--uw-title`) with its title turned 90 degrees (Blender-sidebar style); clicking the title in the strip opens it. Stacked or full-width areas fold to their header bar as before. `createRenderer({ foldDir: 'auto' | 'horizontal' })` and `renderer.setFoldDir()` switch to always folding to the header bar (`horizontal`). The saved layout format is unchanged (the fold direction follows from the layout). Akira 2026-12-14.
 ### 0.16.0

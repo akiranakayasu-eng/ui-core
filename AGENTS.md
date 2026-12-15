@@ -17,7 +17,7 @@ ui-core は今後つくる各アプリに**パッケージとして組み込む*
 - 変わる数字は等幅数字＋最小幅、状態で文字が変わるボタン・選択式は最も広い候補の幅に固定、使えない部品は消さず無効にして場所を空ける、長い文字は専用の枠で「…」、押して出る一覧は重ねて表示、段の折り返しはパネル幅だけで決める。詳細: `docs/spec/stability.md`。
 
 ### 操作部品は 3 種を見た目で分ける（2026-12-14 Akira さん決定、BTN2）
-- ボタン（浮いた見た目・1 回動作）／切り替え（入で強調色の塗り＋ランプ）／選択式（3 種以上。▾つき。**クリックで一覧が開いて選ぶ。クリックだけで値は切り替わらない**）。部品は `packages/ui-web/controls.js`（Swift: `UiButtonStyle`・`UiToggleStyle`・`UiChoiceButton`）。素の `<button>` を新しく作らず、これを使う。パネルのボタンは枠・明るい面・24px 以上・ホバー・押下の変化つき。詳細と試験: `docs/spec/controls.md`、`scripts/ui-web-controls.mjs`。
+- ボタン（浮いた見た目・1 回動作）／切り替え（入で強調色の塗り＋ランプ）／選択式（3 種以上。▾つき。**クリックで一覧が開いて選ぶ。クリックだけで値は切り替わらない**）。部品は `packages/ui-web/controls.js`（Swift: `UiButtonStyle`・`UiToggleStyle`・`UiChoiceButton`）。素の `<button>` を新しく作らず、これを使う。**枠なし B 案（2026-12-15、F01〜F08）**: 操作部品は既定で枠なし・面なし（透明の 1px 枠で位置不変）、押せる手がかりは文字色の階層・ホバーの面・焦点の 2px リング・▾ ⋯ の記号、トグルは ON で面、当たり判定 24px 以上。アイコンは自作の 15px・線 1px（`icons.js`、外部の複製なし）。詳細と試験: `docs/spec/controls.md`、`scripts/ui-web-controls.mjs`。
 - 作業前にこの節を読み返すこと。この節を引用して指示を出すこと。
 - コマンド: `cargo test --workspace`、`cargo clippy --workspace --all-targets -- -D warnings`、`tools/check-core-neutral.sh`。
 - 公開向けでない文書は日本語のみで可。
@@ -37,6 +37,6 @@ ui-core is the shared UI core that every future app **embeds as a package**.
 - Changing numbers: tabular numerals + min-width; buttons whose text changes with state and choice controls are sized to the widest option; unavailable controls are disabled, not removed; long text in its own box with an ellipsis; lists opened by a press are overlaid; row wrapping depends on panel width only. Details: `docs/spec/stability.md`.
 
 ### The three small controls are told apart by look (Akira, 2026-12-14, BTN2)
-- Action button (raised, acts once) / toggle (accent fill + lit dot when on) / choice (three or more; ▾ tab; **a click opens the list to pick from and never switches the value by itself**). Components: `packages/ui-web/controls.js` (Swift: `UiButtonStyle`, `UiToggleStyle`, `UiChoiceButton`). Do not write new bare `<button>`s; use these. Panel buttons carry an outline, a lighter face, 24px+ height, hover and pressed states. Details and tests: `docs/spec/controls.md`, `scripts/ui-web-controls.mjs`.
+- Action button (raised, acts once) / toggle (accent fill + lit dot when on) / choice (three or more; ▾ tab; **a click opens the list to pick from and never switches the value by itself**). Components: `packages/ui-web/controls.js` (Swift: `UiButtonStyle`, `UiToggleStyle`, `UiChoiceButton`). Do not write new bare `<button>`s; use these. **Frameless policy B (2026-12-15, F01–F08)**: controls are frameless and fill-less at rest (a transparent 1px border keeps them from moving); affordance = text-colour hierarchy, hover fill, a 2px focus ring, and ▾ / ⋯ glyphs; a toggle fills when ON; hit target 24px+. Icons are self-drawn 15px / 1px line (`icons.js`, nothing third-party copied). Details and tests: `docs/spec/controls.md`, `scripts/ui-web-controls.mjs`.
 - Re-read this section before working, and quote it when instructing others.
 - Commands: `cargo test --workspace`, `cargo clippy --workspace --all-targets -- -D warnings`, `tools/check-core-neutral.sh`.

@@ -81,11 +81,11 @@ final class LayoutStoreTests: XCTestCase {
     }
 
     func testThemesAndDensity() {
-        XCTAssertEqual(UiTheme.light.density(.compact).headerHeight, 26)
-        XCTAssertEqual(UiTheme.light.density(.standard).headerHeight, 30)
-        XCTAssertEqual(UiTheme.dark.density(.roomy).headerHeight, 38)
+        XCTAssertEqual(UiTheme.light.density(.compact).headerHeight, 24)
+        XCTAssertEqual(UiTheme.light.density(.standard).headerHeight, 24)
+        XCTAssertEqual(UiTheme.dark.density(.roomy).headerHeight, 32)
         XCTAssertEqual(UiTheme.neutralGrey(dark: true).radius, 5)
-        XCTAssertEqual(UiTheme.neutralGrey(dark: false).density(.compact).headerHeight, 26)
+        XCTAssertEqual(UiTheme.neutralGrey(dark: false).density(.compact).headerHeight, 24)
         let opts: [(value: String, label: String)] = [("a", "A"), ("b", "B"), ("c", "C")]
         XCTAssertEqual(UiChoiceButton<String>.step(opts, from: "a", 1), "b")
         XCTAssertEqual(UiChoiceButton<String>.step(opts, from: "c", 1), "a")

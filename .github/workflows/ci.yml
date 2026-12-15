@@ -57,4 +57,5 @@ jobs:
       - run: node scripts/ui-test-uiweb.mjs
       - run: node scripts/ui-test-completeness.mjs
       - run: node scripts/ui-web-controls.mjs
+      - run: node scripts/ui-web-rerun.mjs
       - run: node scripts/build-ui-test.mjs --check

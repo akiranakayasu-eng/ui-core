@@ -257,10 +257,7 @@ struct AreaView: View {
             Menu {
                 tabMenu(index: area.active, tab: area.tabs.indices.contains(area.active) ? area.tabs[area.active] : nil)
             } label: {
-                Text("⋯").padding(.horizontal, 4).frame(minWidth: 24, minHeight: 24)
-                    .background(theme.buttonFill)
-                    .overlay(RoundedRectangle(cornerRadius: theme.radius / 2).stroke(theme.borderStrong, lineWidth: theme.borderWidth))
-                    .clipShape(RoundedRectangle(cornerRadius: theme.radius / 2))
+                Text("⋯").foregroundColor(theme.textDim).padding(.horizontal, 4).frame(minWidth: 24, minHeight: 24)
             }
             .menuStyle(.borderlessButton)
             .menuIndicator(.hidden)

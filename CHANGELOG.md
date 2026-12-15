@@ -3,6 +3,8 @@
 [日本語](#日本語) | [English](#english)
 
 ## 日本語
+### 0.16.0
+- ui-web / ui-swift: 枠なし B 案（Akira さん 2026-12-15、仕様 `Rerun取り込み仕様v0`）。(1) 枠の規則 F01〜F08: 操作部品は既定で枠なし・面なし（透明 1px 枠で位置不変）、ホバーで面（`--uw-control-hover`）、焦点は 2px リング、▾ ⋯ の記号を常に出す、トグルは ON で面、当たり判定 24px 以上。0.13.2 のボタンの枠と、0.14.0 の枠・影・OFF の枠線は廃止。(2) `--uw-*` の値: 文字 12.5/10.5/11px、アイコン 15px、操作 22/24px、行 24/20、上バー 36・ツールバー 28・見出し 24、余白 16/12/12/4、面を 3 段＋1px の区切りに（暗 #0d0d0d/#141414/#262626/#303030、明 #f2f2f2/#fafafa/#e6e6e6/#d0d0d0）。見出しの高さの既定は 24px（密度: 狭い 24、標準 24、広い 32。Swift も同じ）。(3) 自作の 15px アイコンセット `icons.js`（`createIcon`、19 種、線 1px・丸端・丸角・currentColor。外部のアイコンは複製しない）。折りたたみボタンがアイコンになる。Swift は `UiTheme.controlHover` を追加。選択式の「クリックで一覧」（0.14.1）は維持。試験 `scripts/ui-web-rerun.mjs`、`ui-web-controls.mjs` を枠なし用に更新。核の変更なし。
 ### 0.15.0
 - 規則 STAB1（Akira さん 2026-12-15 の絶対ルール「ボタンを押して UI の場所が変わるのは失格」）を `docs/spec/stability.md` と AGENTS.md に追加。ui-web: 選択式（`createChoiceButton`）は最長の候補の幅を確保し、値を変えても幅が変わらない。画面試験への組み込みは次の版。方針 REG1（全部入りで登録し、既定は少数）を `docs/spec/registry.md` と AGENTS.md に追加（Akira さん承認）。
 ### 0.14.1
@@ -111,6 +113,8 @@
 - アプリは版を固定して取り込む。互換が切れる変更は major を上げ、ここに移行手順を書く。
 
 ## English
+### 0.16.0
+- ui-web / ui-swift: frameless policy B (Akira 2026-12-15, spec `Rerun取り込み仕様v0`). (1) Frame rules F01–F08: controls are frameless and fill-less at rest (a transparent 1px border keeps them still), a hover fill (`--uw-control-hover`), a 2px focus ring, always-visible ▾ / ⋯ glyphs, a toggle fills when ON, hit target 24px+. The 0.13.2 button outlines and the 0.14.0 outline, shadow and OFF outline are gone. (2) `--uw-*` values: type 12.5/10.5/11px, icon 15px, control 22/24px, rows 24/20, bar 36, toolbar 28, heading 24, padding 16/12/12/4, three surfaces plus a 1px divider (dark #0d0d0d/#141414/#262626/#303030, light #f2f2f2/#fafafa/#e6e6e6/#d0d0d0). The default heading height is 24px (density: compact 24, standard 24, roomy 32; Swift too). (3) A self-drawn 15px icon set `icons.js` (`createIcon`, 19 icons, 1px line, round caps and joins, currentColor; no third-party icons copied); the fold button now uses icons. Swift adds `UiTheme.controlHover`. The 0.14.1 "a click opens the list" rule is kept. Tests: `scripts/ui-web-rerun.mjs`; `ui-web-controls.mjs` updated for frameless. No core change.
 ### 0.15.0
 - Rule STAB1 (Akira, 2026-12-15, hard rule: "a UI whose places change when you press a button is a failed UI") added to `docs/spec/stability.md` and AGENTS.md. ui-web: `createChoiceButton` reserves the width of the longest option so changing the value never changes its width. The browser-test check comes in the next version. Policy REG1 (register everything, show a few by default) added to `docs/spec/registry.md` and AGENTS.md (approved by Akira).
 ### 0.14.1

@@ -8,7 +8,7 @@ let chromium;
 try { chromium = createRequire(import.meta.url)('playwright').chromium; }
 catch { try { chromium = createRequire('/opt/node-tools/x.js')('playwright').chromium; } catch { console.log('ui-test completeness: skipped (no playwright)'); process.exit(0); } }
 const shots = process.env.SHOTS;
-const browser = await chromium.launch();
+const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
 const url = pathToFileURL(path.resolve('apps/ui-test/index.html')).href;
 async function open(width = 1440, height = 900, opts = {}) {
   const ctx = await browser.newContext({ viewport: { width, height }, ...opts });
@@ -298,6 +298,7 @@ for (const w of [320, 480, 600]) {
   const emptySpot = async () => first.evaluate((box) => { // a point in the tab row that is not on a tab or a button
     const r = box.querySelector('.uw-tabs').getBoundingClientRect(), y = r.top + r.height / 2;
     for (let x = r.right - 2; x > r.left; x -= 3) { const e = document.elementFromPoint(x, y); if (e && (e.classList.contains('uw-tab-list') || e.classList.contains('uw-tabs'))) return { x, y }; }
+    if (box.dataset.fold === 'v') { const cx = r.left + r.width / 2; for (let yy = r.bottom - 2; yy > r.top; yy -= 3) { const e = document.elementFromPoint(cx, yy); if (e && (e.classList.contains('uw-tab-list') || e.classList.contains('uw-tabs'))) return { x: cx, y: yy }; } } // a vertically folded strip: scan downwards
     return null; });
   const sp1 = await emptySpot(); assert.ok(sp1, 'there is an empty spot in the tab row');
   await page.mouse.dblclick(sp1.x, sp1.y);

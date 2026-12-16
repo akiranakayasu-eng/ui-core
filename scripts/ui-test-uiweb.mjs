@@ -158,12 +158,12 @@ await page.evaluate(() => window.__test.run('layout.workspace.reset', {}));
   const area = page.locator('.uw-area', { has: page.locator('.uw-tab.active', { hasText: 'History' }) }).first();
   const h0 = (await area.boundingBox()).height;
   const bb = await area.locator('.uw-tabs').boundingBox();
-  await page.mouse.dblclick(bb.x + bb.width - 60, bb.y + bb.height / 2);
+  await area.locator('.uw-tab.active').click(); await page.waitForTimeout(400);
   const h1 = (await area.boundingBox()).height;
-  assert.ok(h1 < h0 / 2, `double-click on the empty bar folds (${h0} -> ${h1})`);
+  assert.ok(h1 < h0 / 2, `a click on the selected tab folds (${h0} -> ${h1})`);
   const bb2 = await area.locator('.uw-tabs').boundingBox();
-  await page.mouse.dblclick(bb2.x + bb2.width - 60, bb2.y + bb2.height / 2);
-  assert.ok((await area.boundingBox()).height > h1 * 2, 'double-click again unfolds');
+  await area.locator('.uw-tab').first().click(); await page.waitForTimeout(300);
+  assert.ok((await area.boundingBox()).height > h1 * 2, 'a click on the folded strip unfolds');
   await page.evaluate(() => window.__test.run('layout.workspace.reset', {}));
 }
 // 2j. History: clicking (initial) goes back to the first state, a later row redoes
@@ -173,7 +173,8 @@ await page.evaluate(() => window.__test.run('layout.workspace.reset', {}));
   const cur = () => page.evaluate(() => window.__test.H.cur);
   assert.ok((await cur()) > 0, 'an edit made history');
   {
-    await page.locator('.uw-tab', { hasText: 'History' }).first().click();
+    const hist = page.locator('.uw-tab', { hasText: 'History' }).first();
+    if (!/\bactive\b/.test((await hist.getAttribute('class')) || '')) await hist.click(); // the selected tab would fold its area now
     await page.locator('[data-hstep="0"]').first().click();
     assert.equal(await cur(), 0, 'clicking (initial) goes back to the first state');
     await page.locator('[data-hstep="1"]').first().click();
@@ -188,7 +189,9 @@ await page.evaluate(() => window.__test.run('layout.workspace.reset', {}));
   const src = page.locator('.uw-area', { has: page.locator('.uw-tab.active', { hasText: 'Viewport' }) }).first();
   const bar = await src.locator('.uw-tabs').boundingBox();
   const target = await page.locator('.uw-area', { has: page.locator('.uw-tab.active', { hasText: 'Properties' }) }).first().boundingBox();
-  await page.mouse.move(bar.x + bar.width - 140, bar.y + bar.height / 2);
+  const spot = await page.evaluate(({ x0, x1, y }) => { for (let x = x1; x > x0; x -= 3) { const e = document.elementFromPoint(x, y); if (e && (e.classList.contains('uw-tab-list') || e.classList.contains('uw-tabs'))) return x; } return null; }, { x0: bar.x, x1: bar.x + bar.width - 2, y: bar.y + bar.height / 2 });
+  assert.ok(spot, 'the tab row has an empty part');
+  await page.mouse.move(spot, bar.y + bar.height / 2);
   await page.mouse.down();
   await page.mouse.move(target.x + target.width / 2, target.y + target.height / 2, { steps: 6 });
   await page.mouse.move(target.x + target.width / 2, target.y + target.height - 8, { steps: 6 });

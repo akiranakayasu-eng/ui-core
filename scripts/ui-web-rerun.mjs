@@ -30,9 +30,6 @@ for (const scheme of ['dark', 'light']) {
   const icons = await page.evaluate(() => UiWeb.ICON_NAMES.map((n) => { const s = UiWeb.createIcon(n); document.body.append(s); const r = s.getBoundingClientRect(); const o = { n, w: r.width, h: r.height, sw: s.getAttribute('stroke-width'), cap: s.getAttribute('stroke-linecap'), join: s.getAttribute('stroke-linejoin'), st: s.getAttribute('stroke'), vb: s.getAttribute('viewBox'), kids: s.children.length }; s.remove(); return o; }));
   if (icons.length < 15) bad.push(`${scheme}: icon set has only ${icons.length} icons`);
   for (const i of icons) if (i.w !== 15 || i.h !== 15 || i.sw !== '1' || i.cap !== 'round' || i.join !== 'round' || i.st !== 'currentColor' || i.vb !== '0 0 15 15' || !i.kids) bad.push(`${scheme}: icon ${i.n} breaks the 15px / 1px / round / currentColor spec (${JSON.stringify(i)})`);
-  // the fold button in every panel header uses an icon
-  const fold = await page.evaluate(() => [...document.querySelectorAll('.uw-fold')].map((b) => b.querySelector('svg.uw-icon')?.dataset.icon || null));
-  if (!fold.length || fold.some((x) => !x)) bad.push(`${scheme}: a fold button has no icon (${fold})`);
   // type sizes used by the layout: only 10.5, 11, 12.5 (and the scale steps 12, 13, 15, 18 for headings)
   const sizes = await page.evaluate(() => [...new Set([...document.querySelectorAll('.uw-split *')].filter((e) => e.childNodes.length && [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())).map((e) => parseFloat(getComputedStyle(e).fontSize)))]);
   const okSizes = [10.5, 11, 12, 12.5, 13, 15, 16, 18];

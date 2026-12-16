@@ -621,7 +621,7 @@ h4{margin:8px 0 4px;font-size:13px;font-weight:600}
 .uw-ctl-demo:empty { display: none; }
 
 /* ---------- vertical fold (0.17.0): an area beside another folds to a narrow strip; its title is turned 90 degrees ---------- */
-.uw-area[data-collapsed='true'][data-fold='v'] { inline-size: var(--uw-title, 24px); flex: 0 0 auto; min-inline-size: 0; }
+.uw-area[data-collapsed='true'][data-fold='v'] { inline-size: var(--uw-title, 24px); flex: 0 0 auto; min-inline-size: 0; cursor: pointer; }
 .uw-area[data-fold='v'] > .uw-tabs { flex-direction: column; align-items: center; block-size: 100%; min-block-size: 0; padding: var(--uw-gap-icon, 4px) 0; border-block-end: 0; overflow: hidden; }
 .uw-area[data-fold='v'] .uw-tab-list { flex: 1 1 auto; flex-direction: row; align-items: center; justify-content: flex-start; align-self: stretch; min-block-size: 0; overflow: hidden; writing-mode: vertical-rl; }
 .uw-area[data-fold='v'] .uw-tab { align-self: auto; min-inline-size: 0; padding: 0.5rem 0; writing-mode: vertical-rl; }
@@ -1289,8 +1289,9 @@ function createRenderer({ core, registry, panels, root, onChange = () => {}, onM
       if (a.collapsed) apply({ type: 'setCollapsed', area: path, collapsed: false });
     };
     bar.append(fold, ...(a.tabs.length ? [drawControls(a, path, paths, kinds, 'header')] : []), drawTabs(a, path), pa.inline, drawControls(a, path, paths, kinds));
-    // a vertically folded strip: a click on its tab opens the area again
-    if (foldV) bar.addEventListener('click', (ev) => { const t = ev.target; if (t && t.closest && t.closest('.uw-tab')) apply({ type: 'setCollapsed', area: path, collapsed: false }); });
+    // a vertically folded strip: a click on it opens the area again
+    // (a click anywhere on the strip does: the whole strip is the target, not only the title; the fold button has its own handler)
+    if (foldV) box.addEventListener('click', (ev) => { const t = ev.target; if (t && t.closest && t.closest('button, select, summary, input, a') && !t.closest('.uw-tab')) return; apply({ type: 'setCollapsed', area: path, collapsed: false }); });
     const body = el('div', 'uw-body');
     const active = a.tabs[a.active];
     const activeKey = active === undefined ? null : keyOf(active, path);

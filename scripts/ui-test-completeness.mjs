@@ -424,6 +424,10 @@ for (const w of [320, 480, 600]) {
     if ((await area.getAttribute('data-collapsed')) === 'true') { await area.locator('.uw-fold').click(); await page.waitForTimeout(300); }
   }
   assert.ok(tested >= 1, 'at least one area folds as a row');
+  { // the tab row has one height everywhere, and it is narrow (0.20.0)
+    const hs = await page.$$eval('.uw-area:not([data-collapsed="true"]) > .uw-tabs', (e) => e.filter((x) => x.offsetParent).map((x) => Math.round(x.getBoundingClientRect().height)));
+    assert.ok(hs.length >= 2 && new Set(hs).size === 1 && hs[0] <= 24, `every tab row has the same narrow height (${hs})`);
+  }
   assert.deepEqual(errors, []); await ctx.close();
 }
 await browser.close();

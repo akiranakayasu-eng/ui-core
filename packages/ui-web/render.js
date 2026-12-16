@@ -624,10 +624,10 @@ export function createRenderer({ core, registry, panels, root, onChange = () => 
   }
 
   // Smallest size (px) of a subtree along an axis: the registry minSize of its panels, at least enough for a tab row and the menu buttons.
-  const MIN_PX = 96;
+  const MIN_PX = 96, MIN_PX_H = 48; // floors: wide 96 as before; high 48 (0.20.0: was 96, which kept a short area such as a Header from shrinking back) -- the panels' registry minSize decides above that
   function minAlong(node, axis) {
     if (!node.axis) {
-      let m = MIN_PX;
+      let m = axis === 'h' ? MIN_PX : MIN_PX_H;
       for (const t of node.tabs) {
         const d = registry.find((x) => x.kind === kindOf(t));
         const v = d?.minSize?.[axis === 'h' ? 'w' : 'h'];

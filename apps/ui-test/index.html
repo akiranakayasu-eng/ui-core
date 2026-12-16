@@ -265,6 +265,7 @@ h4{margin:8px 0 4px;font-size:13px;font-weight:600}
   align-items: center;
   justify-content: center;
   gap: 0.25rem;
+  box-sizing: border-box;
   min-inline-size: var(--uw-tab-btn);
   block-size: var(--uw-tab-btn);
   padding: 0 0.25rem;
@@ -575,7 +576,7 @@ h4{margin:8px 0 4px;font-size:13px;font-weight:600}
 .uw-pa-inline.uw-fade-end { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 1.25rem), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 1.25rem), transparent); }
 .uw-pa-inline.uw-fade-start { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 1.25rem), transparent); mask-image: linear-gradient(to left, #000 calc(100% - 1.25rem), transparent); }
 .uw-pa-inline.uw-fade-start.uw-fade-end { -webkit-mask-image: linear-gradient(to right, transparent, #000 1.25rem, #000 calc(100% - 1.25rem), transparent); mask-image: linear-gradient(to right, transparent, #000 1.25rem, #000 calc(100% - 1.25rem), transparent); }
-.uw-pa { flex: 0 0 auto; font: inherit; line-height: 1; color: var(--uw-text); background: transparent; border: 1px solid transparent; border-radius: calc(var(--uw-radius) / 2); min-inline-size: var(--uw-tab-btn); min-block-size: var(--uw-tab-btn); padding: 0 0.25rem; cursor: pointer; }
+.uw-pa { box-sizing: border-box; flex: 0 0 auto; font: inherit; line-height: 1; color: var(--uw-text); background: transparent; border: 1px solid transparent; border-radius: calc(var(--uw-radius) / 2); min-inline-size: var(--uw-tab-btn); min-block-size: var(--uw-tab-btn); padding: 0 0.25rem; cursor: pointer; }
 .uw-pa:hover:not(:disabled) { background: var(--uw-control-hover); }
 .uw-pa:active:not(:disabled) { background: var(--uw-pressed); }
 .uw-pa:disabled { opacity: 0.55; cursor: not-allowed; }
@@ -586,7 +587,7 @@ h4{margin:8px 0 4px;font-size:13px;font-weight:600}
 [data-uw-lang='en'] .uw-ja, [data-uw-lang='ja'] .uw-en { display: none; }
 
 /* Always-visible fold button at the start of each panel header */
-.uw-fold { flex: 0 0 auto; inline-size: var(--uw-tab-btn); block-size: var(--uw-tab-btn); padding: 0; display: inline-grid; place-items: center; background: transparent; border: 1px solid transparent; color: var(--uw-text-dim); cursor: pointer; border-radius: var(--uw-radius); }
+.uw-fold { box-sizing: border-box; flex: 0 0 auto; inline-size: var(--uw-tab-btn); block-size: var(--uw-tab-btn); padding: 0; display: inline-grid; place-items: center; background: transparent; border: 1px solid transparent; color: var(--uw-text-dim); cursor: pointer; border-radius: var(--uw-radius); }
 .uw-fold:hover { background: var(--uw-control-hover); color: var(--uw-text); }
 .uw-fold:active { background: var(--uw-pressed); }
 .uw-more-btn:active { background: var(--uw-pressed); }

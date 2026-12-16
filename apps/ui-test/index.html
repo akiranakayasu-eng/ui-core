@@ -629,9 +629,8 @@ h4{margin:8px 0 4px;font-size:13px;font-weight:600}
 .uw-area[data-fold='v'] .uw-controls, .uw-area[data-fold='v'] .uw-pa-inline { display: none; }
 .uw-area.uw-narrow[data-fold='v'] .uw-fold { display: inline-grid; }
 .uw-area[data-fold='v'] .uw-more { display: none; }
-/* a folded row (above / below another area) is the same strip as a folded column: whole strip clickable, only the fold button and the title(s) stay */
+/* a folded row (above / below another area) is the same strip as a folded column: the whole strip is clickable (the actions and the ⋯ menu stay, so a folded panel keeps its menu) */
 .uw-area[data-collapsed='true'][data-fold='h'] { cursor: pointer; }
-.uw-area[data-fold='h'] .uw-controls, .uw-area[data-fold='h'] .uw-pa-inline, .uw-area[data-fold='h'] .uw-more { display: none; }
 
 /*UIWEB-CSS:END*/
 #layout:not(.classic){display:flex}#uiweb{display:flex;flex:1 1 0;min-width:0;min-height:0}

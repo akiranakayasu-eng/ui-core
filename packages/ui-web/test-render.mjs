@@ -222,11 +222,12 @@ assert.equal(control('b', 'uw-join'), undefined, 'join is offered only for sibli
   assert.ok(vbar, 'the new vertical split has a vertical divider');
   const wrap = [...root.children].length && find(root, (n) => n.children.includes(vbar));
   const [top, bottom] = [wrap.children[0], wrap.children[2]];
+  wrap.getBoundingClientRect = () => ({ left: 0, top: 0, width: 100, height: 400 }); // tall enough that the 48px floors do not clamp
   vbar.onpointerdown({ pointerId: 2 });
-  doc.emit('pointermove', { clientX: 0, clientY: 70 });
+  doc.emit('pointermove', { clientX: 0, clientY: 280 });
   assert.equal(top.style.flex, '0.7 1 0', 'dragging down gives the upper area more height');
   assert.equal(bottom.style.flex, '0.30000000000000004 1 0'.replace('0.30000000000000004', String(1 - 0.7)));
-  doc.emit('pointermove', { clientX: 90, clientY: 20 });
+  doc.emit('pointermove', { clientX: 90, clientY: 80 });
   assert.equal(top.style.flex, '0.2 1 0', 'only Y matters for a vertical divider');
   respond = (next) => next;
   doc.emit('pointerup');

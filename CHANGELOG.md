@@ -3,6 +3,10 @@
 [日本語](#日本語) | [English](#english)
 
 ## 日本語
+### 0.20.0
+- ui-web: パネル登録の `fixed: true`（上のメニューなど）: 隣の領域がすべて畳まれても、空いた場所を取らず元の大きさのまま、畳んだ帯はその直下に上から詰まる（以前は全部畳むと伸びて帯が下に寄った）。
+- ui-web: タブの行の高さを狭くし、1 か所の値で決める（Akira さん 2026-12-16「タブのバーの高さはすべてもっと狭く」）。`--uw-header-h` を 24px から 22px（行の高さは約 29px から 22px）、行の中のボタン（畳む・パネルの操作・⋯）は新しい `--uw-tab-btn`（20px）。densityの compact / roomy も同じ 2 つの値で決まる。
+- ui-web: 領域の最小の高さの下限を 96px から 48px（幅は 96px のまま）にし、パネルの登録（`minSize`）で決める。以前は下限が高く、いったん大きくした小さな領域（上のメニューなど）を元の大きさまで戻せなかった。保存形式は変わらない。
 ### 0.19.0
 - ui-web: 横に畳んだ領域（上下に並ぶ領域）を、縦に畳んだ帯と同じ扱いにする（Akira さん 2026-12-16「縦も横も同じ扱い」）。畳んだ領域は `data-fold` が 'v'（横並び）か 'h'（上下並び）の細い帯になり、どちらも (1) 帯のどこをクリックしても 1 クリックで開く、(2) タイトルは先頭に寄せる、(3) カーソルは押せる形（横の帯は操作ボタンと ⋯ メニューを残す）。畳んだ帯のダブルクリックは、1 回開いたあとに畳み直さない。保存形式は変わらない。
 ### 0.18.2
@@ -123,6 +127,10 @@
 - アプリは版を固定して取り込む。互換が切れる変更は major を上げ、ここに移行手順を書く。
 
 ## English
+### 0.20.0
+- ui-web: registry `fixed: true` (a top menu): when its neighbours are all folded it keeps its size instead of taking the freed space, and the folded strips pack right under it from the top (before, folding everything stretched it and pushed the strips to the bottom).
+- ui-web: the tab row is narrower and set in one place (Akira 2026-12-16): `--uw-header-h` 24px → 22px (the row itself ~29px → 22px); the buttons in the row (fold, panel actions, ⋯) use the new `--uw-tab-btn` (20px). compact / roomy density set the same two values.
+- ui-web: the floor for an area's minimum height is 48px instead of 96px (width stays 96px); the registry `minSize` decides. Before, a small area (a top menu) that was made larger could not be shrunk back to its original size. The saved format is unchanged.
 ### 0.19.0
 - ui-web: an area folded in a row (above / below another one) is now treated exactly like one folded in a column (Akira 2026-12-16: "vertical and horizontal behave the same"). A folded area is a thin strip with `data-fold` 'v' (side by side) or 'h' (stacked), and both (1) open on a single click anywhere on the strip, (2) start the title at the front, (3) show a pointer cursor (a folded row keeps its action buttons and ⋯ menu). A double click on a folded strip no longer folds it again after opening it. The saved layout format is unchanged.
 ### 0.18.2

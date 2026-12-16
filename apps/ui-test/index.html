@@ -265,9 +265,8 @@ h4{margin:8px 0 4px;font-size:13px;font-weight:600}
   align-items: center;
   justify-content: center;
   gap: 0.25rem;
-  box-sizing: border-box;
-  min-inline-size: var(--uw-tab-btn);
-  block-size: var(--uw-tab-btn);
+  min-inline-size: 1.25rem; /* narrow areas: the row must fit in 153px */
+  block-size: calc(var(--uw-tab-btn) - 2px); /* + the 1px borders = the tab-row button height */
   padding: 0 0.25rem;
   border: 1px solid transparent;
   border-radius: var(--uw-radius-sm);

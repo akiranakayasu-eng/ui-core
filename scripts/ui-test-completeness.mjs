@@ -389,5 +389,22 @@ for (const w of [320, 480, 600]) {
   assert.equal(await inline.evaluate((e) => e.scrollWidth > e.clientWidth), false);
   await ctx.close();
 }
+{ // a vertically folded strip opens on a click anywhere on it (not only on the title)
+  const { page, ctx, errors } = await open();
+  const area = page.locator('#uiweb .uw-area').first();
+  await area.locator('.uw-fold').click(); await page.waitForTimeout(300);
+  assert.equal(await area.getAttribute('data-fold'), 'v', 'the first area folds to a vertical strip');
+  const r = await area.evaluate((a) => { const b = a.getBoundingClientRect(), t = a.querySelector('.uw-tab').getBoundingClientRect(); return { x: b.left + b.width / 2, bottom: b.bottom, top: b.top, tabBottom: t.bottom }; });
+  assert.ok(r.bottom - r.tabBottom > 20, 'there is empty strip below the title');
+  for (const y of [r.bottom - 6, (r.tabBottom + r.bottom) / 2]) { // far below the title, and just below it
+    await page.mouse.click(r.x, y); await page.waitForTimeout(300);
+    assert.equal(await area.getAttribute('data-collapsed'), null, `a click on the empty strip (y=${Math.round(y)}) opens the area`);
+    await area.locator('.uw-fold').click(); await page.waitForTimeout(300);
+    assert.equal(await area.getAttribute('data-fold'), 'v');
+  }
+  await page.mouse.click(r.x, r.top + 12); await page.waitForTimeout(300); // the fold button itself still toggles (once)
+  assert.equal(await area.getAttribute('data-collapsed'), null, 'a click at the top of the strip opens it');
+  assert.deepEqual(errors, []); await ctx.close();
+}
 await browser.close();
-console.log('ui-test completeness: ok (maximize, narrow 320/480/600, auto-restore, palette ×4 keys, reduced motion, Ctrl snap, Shift link, two Viewports live, tab menu, panel Undo, duplicate, reopen, panel actions, sideways wheel scroll)');
+console.log('ui-test completeness: ok (maximize, narrow 320/480/600, auto-restore, palette ×4 keys, reduced motion, Ctrl snap, Shift link, two Viewports live, tab menu, panel Undo, duplicate, reopen, panel actions, sideways wheel scroll, folded strip opens on a click anywhere)');

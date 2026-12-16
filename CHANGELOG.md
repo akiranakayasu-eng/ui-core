@@ -3,6 +3,8 @@
 [日本語](#日本語) | [English](#english)
 
 ## 日本語
+### 0.18.2
+- ui-web: 縦に畳んだ細い帯は、帯のどこをクリックしても開く（以前は文字の部分だけ、Akira さん 2026-12-16）。カーソルも押せる形になる。畳むボタン・タブは従来どおり。保存形式は変わらない。
 ### 0.18.1
 - ui-web: 縦に畳んだ細い帯のタイトルを上合わせにする（Akira さん 2026-12-16）。回転をやめて上から下へ読む縦書きにし、畳むボタンのすぐ下から始まる。複数のタブは上から順に縦に並ぶ（以前は横に重なっていた）。保存形式は変わらない。
 ### 0.18.0
@@ -119,6 +121,8 @@
 - アプリは版を固定して取り込む。互換が切れる変更は major を上げ、ここに移行手順を書く。
 
 ## English
+### 0.18.2
+- ui-web: a vertically folded strip now opens on a click anywhere on it (it used to be the title text only; Akira 2026-12-16). The cursor shows it is clickable. The fold button and tabs work as before. The saved layout format is unchanged.
 ### 0.18.1
 - ui-web: the title in a vertically folded strip is now top-aligned (Akira 2026-12-16). The 180-degree rotation is gone: the text reads top to bottom and starts right under the fold button. Several tabs now stack vertically from the top (they used to overlap side by side). The saved layout format is unchanged.
 ### 0.18.0

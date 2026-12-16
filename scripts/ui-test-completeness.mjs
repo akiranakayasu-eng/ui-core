@@ -406,5 +406,25 @@ for (const w of [320, 480, 600]) {
   assert.equal(await area.getAttribute('data-collapsed'), null, 'a click at the top of the strip opens it');
   assert.deepEqual(errors, []); await ctx.close();
 }
+{ // a horizontally folded row (an area above / below another) is the same strip: data-fold='h', opens on a click anywhere, the title starts right after the fold button
+  const { page, ctx, errors } = await open();
+  const n = await page.locator('#uiweb .uw-area').count();
+  let tested = 0;
+  for (let k = 0; k < n; k++) {
+    const area = page.locator('#uiweb .uw-area').nth(k);
+    await area.locator('.uw-fold').click(); await page.waitForTimeout(300);
+    if ((await area.getAttribute('data-fold')) !== 'h') { await area.locator('.uw-fold').click(); await page.waitForTimeout(300); continue; }
+    tested++;
+    const r = await area.evaluate((a) => { const b = a.getBoundingClientRect(), f = a.querySelector('.uw-fold').getBoundingClientRect(), t = a.querySelector('.uw-tab').getBoundingClientRect(); return { y: b.top + b.height / 2, right: b.right, gap: t.left - f.right, tabRight: t.right, cursor: getComputedStyle(a).cursor, controls: getComputedStyle(a.querySelector('.uw-controls')).display }; });
+    assert.ok(r.gap >= 0 && r.gap < 16, `the title starts right after the fold button (gap ${r.gap})`);
+    assert.equal(r.cursor, 'pointer'); assert.equal(r.controls, 'none', 'a folded row shows only the fold button and the title, like a folded column');
+    await page.mouse.click(r.right - 8, r.y); await page.waitForTimeout(300);
+    assert.equal(await area.getAttribute('data-collapsed'), null, 'a click on the empty part of the folded row opens the area');
+    await page.mouse.dblclick(r.right - 8, r.y); await page.waitForTimeout(300); // fold again by double click on the open row's empty part? it is not a strip any more
+    if ((await area.getAttribute('data-collapsed')) === 'true') { await area.locator('.uw-fold').click(); await page.waitForTimeout(300); }
+  }
+  assert.ok(tested >= 1, 'at least one area folds as a row');
+  assert.deepEqual(errors, []); await ctx.close();
+}
 await browser.close();
-console.log('ui-test completeness: ok (maximize, narrow 320/480/600, auto-restore, palette ×4 keys, reduced motion, Ctrl snap, Shift link, two Viewports live, tab menu, panel Undo, duplicate, reopen, panel actions, sideways wheel scroll, folded strip opens on a click anywhere)');
+console.log('ui-test completeness: ok (maximize, narrow 320/480/600, auto-restore, palette ×4 keys, reduced motion, Ctrl snap, Shift link, two Viewports live, tab menu, panel Undo, duplicate, reopen, panel actions, sideways wheel scroll, folded strip opens on a click anywhere, row and column alike)');

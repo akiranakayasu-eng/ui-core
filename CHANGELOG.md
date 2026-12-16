@@ -3,6 +3,8 @@
 [日本語](#日本語) | [English](#english)
 
 ## 日本語
+### 0.19.0
+- ui-web: 横に畳んだ領域（上下に並ぶ領域）を、縦に畳んだ帯と同じ扱いにする（Akira さん 2026-12-16「縦も横も同じ扱い」）。畳んだ領域は `data-fold` が 'v'（横並び）か 'h'（上下並び）の細い帯になり、どちらも (1) 帯のどこをクリックしても 1 クリックで開く、(2) タイトルは先頭に寄せる、(3) カーソルは押せる形（横の帯は操作ボタンと ⋯ メニューを残す）。畳んだ帯のダブルクリックは、1 回開いたあとに畳み直さない。保存形式は変わらない。
 ### 0.18.2
 - ui-web: 縦に畳んだ細い帯は、帯のどこをクリックしても開く（以前は文字の部分だけ、Akira さん 2026-12-16）。カーソルも押せる形になる。畳むボタン・タブは従来どおり。保存形式は変わらない。
 ### 0.18.1
@@ -121,6 +123,8 @@
 - アプリは版を固定して取り込む。互換が切れる変更は major を上げ、ここに移行手順を書く。
 
 ## English
+### 0.19.0
+- ui-web: an area folded in a row (above / below another one) is now treated exactly like one folded in a column (Akira 2026-12-16: "vertical and horizontal behave the same"). A folded area is a thin strip with `data-fold` 'v' (side by side) or 'h' (stacked), and both (1) open on a single click anywhere on the strip, (2) start the title at the front, (3) show a pointer cursor (a folded row keeps its action buttons and ⋯ menu). A double click on a folded strip no longer folds it again after opening it. The saved layout format is unchanged.
 ### 0.18.2
 - ui-web: a vertically folded strip now opens on a click anywhere on it (it used to be the title text only; Akira 2026-12-16). The cursor shows it is clickable. The fold button and tabs work as before. The saved layout format is unchanged.
 ### 0.18.1

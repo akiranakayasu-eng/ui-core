@@ -406,5 +406,25 @@ for (const w of [320, 480, 600]) {
   assert.equal(await area.getAttribute('data-collapsed'), null, 'a click at the top of the strip opens it');
   assert.deepEqual(errors, []); await ctx.close();
 }
+{ // a horizontally folded row (an area above / below another) is the same strip: data-fold='h', opens on a click anywhere, the title sits at the front
+  const { page, ctx, errors } = await open();
+  const n = await page.locator('#uiweb .uw-area').count();
+  let tested = 0;
+  for (let k = 0; k < n; k++) {
+    const area = page.locator('#uiweb .uw-area').nth(k);
+    await area.locator('.uw-fold').click(); await page.waitForTimeout(300);
+    if ((await area.getAttribute('data-fold')) !== 'h') { await area.locator('.uw-fold').click(); await page.waitForTimeout(300); continue; }
+    tested++;
+    const r = await area.evaluate((a) => { const b = a.getBoundingClientRect(), f = a.querySelector('.uw-fold').getBoundingClientRect(), t = a.querySelector('.uw-tab').getBoundingClientRect(); let ex = null; const yy = b.top + b.height / 2; for (let x = t.right + 6; x < b.right - 2; x += 4) { const e = document.elementFromPoint(x, yy); if (e && (e.classList.contains('uw-tabs') || e.classList.contains('uw-tab-list') || e.classList.contains('uw-area'))) { ex = x; break; } } return { ex, y: yy, right: b.right, gap: t.left - f.right, tabRight: t.right, cursor: getComputedStyle(a).cursor }; });
+    assert.ok(r.gap >= 0 && r.gap < 60, `the title sits at the front of the row, after the fold button and the area's own menu button (gap ${r.gap})`);
+    assert.equal(r.cursor, 'pointer');
+    assert.ok(r.ex, 'the folded row has an empty part'); await page.mouse.click(r.ex, r.y); await page.waitForTimeout(300);
+    assert.equal(await area.getAttribute('data-collapsed'), null, 'a click on the empty part of the folded row opens the area');
+    await page.mouse.dblclick(r.ex, r.y); await page.waitForTimeout(300); // fold again by double click on the open row's empty part? it is not a strip any more
+    if ((await area.getAttribute('data-collapsed')) === 'true') { await area.locator('.uw-fold').click(); await page.waitForTimeout(300); }
+  }
+  assert.ok(tested >= 1, 'at least one area folds as a row');
+  assert.deepEqual(errors, []); await ctx.close();
+}
 await browser.close();
-console.log('ui-test completeness: ok (maximize, narrow 320/480/600, auto-restore, palette ×4 keys, reduced motion, Ctrl snap, Shift link, two Viewports live, tab menu, panel Undo, duplicate, reopen, panel actions, sideways wheel scroll, folded strip opens on a click anywhere)');
+console.log('ui-test completeness: ok (maximize, narrow 320/480/600, auto-restore, palette ×4 keys, reduced motion, Ctrl snap, Shift link, two Viewports live, tab menu, panel Undo, duplicate, reopen, panel actions, sideways wheel scroll, folded strip opens on a click anywhere, row and column alike)');

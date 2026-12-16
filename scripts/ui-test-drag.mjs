@@ -178,13 +178,13 @@ await page.goto(new URL('../apps/ui-test/index.html', import.meta.url).href); aw
   await page.keyboard.type('maximize'); await page.waitForTimeout(150);
   assert.match(await page.$eval('.uw-palette-item', (e) => e.textContent), /Ctrl\+Space/, 'the palette shows the assigned keys');
   await page.keyboard.press('Escape');
-  // visible fold buttons; Ctrl+click folds every other area, again unfolds them
-  const vis = await page.locator('.uw-fold:visible').count();
-  assert.ok(vis >= 3, `a visible fold button per area (${vis})`);
-  await page.locator('.uw-fold').first().click({ modifiers: ['Control'] }); await page.waitForTimeout(200);
+  // the selected tab folds its area; Ctrl+click folds every other area, again unfolds them
+  const vis = await page.locator('.uw-tab.active:visible').count();
+  assert.ok(vis >= 3, `a selected tab per area (${vis})`);
+  await page.locator('.uw-tab.active').first().click({ modifiers: ['Control'] }); await page.waitForTimeout(200);
   const folded = await page.$$eval('.uw-area', (els) => els.map((e) => e.dataset.collapsed === 'true'));
   assert.equal(folded.filter(Boolean).length, folded.length - 1, 'Ctrl+click folds all the other areas');
-  await page.locator('.uw-fold').first().click({ modifiers: ['Control'] }); await page.waitForTimeout(200);
+  await page.locator('.uw-tab.active').first().click({ modifiers: ['Control'] }); await page.waitForTimeout(200);
   assert.equal(await page.$$eval('.uw-area[data-collapsed="true"]', (e) => e.length), 0, 'Ctrl+click again unfolds them all');
 }
 assert.deepEqual(errors, [], 'no page errors');

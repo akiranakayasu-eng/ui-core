@@ -294,19 +294,12 @@ for (const w of [320, 480, 600]) {
   const n0 = await page.evaluate(() => window.__test.objs.length);
   await first.locator('.uw-pa-inline .uw-pa-add').click();
   assert.equal(await page.evaluate(() => window.__test.objs.length), n0 + 1, 'Add rectangle runs the operator');
-  // the empty part of the tab row still folds on double click, the buttons do not
-  const emptySpot = async () => first.evaluate((box) => { // a point in the tab row that is not on a tab or a button
-    const r = box.querySelector('.uw-tabs').getBoundingClientRect(), y = r.top + r.height / 2;
-    for (let x = r.right - 2; x > r.left; x -= 3) { const e = document.elementFromPoint(x, y); if (e && (e.classList.contains('uw-tab-list') || e.classList.contains('uw-tabs'))) return { x, y }; }
-    if (box.dataset.fold === 'v') { const cx = r.left + r.width / 2; for (let yy = r.bottom - 2; yy > r.top; yy -= 3) { const e = document.elementFromPoint(cx, yy); if (e && (e.classList.contains('uw-tab-list') || e.classList.contains('uw-tabs'))) return { x: cx, y: yy }; } } // a vertically folded strip: scan downwards
-    return null; });
-  const sp1 = await emptySpot(); assert.ok(sp1, 'there is an empty spot in the tab row');
-  await page.mouse.dblclick(sp1.x, sp1.y);
-  assert.equal(await first.getAttribute('data-collapsed'), 'true', 'double click on the empty tab row still folds');
-  await page.waitForTimeout(300);
-  const sp2 = await emptySpot(); assert.ok(sp2, 'and the folded row still has one');
-  await page.mouse.dblclick(sp2.x, sp2.y);
-  assert.equal(await first.getAttribute('data-collapsed'), null);
+  // clicking the selected tab folds the area, a click anywhere on the folded strip opens it; the empty part of the row does nothing (0.21.0)
+  await first.locator('.uw-tab.active').click(); await page.waitForTimeout(300);
+  assert.equal(await first.getAttribute('data-collapsed'), 'true', 'a click on the selected tab folds its area');
+  assert.equal(await first.locator('.uw-fold').count(), 0, 'there is no fold button');
+  await first.locator('.uw-tab').first().click(); await page.waitForTimeout(300);
+  assert.equal(await first.getAttribute('data-collapsed'), null, 'a click on the folded strip opens it');
   await shot(page, 'panel-actions.png');
   assert.deepEqual(errors, []); await ctx.close();
 }
@@ -392,14 +385,14 @@ for (const w of [320, 480, 600]) {
 { // a vertically folded strip opens on a click anywhere on it (not only on the title)
   const { page, ctx, errors } = await open();
   const area = page.locator('#uiweb .uw-area').first();
-  await area.locator('.uw-fold').click(); await page.waitForTimeout(300);
+  await area.locator('.uw-tab.active').click(); await page.waitForTimeout(300);
   assert.equal(await area.getAttribute('data-fold'), 'v', 'the first area folds to a vertical strip');
   const r = await area.evaluate((a) => { const b = a.getBoundingClientRect(), t = a.querySelector('.uw-tab').getBoundingClientRect(); return { x: b.left + b.width / 2, bottom: b.bottom, top: b.top, tabBottom: t.bottom }; });
   assert.ok(r.bottom - r.tabBottom > 20, 'there is empty strip below the title');
   for (const y of [r.bottom - 6, (r.tabBottom + r.bottom) / 2]) { // far below the title, and just below it
     await page.mouse.click(r.x, y); await page.waitForTimeout(300);
     assert.equal(await area.getAttribute('data-collapsed'), null, `a click on the empty strip (y=${Math.round(y)}) opens the area`);
-    await area.locator('.uw-fold').click(); await page.waitForTimeout(300);
+    await area.locator('.uw-tab.active').click(); await page.waitForTimeout(300);
     assert.equal(await area.getAttribute('data-fold'), 'v');
   }
   await page.mouse.click(r.x, r.top + 12); await page.waitForTimeout(300); // the fold button itself still toggles (once)
@@ -412,16 +405,15 @@ for (const w of [320, 480, 600]) {
   let tested = 0;
   for (let k = 0; k < n; k++) {
     const area = page.locator('#uiweb .uw-area').nth(k);
-    await area.locator('.uw-fold').click(); await page.waitForTimeout(300);
-    if ((await area.getAttribute('data-fold')) !== 'h') { await area.locator('.uw-fold').click(); await page.waitForTimeout(300); continue; }
+    await area.locator('.uw-tab.active').click(); await page.waitForTimeout(300);
+    if ((await area.getAttribute('data-fold')) !== 'h') { await area.locator('.uw-tab.active').click(); await page.waitForTimeout(300); continue; }
     tested++;
-    const r = await area.evaluate((a) => { const b = a.getBoundingClientRect(), f = a.querySelector('.uw-fold').getBoundingClientRect(), t = a.querySelector('.uw-tab').getBoundingClientRect(); let ex = null; const yy = b.top + b.height / 2; for (let x = t.right + 6; x < b.right - 2; x += 4) { const e = document.elementFromPoint(x, yy); if (e && (e.classList.contains('uw-tabs') || e.classList.contains('uw-tab-list') || e.classList.contains('uw-area'))) { ex = x; break; } } return { ex, y: yy, right: b.right, gap: t.left - f.right, tabRight: t.right, cursor: getComputedStyle(a).cursor }; });
+    const r = await area.evaluate((a) => { const b = a.getBoundingClientRect(), f = { right: b.left, bottom: b.top }, t = a.querySelector('.uw-tab').getBoundingClientRect(); let ex = null; const yy = b.top + b.height / 2; for (let x = t.right + 6; x < b.right - 2; x += 4) { const e = document.elementFromPoint(x, yy); if (e && (e.classList.contains('uw-tabs') || e.classList.contains('uw-tab-list') || e.classList.contains('uw-area'))) { ex = x; break; } } return { ex, y: yy, right: b.right, gap: t.left - f.right, tabRight: t.right, cursor: getComputedStyle(a).cursor }; });
     assert.ok(r.gap >= 0 && r.gap < 60, `the title sits at the front of the row, after the fold button and the area's own menu button (gap ${r.gap})`);
     assert.equal(r.cursor, 'pointer');
     assert.ok(r.ex, 'the folded row has an empty part'); await page.mouse.click(r.ex, r.y); await page.waitForTimeout(300);
     assert.equal(await area.getAttribute('data-collapsed'), null, 'a click on the empty part of the folded row opens the area');
-    await page.mouse.dblclick(r.ex, r.y); await page.waitForTimeout(300); // fold again by double click on the open row's empty part? it is not a strip any more
-    if ((await area.getAttribute('data-collapsed')) === 'true') { await area.locator('.uw-fold').click(); await page.waitForTimeout(300); }
+    if ((await area.getAttribute('data-collapsed')) === 'true') { await area.locator('.uw-tab.active').click(); await page.waitForTimeout(300); }
   }
   assert.ok(tested >= 1, 'at least one area folds as a row');
   { // the tab row has one height everywhere, and it is narrow (0.20.0)

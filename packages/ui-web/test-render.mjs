@@ -134,11 +134,12 @@ lastOp({ type: 'resize', split: '', ratio: 0.3 });
 assert.equal(mounts, beforeResize, 'a divider drag does not remount panels');
 assert.equal(disposes, 0);
 
-control('b', 'uw-collapse').onclick();
+control('b', 'active').onclick({}); // the selected tab folds its area (0.21.0: no separate fold button; after a short wait so a double-click can maximize)
+await new Promise((r) => setTimeout(r, 300));
 lastOp({ type: 'setCollapsed', area: 'b', collapsed: true });
 assert.equal(control('b', 'uw-body').hidden, true);
-assert.equal(control('b', 'uw-collapse').attributes['aria-expanded'], 'false');
-control('b', 'uw-collapse').onclick();
+assert.equal(control('b', 'uw-fold'), undefined, 'there is no fold button');
+pane('b').emit('click', { target: { closest: () => null } }); // any click on a folded strip opens it again
 lastOp({ type: 'setCollapsed', area: 'b', collapsed: false });
 assert.equal(control('b', 'uw-body').hidden, false);
 assert.equal(mounts, beforeResize, 'collapse and expand reuse panel content');
@@ -334,16 +335,13 @@ assert.ok(disposes > beforeClose, 'panels of a closed area are disposed');
   assert.equal(dir('uw-split-v-before'), 'top');
   assert.ok(control('a', 'uw-dirico-right') && control('a', 'uw-dirico-left') && control('a', 'uw-dirico-top') && control('a', 'uw-dirico-bottom'));
 }
-{ // double-click on the empty tab bar toggles fold
+{ // click on the selected tab folds the area; another tab only selects; a double-click on the empty row does nothing
   r.setLayout(structuredClone(l0));
   const bar = find(pane('a'), (n) => n.className === 'uw-tabs');
+  assert.equal(bar.ondblclick, undefined, 'no double-click fold on the tab row');
   respond = (next) => next;
-  bar.ondblclick({ target: bar });
-  lastOp({ type: 'setCollapsed', area: 'a', collapsed: true });
-  respond = (next) => next;
-  const before = calls.length;
-  bar.ondblclick({ target: tabs('a')[0] });
-  assert.equal(calls.length, before, 'double-click on a tab does not fold');
+  tabs('b')[1].onclick({});
+  lastOp({ type: 'activate', area: 'b', index: 1 });
 }
 { // the empty part of the tab row is NOT a drag handle (only tabs drag)
   r.setLayout(structuredClone(l0));

@@ -3,6 +3,8 @@
 [日本語](#日本語) | [English](#english)
 
 ## 日本語
+### 0.20.1
+- ui-web: 0.20.0 で 20px にしたタブの行のボタンを 24px に戻す（押せる高さ 24px 以上の規則と両立）。行の高さは 1 つの値のまま、以前の約 29px から約 25px。保存形式は変わらない。
 ### 0.20.0
 - ui-web: パネル登録の `fixed: true`（上のメニューなど）: 隣の領域がすべて畳まれても、空いた場所を取らず元の大きさのまま、畳んだ帯はその直下に上から詰まる（以前は全部畳むと伸びて帯が下に寄った）。
 - ui-web: タブの行の高さを狭くし、1 か所の値で決める（Akira さん 2026-12-16「タブのバーの高さはすべてもっと狭く」）。`--uw-header-h` を 24px から 22px（行の高さは約 29px から 22px）、行の中のボタン（畳む・パネルの操作・⋯）は新しい `--uw-tab-btn`（20px）。densityの compact / roomy も同じ 2 つの値で決まる。
@@ -127,6 +129,8 @@
 - アプリは版を固定して取り込む。互換が切れる変更は major を上げ、ここに移行手順を書く。
 
 ## English
+### 0.20.1
+- ui-web: the tab-row buttons are 24px again (they were 20px in 0.20.0), keeping the 24px hit-target rule; the row stays one value, ~25px instead of ~29px. The saved format is unchanged.
 ### 0.20.0
 - ui-web: registry `fixed: true` (a top menu): when its neighbours are all folded it keeps its size instead of taking the freed space, and the folded strips pack right under it from the top (before, folding everything stretched it and pushed the strips to the bottom).
 - ui-web: the tab row is narrower and set in one place (Akira 2026-12-16): `--uw-header-h` 24px → 22px (the row itself ~29px → 22px); the buttons in the row (fold, panel actions, ⋯) use the new `--uw-tab-btn` (20px). compact / roomy density set the same two values.

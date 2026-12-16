@@ -93,8 +93,8 @@ h4{margin:8px 0 4px;font-size:13px;font-weight:600}
   --uw-radius-sm: 4px;
   --uw-gap: 0.25rem;
   --uw-pad: 0.375rem;
-  --uw-header-h: max(1.375rem, 22px); /* the tab row: ONE value for every panel (0.20.0: 29px -> 22px) */
-  --uw-tab-btn: max(1.25rem, 20px);   /* the buttons in a tab row (fold, panel actions, the ⋯ menu) */
+  --uw-header-h: max(1.5rem, 24px);   /* the tab row: ONE value for every panel (0.20.0: ~29px -> ~25px) */
+  --uw-tab-btn: max(1.5rem, 24px);    /* the buttons in a tab row (fold, panel actions, the ⋯ menu); not below the 24px hit target */
   --uw-font: 12.5px;
   --uw-font-body: var(--uw-font);
   --uw-font-small: 10.5px;
@@ -127,7 +127,7 @@ h4{margin:8px 0 4px;font-size:13px;font-weight:600}
 }
 
 /* density: set data-uw-density="compact" | "roomy" on any ancestor (default is the standard one) */
-[data-uw-density='compact'] { --uw-header-h: max(1.375rem, 22px); --uw-tab-btn: max(1.25rem, 20px); --uw-pad: 0.25rem; --uw-gap: 0.125rem; --uw-font: 12px; }
+[data-uw-density='compact'] { --uw-header-h: max(1.5rem, 24px); --uw-tab-btn: max(1.5rem, 24px); --uw-pad: 0.25rem; --uw-gap: 0.125rem; --uw-font: 12px; }
 [data-uw-density='roomy'] { --uw-header-h: max(1.75rem, 28px); --uw-tab-btn: max(1.5rem, 24px); --uw-pad: 0.625rem; --uw-gap: 0.375rem; --uw-font: 0.875rem; }
 
 /* high contrast: data-uw-theme="contrast" (dark) or "contrast-light"; also follows prefers-contrast: more */

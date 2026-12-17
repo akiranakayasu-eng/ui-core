@@ -3,6 +3,8 @@
 [日本語](#日本語) | [English](#english)
 
 ## 日本語
+### 0.21.1
+- ui-web: パネルの種類のメニュー（タブ行の左の ▾）は、選べる別の種類があるときだけ出す。1 つしか開けない種類がすべて開いていて選べるものが無いときは出さない（以前は「すでに開いています」が並ぶだけの飾りだった、第三者の点検 A9）。保存形式は変わらない。
 ### 0.21.0
 - ui-web: 畳む操作を 1 つにした（Akira さん 2026-12-16「タブクリックで閉じるのでは？そうすると < とかいらなくなるか」）。選択中のタブをクリックすると領域が畳まれ（Ctrl/Cmd+クリックは他をすべて畳む）、畳んだ帯はどこをクリックしても開く。別のタブをクリックしたときは選ぶだけ。タブ行の畳むボタン（< >）と、空白のダブルクリックで畳む操作は廃止（⋯ メニューの「折りたたむ」は残る）。タブのダブルクリック（最大化）と衝突しないよう、畳みはクリックの 250ms 後に行う（Ctrl+クリックは即時）。タブの行の高さはボタンの有無によらず 25px で同じ。保存形式は変わらない。
 ### 0.20.1
@@ -131,6 +133,8 @@
 - アプリは版を固定して取り込む。互換が切れる変更は major を上げ、ここに移行手順を書く。
 
 ## English
+### 0.21.1
+- ui-web: the panel-type menu (the ▾ at the left of the tab row) shows only when another type can be picked; when every single-instance type is already open and nothing is choosable it is hidden (before it was a list of "already open" entries only; third-party check A9). The saved format is unchanged.
 ### 0.21.0
 - ui-web: one way to fold (Akira 2026-12-16: "click the tab to close? then the < is not needed"). Clicking the selected tab folds its area (Ctrl/Cmd+click folds all others); a folded strip opens on a click anywhere; clicking another tab only selects. The fold button (< >) in the tab row and the double-click on the empty row are gone (the ⋯ menu entry "Collapse" stays). The fold waits 250ms so it does not clash with double-click-to-maximize on a tab (Ctrl+click is immediate). Every tab row is 25px whether or not it has buttons. The saved format is unchanged.
 ### 0.20.1

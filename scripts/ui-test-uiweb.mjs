@@ -239,6 +239,23 @@ await page.evaluate(() => window.__test.run('layout.workspace.reset', {}));
   assert.equal(await folded(), 0, 'Expand all opens every folded area');
   await page.evaluate(() => window.__test.run('layout.workspace.reset', {}));
 }
+// 2q. The selected tab shows open (▾) / folded (▸) inside the tab without changing its size; the dividers show a faint grip at rest
+{
+  await page.evaluate(() => window.__test.run('layout.workspace.reset', {}));
+  const mark = () => page.evaluate(() => { const t = document.querySelector('#uiweb .uw-area:nth-of-type(1) .uw-tab.active') || document.querySelector('#uiweb .uw-tab.active'); const cs = getComputedStyle(t, '::before'); const r = t.getBoundingClientRect(); return { c: cs.content, w: Math.round(r.width), h: Math.round(r.height) }; });
+  const m0 = await mark();
+  assert.ok(/\u25be/.test(m0.c), `an open area shows ▾ in its selected tab (${m0.c})`);
+  const area = page.locator('.uw-area', { has: page.locator('.uw-tab.active', { hasText: 'History' }) }).first();
+  const t0 = await area.locator('.uw-tab.active').boundingBox();
+  await area.locator('.uw-tab.active').click(); await page.waitForTimeout(450);
+  const t1 = await area.locator('.uw-tab.active').boundingBox();
+  const c1 = await area.locator('.uw-tab.active').evaluate((t) => getComputedStyle(t, '::before').content);
+  assert.ok(/\u25b8|\u25b4/.test(c1), `a folded area shows its mark (${c1})`);
+  assert.ok(Math.abs(Math.max(t1.width, t1.height) - t0.width) <= 2, `the tab keeps its length when it folds (${t0.width} -> ${Math.max(t1.width, t1.height)})`);
+  const g = await page.evaluate(() => { const d = document.querySelector('#uiweb .uw-divider'); return d ? Number(getComputedStyle(d, '::after').opacity) : 1; });
+  assert.ok(g >= 0.3, `a divider shows a grip at rest (${g})`);
+  await page.evaluate(() => window.__test.run('layout.workspace.reset', {}));
+}
 // 2l. Viewport view: wheel zoom, middle-button pan, double-click reset (display only, no undo step)
 {
   await page.evaluate(() => window.__test.run('layout.workspace.reset', {}));

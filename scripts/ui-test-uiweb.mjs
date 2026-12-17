@@ -228,6 +228,17 @@ await page.evaluate(() => window.__test.run('layout.workspace.reset', {}));
   assert.ok(after.some((x) => x.c && /propert/i.test(x.t)), 'the strip it was dropped beside stays folded');
   await page.evaluate(() => window.__test.run('layout.workspace.reset', {}));
 }
+// 2p. "Expand all": after Ctrl+click folded every other area, one menu entry opens them all again
+{
+  await page.evaluate(() => window.__test.run('layout.workspace.reset', {}));
+  const folded = () => page.evaluate(() => { let n = 0; const walk = (x) => { if (x.axis) { walk(x.a); walk(x.b); } else if (x.collapsed) n++; }; walk(window.__test.layout.root); return n; });
+  await page.locator('#uiweb .uw-tab.active').first().click({ modifiers: ['Control'] }); await page.waitForTimeout(400);
+  assert.ok((await folded()) >= 2, 'Ctrl+click folds the other areas');
+  await page.locator('#uiweb .uw-area').first().locator('summary.uw-more-btn:not(.uw-kind-btn)').first().click();
+  await page.locator('#uiweb .uw-more[open] .uw-expand-all').click(); await page.waitForTimeout(300);
+  assert.equal(await folded(), 0, 'Expand all opens every folded area');
+  await page.evaluate(() => window.__test.run('layout.workspace.reset', {}));
+}
 // 2l. Viewport view: wheel zoom, middle-button pan, double-click reset (display only, no undo step)
 {
   await page.evaluate(() => window.__test.run('layout.workspace.reset', {}));

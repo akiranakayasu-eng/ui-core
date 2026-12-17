@@ -3,6 +3,8 @@
 [日本語](#日本語) | [English](#english)
 
 ## 日本語
+### 0.22.2
+- ui-web: ⋯ メニューに「すべて開く」（畳んだ領域があるときだけ）。Ctrl+クリックで他をすべて畳んだあと、1 回で全部を開き直せる（第三者の点検 A12）。保存形式は変わらない。
 ### 0.22.1
 - ui-web: 畳んだ帯へのドロップ（Akira さん 2026-12-17「縦に閉じたあと、timeline や header をその縦並びに追加できない」）。畳んだ帯は全体がタブ行で、落としてもその帯のタブになるだけだった。帯の両端 40%（縦の帯なら左右、横の帯なら上下）に落とすと、運んだタブが隣に畳んだ新しい帯として並ぶ。中央 20% は従来どおりその帯のタブになる。保存形式は変わらない。
 ### 0.22.0
@@ -138,6 +140,8 @@
 - アプリは版を固定して取り込む。互換が切れる変更は major を上げ、ここに移行手順を書く。
 
 ## English
+### 0.22.2
+- ui-web: "Expand all" in the ⋯ menu (shown only while some area is folded): after Ctrl+click folded everything else, one click opens them all again (third-party check A12). Storage format unchanged.
 ### 0.22.1
 - ui-web: dropping on a folded strip (Akira, 2026-12-17: after folding vertically, Timeline / Header could not be added to the lineup). A folded strip is all tab row, so a drop only made the tab one more tab of that strip. Dropping on the outer 40% of either side (left/right of a column, top/bottom of a row) now puts the dragged tab beside it as a new folded strip; the middle 20% still joins the strip as a tab. Storage format unchanged.
 ### 0.22.0

@@ -298,7 +298,7 @@ assert.ok(disposes > beforeClose, 'panels of a closed area are disposed');
   assert.deepEqual(calls.at(-1), { type: 'splitTab', area: 'b', index: 0, axis: 'v', ratio: 0.5, side: 'before' });
 }
 { // dropping a tab on an area edge / centre
-  const rect = { left: 0, top: 0, width: 200, height: 100 };
+  const rect = { left: 0, top: 0, width: 200, height: 110 }; // high enough that both sides of a top / bottom drop keep the 48px floor
   assert.deepEqual(['left', 'right', 'top', 'bottom', 'center'].map((z) => dropZone(rect, ...{ left: [10, 50], right: [190, 50], top: [100, 5], bottom: [100, 95], center: [100, 50] }[z])), ['left', 'right', 'top', 'bottom', 'center']);
   r.setLayout(structuredClone(l0));
   const from = tabs('b')[0];
@@ -315,6 +315,14 @@ assert.ok(disposes > beforeClose, 'panels of a closed area are disposed');
   drag(tabs('b')[0]);
   box.ondrop(event({ clientX: 100, clientY: 5 }));
   assert.deepEqual(calls.at(-1), { type: 'dropTab', from: 'b', tab: 0, to: 'a', axis: 'v', ratio: 0.5, side: 'before' }, 'top edge = new area above');
+  { // an area too small for two panels is not an edge drop target (the Header is never squashed)
+    const n = calls.length, small = box.getBoundingClientRect;
+    box.getBoundingClientRect = () => ({ left: 0, top: 0, width: 200, height: 60 });
+    drag(tabs('b')[0]);
+    box.ondrop(event({ clientX: 100, clientY: 55 }));
+    assert.equal(calls.length, n, 'no room for another area below: the drop does nothing');
+    box.getBoundingClientRect = small;
+  }
   respond = (next) => next;
   drag(tabs('b')[0]);
   box.ondrop(event({ clientX: 100, clientY: 50 }));

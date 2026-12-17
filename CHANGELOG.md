@@ -3,6 +3,8 @@
 [日本語](#日本語) | [English](#english)
 
 ## 日本語
+### 0.22.3
+- ui-web: 選択中のタブの中に、領域が開いている（▾）か畳まれている（▸、縦の帯では ▴ を回して ▸ に見える）かの印を出す（Akira さん 2026-12-17「タブが閉じたときに閉じたことがわかるように。> とかつけてよいが、タブの中かな」）。印は幅を固定した箱なので、畳んでもタブの長さは変わらない。分割線（境界）には、マウスを載せる前から薄いつまみを出す（hover・ドラッグで濃くなる。既存の隙間の中なので何も動かない）。保存形式は変わらない。
 ### 0.22.2
 - ui-web: ⋯ メニューに「すべて開く」（畳んだ領域があるときだけ）。Ctrl+クリックで他をすべて畳んだあと、1 回で全部を開き直せる（第三者の点検 A12）。保存形式は変わらない。
 ### 0.22.1
@@ -140,6 +142,8 @@
 - アプリは版を固定して取り込む。互換が切れる変更は major を上げ、ここに移行手順を書く。
 
 ## English
+### 0.22.3
+- ui-web: the selected tab now shows inside itself whether its area is open (▾) or folded (▸; in a vertical strip ▴, which reads as ▸ once rotated) (Akira, 2026-12-17: show that a tab has folded, with > or similar, inside the tab). The mark is a fixed-size box, so the tab keeps its length when it folds. Dividers show a faint grip before the pointer arrives (stronger on hover / drag); it lives in the existing gap, so nothing moves. Storage format unchanged.
 ### 0.22.2
 - ui-web: "Expand all" in the ⋯ menu (shown only while some area is folded): after Ctrl+click folded everything else, one click opens them all again (third-party check A12). Storage format unchanged.
 ### 0.22.1

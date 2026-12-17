@@ -4,11 +4,11 @@ version = 4
 
 [[package]]
 name = "ui-core"
-version = "0.22.2"
+version = "0.22.3"
 
 [[package]]
 name = "ui-core-wasm"
-version = "0.22.2"
+version = "0.22.3"
 dependencies = [
  "ui-core",
 ]

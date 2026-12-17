@@ -3,6 +3,9 @@
 [日本語](#日本語) | [English](#english)
 
 ## 日本語
+### 0.22.0
+- ui-web: 登録の `pin: true`（Library・Inspector など）。ほかの領域を畳んでも、この領域は畳む前の幅・高さのままで、空いた場所は固定でない隣（Canvas）が取る。開き直す（または配置を変える）と比率に戻り、元の位置に戻る（第三者の点検 A4）。
+- ui-web: タブを領域の端へドロップするとき、領域と運ぶパネルがそれぞれ登録の最小の大きさを保てないなら、その端はドロップ先にならない（Header が潰れる、幅の要る Timeline が細い欄に入る、を防ぐ。中央はそのまま、A7・A8）。保存形式は変わらない。
 ### 0.21.1
 - ui-web: パネルの種類のメニュー（タブ行の左の ▾）は、選べる別の種類があるときだけ出す。1 つしか開けない種類がすべて開いていて選べるものが無いときは出さない（以前は「すでに開いています」が並ぶだけの飾りだった、第三者の点検 A9）。保存形式は変わらない。
 ### 0.21.0
@@ -133,6 +136,9 @@
 - アプリは版を固定して取り込む。互換が切れる変更は major を上げ、ここに移行手順を書く。
 
 ## English
+### 0.22.0
+- ui-web: registry `pin: true` (Library, Inspector, ...). When another area folds, a pinned area keeps the width / height it had before the fold and the freed room goes to the unpinned neighbour (Canvas); unfolding (or any other layout change) lets the ratios decide again, so everything returns to its place (third-party check A4).
+- ui-web: dropping a tab on an area edge is only a target when the area and the dragged panel can both keep their registry minimum size (stops the Header being squashed and a wide Timeline entering a narrow column); the centre is unchanged (A7, A8). The saved format is unchanged.
 ### 0.21.1
 - ui-web: the panel-type menu (the ▾ at the left of the tab row) shows only when another type can be picked; when every single-instance type is already open and nothing is choosable it is hidden (before it was a list of "already open" entries only; third-party check A9). The saved format is unchanged.
 ### 0.21.0

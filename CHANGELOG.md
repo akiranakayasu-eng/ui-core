@@ -3,6 +3,8 @@
 [日本語](#日本語) | [English](#english)
 
 ## 日本語
+### 0.22.1
+- ui-web: 畳んだ帯へのドロップ（Akira さん 2026-12-17「縦に閉じたあと、timeline や header をその縦並びに追加できない」）。畳んだ帯は全体がタブ行で、落としてもその帯のタブになるだけだった。帯の両端 40%（縦の帯なら左右、横の帯なら上下）に落とすと、運んだタブが隣に畳んだ新しい帯として並ぶ。中央 20% は従来どおりその帯のタブになる。保存形式は変わらない。
 ### 0.22.0
 - ui-web: 登録の `pin: true`（Library・Inspector など）。ほかの領域を畳んでも、この領域は畳む前の幅・高さのままで、空いた場所は固定でない隣（Canvas）が取る。開き直す（または配置を変える）と比率に戻り、元の位置に戻る（第三者の点検 A4）。
 - ui-web: タブを領域の端へドロップするとき、領域と運ぶパネルがそれぞれ登録の最小の大きさを保てないなら、その端はドロップ先にならない（Header が潰れる、幅の要る Timeline が細い欄に入る、を防ぐ。中央はそのまま、A7・A8）。保存形式は変わらない。
@@ -136,6 +138,8 @@
 - アプリは版を固定して取り込む。互換が切れる変更は major を上げ、ここに移行手順を書く。
 
 ## English
+### 0.22.1
+- ui-web: dropping on a folded strip (Akira, 2026-12-17: after folding vertically, Timeline / Header could not be added to the lineup). A folded strip is all tab row, so a drop only made the tab one more tab of that strip. Dropping on the outer 40% of either side (left/right of a column, top/bottom of a row) now puts the dragged tab beside it as a new folded strip; the middle 20% still joins the strip as a tab. Storage format unchanged.
 ### 0.22.0
 - ui-web: registry `pin: true` (Library, Inspector, ...). When another area folds, a pinned area keeps the width / height it had before the fold and the freed room goes to the unpinned neighbour (Canvas); unfolding (or any other layout change) lets the ratios decide again, so everything returns to its place (third-party check A4).
 - ui-web: dropping a tab on an area edge is only a target when the area and the dragged panel can both keep their registry minimum size (stops the Header being squashed and a wide Timeline entering a narrow column); the centre is unchanged (A7, A8). The saved format is unchanged.

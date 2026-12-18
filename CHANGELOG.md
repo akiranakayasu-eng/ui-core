@@ -3,6 +3,8 @@
 [日本語](#日本語) | [English](#english)
 
 ## 日本語
+### 0.23.0
+- ui-web: パネルが `tabNote(ctx)`（文字列）と `tabNoteChars`（幅、ch）を渡すと、そのパネルのタブのすぐ右（タブ列の中）に、等幅・1 行の短い文字を出す（アプリの版・リビジョン表示などの用途）。幅は `tabNoteChars` で確保され、文字が変わってもタブは動かない。空文字なら消える。`refreshPanelActions()` で更新。試験 `scripts/ui-web-tabnote.mjs`（1280 / 700 / 420px）。コアの変更なし。（Bubble Display / nodebase の依頼）
 ### 0.22.3
 - ui-web: 選択中のタブの中に、領域が開いている（▾）か畳まれている（▸、縦の帯では ▴ を回して ▸ に見える）かの印を出す（Akira さん 2026-12-17「タブが閉じたときに閉じたことがわかるように。> とかつけてよいが、タブの中かな」）。印は幅を固定した箱なので、畳んでもタブの長さは変わらない。分割線（境界）には、マウスを載せる前から薄いつまみを出す（hover・ドラッグで濃くなる。既存の隙間の中なので何も動かない）。保存形式は変わらない。
 ### 0.22.2
@@ -142,6 +144,8 @@
 - アプリは版を固定して取り込む。互換が切れる変更は major を上げ、ここに移行手順を書く。
 
 ## English
+### 0.23.0
+- ui-web: a panel may give `tabNote(ctx)` (a string) and `tabNoteChars` (width in ch): a short one-line monospaced text drawn right after that panel's tabs, inside the tab list (for an app's version / revision). The width is reserved by `tabNoteChars`, so changing text never moves the tabs; an empty string hides it. Refresh with `refreshPanelActions()`. Test `scripts/ui-web-tabnote.mjs` (1280 / 700 / 420px). No core change. (Requested by Bubble Display / nodebase.)
 ### 0.22.3
 - ui-web: the selected tab now shows inside itself whether its area is open (▾) or folded (▸; in a vertical strip ▴, which reads as ▸ once rotated) (Akira, 2026-12-17: show that a tab has folded, with > or similar, inside the tab). The mark is a fixed-size box, so the tab keeps its length when it folds. Dividers show a faint grip before the pointer arrives (stronger on hover / drag); it lives in the existing gap, so nothing moves. Storage format unchanged.
 ### 0.22.2

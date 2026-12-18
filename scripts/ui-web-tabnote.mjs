@@ -16,9 +16,9 @@ for (const w of [1280, 700, 420]) {
     if (!/mono/i.test(s0.font)) bad.push(`${w}: note is not monospaced (${s0.font})`);
     if (!s0.insideList) bad.push(`${w}: note is not in the tab list`);
     if (w >= 700 && !(s0.right >= 0 && s0.right < 120)) bad.push(`${w}: note is not right after the tabs (gap ${s0.right})`);
-    await p.evaluate(() => { window.__noteText = 'abc1234 · nodebase 0.99.9'; window.__test.uiw.refreshPanelActions(); });
+    await p.evaluate(() => { window.__noteText = 'abc1234 · app 0.99.9'; window.__test.uiw.refreshPanelActions(); });
     const s1 = await snap();
-    if (s1.text !== 'abc1234 · nodebase 0.99.9') bad.push(`${w}: note text did not update (${s1.text})`);
+    if (s1.text !== 'abc1234 · app 0.99.9') bad.push(`${w}: note text did not update (${s1.text})`);
     if (JSON.stringify(s1.tabs) !== JSON.stringify(s0.tabs) || s1.nw !== s0.nw || s1.nx !== s0.nx) bad.push(`${w}: changing the note moved something (${JSON.stringify([s0.nx, s0.nw])} → ${JSON.stringify([s1.nx, s1.nw])})`);
     await p.evaluate(() => { window.__noteText = ''; window.__test.uiw.refreshPanelActions(); });
     const s2 = await snap(); if (!s2.hidden) bad.push(`${w}: empty note stays visible`);

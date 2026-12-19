@@ -3,6 +3,8 @@
 [日本語](#日本語) | [English](#english)
 
 ## 日本語
+### 0.25.0
+- ui-web: 閉じた選択欄（choice）が横に広がったとき、文字を先頭（左）に、▾ を末尾（右）に置く（中央寄りで左が空く問題を直す）。コアの変更なし。
 ### 0.24.0
 - ui-web: 選択肢の一覧（choice の pull-down）は、✓ を選ばれた行の右側だけに出す。全行の左にあった ✓ 用の空き列をなくした（Akira さん指摘「左がこんなに空いているのか」）。
 ### 0.23.0
@@ -146,6 +148,8 @@
 - アプリは版を固定して取り込む。互換が切れる変更は major を上げ、ここに移行手順を書く。
 
 ## English
+### 0.25.0
+- ui-web: when a closed choice control is wider than its text, the label sits at the start and ▾ at the end (it drifted to the middle and left a gap). No core change.
 ### 0.24.0
 - ui-web: the choice list shows its ✓ only on the chosen row, after the label. The empty tick column on the left of every row is gone.
 ### 0.23.0

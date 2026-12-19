@@ -2243,7 +2243,7 @@ const PANEL_ACTIONS={viewport:()=>[
  {id:'add',icon:'＋',ja:'四角を追加',en:'Add rectangle',disabled:!!ctx.encoding,why:'encoding 中は追加できません / Not while encoding',run(){run('scene.object.add',{});}},
  {id:'del',icon:'🗑',ja:'選んだ四角を削除',en:'Delete selected',disabled:sel<0,why:'四角が選ばれていません / No rectangle selected',run(){run('scene.object.delete',{});}},
  {id:'hints',icon:'?',ja:'操作ヒントを表示',en:'Show hints',pressed:hintsOn,run(){hintsOn=!hintsOn;$('#uiweb').classList.toggle('nohints',!hintsOn);}}]};
-function uiPanels(){return new Map(Object.entries(KINDS).map(([k,v])=>[k,{title:v.title,icon:v.icon,actions:PANEL_ACTIONS[k],tabNote:k==='viewport'?()=>window.__noteText??'ui-test 0.24.0':undefined,tabNoteChars:26,mount(box,ctx){const m={box,kind:k};uiMounts.add(m);box.innerHTML=kindBody(k);return()=>uiMounts.delete(m);}}]));}
+function uiPanels(){return new Map(Object.entries(KINDS).map(([k,v])=>[k,{title:v.title,icon:v.icon,actions:PANEL_ACTIONS[k],tabNote:k==='viewport'?()=>window.__noteText??'ui-test 0.25.0':undefined,tabNoteChars:26,mount(box,ctx){const m={box,kind:k};uiMounts.add(m);box.innerHTML=kindBody(k);return()=>uiMounts.delete(m);}}]));}
 function renderUiweb(){const host=$('#uiweb');
  if(!presetBar&&!CLASSIC)initPresetBar();
  if(autosave&&!CLASSIC)autosave.save(layout);

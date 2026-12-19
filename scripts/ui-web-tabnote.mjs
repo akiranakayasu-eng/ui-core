@@ -11,7 +11,7 @@ for (const w of [1280, 700, 420]) {
   await p.goto(url); await p.waitForFunction(() => window.__test && window.__test.layout);
   const snap = () => p.evaluate(() => { const a = document.querySelector('#uiweb .uw-area'); const n = a.querySelector('.uw-tab-note'); const tabs = [...a.querySelectorAll('.uw-tab')].map((t) => { const r = t.getBoundingClientRect(); return [Math.round(r.x * 10) / 10, Math.round(r.width * 10) / 10]; }); const nb = n && !n.hidden ? n.getBoundingClientRect() : null; const act = a.querySelector('.uw-tab.active').getBoundingClientRect(); return { text: n?.textContent ?? null, hidden: n?.hidden, font: n ? getComputedStyle(n).fontFamily : '', nx: nb ? Math.round(nb.x * 10) / 10 : null, nw: nb ? Math.round(nb.width * 10) / 10 : null, tabs, right: nb ? Math.round((nb.x - act.right) * 10) / 10 : null, insideList: !!n?.closest('.uw-tab-list') }; });
   const s0 = await snap();
-  if (s0.text !== 'ui-test 0.24.0' || s0.hidden) bad.push(`${w}: note not shown (${s0.text})`);
+  if (s0.text !== 'ui-test 0.25.0' || s0.hidden) bad.push(`${w}: note not shown (${s0.text})`);
   else {
     if (!/mono/i.test(s0.font)) bad.push(`${w}: note is not monospaced (${s0.font})`);
     if (!s0.insideList) bad.push(`${w}: note is not in the tab list`);

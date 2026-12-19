@@ -615,7 +615,7 @@ h4{margin:8px 0 4px;font-size:13px;font-weight:600}
 .uw-ctl-opt { display: flex; inline-size: 100%; gap: 0.5rem; align-items: center; min-block-size: max(1.5rem, 24px); padding: 0 0.75rem; font: inherit; color: var(--uw-text); text-align: start; white-space: nowrap; background: transparent; border: 0; border-radius: var(--uw-radius-sm); cursor: pointer; }
 .uw-ctl-opt:hover { background: var(--uw-hover); }
 .uw-ctl-opt[aria-selected='true'] { background: var(--uw-accent); color: var(--uw-on-accent); }
-.uw-ctl-tick { inline-size: 1ch; }
+.uw-ctl-tick { margin-inline-start: auto; padding-inline-start: 0.5rem; }
 .uw-ctl-demo { position: fixed; inset-block-start: 40px; inset-inline-end: 16px; z-index: 60; background: var(--uw-surface); border: 1px solid var(--uw-border); border-radius: var(--uw-radius); display: flex; gap: 0.5rem; align-items: center; padding: 0.25rem 0.5rem; }
 .uw-ctl-demo:empty { display: none; }
 
@@ -1794,9 +1794,9 @@ function createChoiceButton(opts) {
     for (const o of options()) {
       const it = doc.createElement('button'); it.type = 'button'; it.className = 'uw-ctl-opt'; it.setAttribute('role', 'option');
       it.setAttribute('aria-selected', String(o.value === value)); it.dataset.value = String(o.value);
-      const tick = doc.createElement('span'); tick.className = 'uw-ctl-tick'; tick.textContent = o.value === value ? '✓' : '';
       const t = doc.createElement('span'); t.textContent = o.label;
-      it.append(tick, t);
+      it.append(t);
+      if (o.value === value) { const tick = doc.createElement('span'); tick.className = 'uw-ctl-tick'; tick.textContent = '✓'; it.append(tick); } // only the chosen row carries the tick, after the label: no empty column on every row
       it.onclick = () => { close(); set(o.value); b.focus(); };
       it.onkeydown = (e) => {
         const items = [...list.querySelectorAll('.uw-ctl-opt')]; const i = items.indexOf(it);
@@ -2243,7 +2243,7 @@ const PANEL_ACTIONS={viewport:()=>[
  {id:'add',icon:'＋',ja:'四角を追加',en:'Add rectangle',disabled:!!ctx.encoding,why:'encoding 中は追加できません / Not while encoding',run(){run('scene.object.add',{});}},
  {id:'del',icon:'🗑',ja:'選んだ四角を削除',en:'Delete selected',disabled:sel<0,why:'四角が選ばれていません / No rectangle selected',run(){run('scene.object.delete',{});}},
  {id:'hints',icon:'?',ja:'操作ヒントを表示',en:'Show hints',pressed:hintsOn,run(){hintsOn=!hintsOn;$('#uiweb').classList.toggle('nohints',!hintsOn);}}]};
-function uiPanels(){return new Map(Object.entries(KINDS).map(([k,v])=>[k,{title:v.title,icon:v.icon,actions:PANEL_ACTIONS[k],tabNote:k==='viewport'?()=>window.__noteText??'ui-test 0.23.0':undefined,tabNoteChars:26,mount(box,ctx){const m={box,kind:k};uiMounts.add(m);box.innerHTML=kindBody(k);return()=>uiMounts.delete(m);}}]));}
+function uiPanels(){return new Map(Object.entries(KINDS).map(([k,v])=>[k,{title:v.title,icon:v.icon,actions:PANEL_ACTIONS[k],tabNote:k==='viewport'?()=>window.__noteText??'ui-test 0.24.0':undefined,tabNoteChars:26,mount(box,ctx){const m={box,kind:k};uiMounts.add(m);box.innerHTML=kindBody(k);return()=>uiMounts.delete(m);}}]));}
 function renderUiweb(){const host=$('#uiweb');
  if(!presetBar&&!CLASSIC)initPresetBar();
  if(autosave&&!CLASSIC)autosave.save(layout);

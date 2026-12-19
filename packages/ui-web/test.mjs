@@ -4,7 +4,7 @@ import { loadCore } from './core.js';
 import { areaPaths, nodeAt, ratioFromDrag } from './render.js';
 import assert from 'node:assert/strict';
 const core = await loadCore(readFileSync(process.argv[2]));
-assert.equal(core.version(), '0.23.0');
+assert.equal(core.version(), '0.24.0');
 const layout = { version: 1, root: { axis: 'h', ratio: 0.5, a: { tabs: ['main'], active: 0, collapsed: false }, b: { tabs: ['side', 'log'], active: 1, collapsed: false } } };
 const registry = [{ kind: 'main', minInstances: 1, maxInstances: 1 }, { kind: 'side' }, { kind: 'log' }];
 assert.deepEqual(areaPaths(layout.root), ['a', 'b']);

@@ -3,6 +3,8 @@
 [日本語](#日本語) | [English](#english)
 
 ## 日本語
+### 0.24.0
+- ui-web: 選択肢の一覧（choice の pull-down）は、✓ を選ばれた行の右側だけに出す。全行の左にあった ✓ 用の空き列をなくした（Akira さん指摘「左がこんなに空いているのか」）。
 ### 0.23.0
 - ui-web: パネルが `tabNote(ctx)`（文字列）と `tabNoteChars`（幅、ch）を渡すと、そのパネルのタブのすぐ右（タブ列の中）に、等幅・1 行の短い文字を出す（アプリの版・リビジョン表示などの用途）。幅は `tabNoteChars` で確保され、文字が変わってもタブは動かない。空文字なら消える。`refreshPanelActions()` で更新。試験 `scripts/ui-web-tabnote.mjs`（1280 / 700 / 420px）。コアの変更なし。（Bubble Display / nodebase の依頼）
 ### 0.22.3
@@ -144,6 +146,8 @@
 - アプリは版を固定して取り込む。互換が切れる変更は major を上げ、ここに移行手順を書く。
 
 ## English
+### 0.24.0
+- ui-web: the choice list shows its ✓ only on the chosen row, after the label. The empty tick column on the left of every row is gone.
 ### 0.23.0
 - ui-web: a panel may give `tabNote(ctx)` (a string) and `tabNoteChars` (width in ch): a short one-line monospaced text drawn right after that panel's tabs, inside the tab list (for an app's version / revision). The width is reserved by `tabNoteChars`, so changing text never moves the tabs; an empty string hides it. Refresh with `refreshPanelActions()`. Test `scripts/ui-web-tabnote.mjs` (1280 / 700 / 420px). No core change. (Requested by Bubble Display / nodebase.)
 ### 0.22.3

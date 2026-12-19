@@ -604,7 +604,7 @@ h4{margin:8px 0 4px;font-size:13px;font-weight:600}
 .uw-ctl-toggle.uw-ctl-on, .uw-ctl-toggle.uw-ctl-on:hover:not(:disabled) { background: var(--uw-accent); border-color: var(--uw-accent); color: var(--uw-on-accent); }
 .uw-ctl-dot { inline-size: 0.5rem; block-size: 0.5rem; border-radius: 50%; box-sizing: border-box; border: 1px solid currentColor; background: transparent; flex: 0 0 auto; }
 .uw-ctl-on .uw-ctl-dot { background: currentColor; }
-.uw-ctl-choice { padding-inline-end: 0; }
+.uw-ctl-choice { padding-inline-end: 0; justify-content: space-between; text-align: start; } /* wider than its text: label at the start, ▾ at the end (never centred) */
 .uw-icon { flex: 0 0 auto; display: block; inline-size: var(--uw-icon); block-size: var(--uw-icon); }
 .uw-ctl-label { display: inline-flex; flex-direction: column; align-items: flex-start; }
 .uw-ctl-label::after { content: attr(data-widest); height: 0; overflow: hidden; visibility: hidden; white-space: nowrap; }
@@ -2243,7 +2243,7 @@ const PANEL_ACTIONS={viewport:()=>[
  {id:'add',icon:'＋',ja:'四角を追加',en:'Add rectangle',disabled:!!ctx.encoding,why:'encoding 中は追加できません / Not while encoding',run(){run('scene.object.add',{});}},
  {id:'del',icon:'🗑',ja:'選んだ四角を削除',en:'Delete selected',disabled:sel<0,why:'四角が選ばれていません / No rectangle selected',run(){run('scene.object.delete',{});}},
  {id:'hints',icon:'?',ja:'操作ヒントを表示',en:'Show hints',pressed:hintsOn,run(){hintsOn=!hintsOn;$('#uiweb').classList.toggle('nohints',!hintsOn);}}]};
-function uiPanels(){return new Map(Object.entries(KINDS).map(([k,v])=>[k,{title:v.title,icon:v.icon,actions:PANEL_ACTIONS[k],tabNote:k==='viewport'?()=>window.__noteText??'ui-test 0.24.0':undefined,tabNoteChars:26,mount(box,ctx){const m={box,kind:k};uiMounts.add(m);box.innerHTML=kindBody(k);return()=>uiMounts.delete(m);}}]));}
+function uiPanels(){return new Map(Object.entries(KINDS).map(([k,v])=>[k,{title:v.title,icon:v.icon,actions:PANEL_ACTIONS[k],tabNote:k==='viewport'?()=>window.__noteText??'ui-test 0.25.0':undefined,tabNoteChars:26,mount(box,ctx){const m={box,kind:k};uiMounts.add(m);box.innerHTML=kindBody(k);return()=>uiMounts.delete(m);}}]));}
 function renderUiweb(){const host=$('#uiweb');
  if(!presetBar&&!CLASSIC)initPresetBar();
  if(autosave&&!CLASSIC)autosave.save(layout);

@@ -3,6 +3,8 @@
 [日本語](#日本語) | [English](#english)
 
 ## 日本語
+### 0.26.0
+- ui-web: 開いたパネルの折りたたみは、タブ列の先頭の「▾」を囲む 24px 角の箱だけにした。選んでいるタブの名前を押しても畳まない（誤操作で閉じるのを防ぐ。Akira さん依頼）。Ctrl/Cmd+クリックは▾の箱で他をすべて畳む。畳んだ帯は今まで通りどこを押しても開く。箱の位置・大きさはホバー・押下で動かない。狭いエリアでは先頭のタブが先に省略表示になる。コアの変更なし。
 ### 0.25.0
 - ui-web: 閉じた選択欄（choice）が横に広がったとき、文字を先頭（左）に、▾ を末尾（右）に置く（中央寄りで左が空く問題を直す）。コアの変更なし。
 ### 0.24.0
@@ -148,6 +150,8 @@
 - アプリは版を固定して取り込む。互換が切れる変更は major を上げ、ここに移行手順を書く。
 
 ## English
+### 0.26.0
+- ui-web: an open area now folds only from a 24px box around ▾ at the start of its tab row. Clicking the selected tab's title no longer folds (prevents accidental closing; requested by Akira). Ctrl/Cmd+click on the ▾ box folds all other areas. A folded strip still opens on any click. The box never moves on hover or press. In very narrow areas the first tab ellipsizes first. No core change.
 ### 0.25.0
 - ui-web: when a closed choice control is wider than its text, the label sits at the start and ▾ at the end (it drifted to the middle and left a gap). No core change.
 ### 0.24.0

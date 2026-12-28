@@ -76,7 +76,7 @@ const find = (node, predicate) => {
 const byClass = (node, cls) => find(node, (n) => n.className.split(' ').includes(cls));
 const pane = (path) => find(root, (n) => n.className === 'uw-area' && n.dataset.path === path);
 const control = (path, cls) => byClass(pane(path), cls);
-const tabs = (path) => control(path, 'uw-tab-list').children;
+const tabs = (path) => control(path, 'uw-tab-list').children.filter((c) => c.className !== 'uw-fold');
 function event(fields) {
   return {
     ...fields,
@@ -134,8 +134,12 @@ lastOp({ type: 'resize', split: '', ratio: 0.3 });
 assert.equal(mounts, beforeResize, 'a divider drag does not remount panels');
 assert.equal(disposes, 0);
 
-control('b', 'active').onclick({}); // the selected tab folds its area (0.21.0: no separate fold button; after a short wait so a double-click can maximize)
+const opsBefore = changes.length;
+control('b', 'active').onclick({}); // 0.26.0: a click on the selected tab's title does not fold (a stray click closed panels)
 await new Promise((r) => setTimeout(r, 300));
+assert.equal(changes.length, opsBefore, 'clicking the selected tab title changes nothing');
+assert.equal(control('b', 'uw-fold').textContent, '\u25be', 'the fold box shows ▾');
+control('b', 'uw-fold').onclick({}); // the ▾ box folds its area
 lastOp({ type: 'setCollapsed', area: 'b', collapsed: true });
 assert.equal(control('b', 'uw-body').hidden, true);
 assert.equal(control('b', 'uw-fold'), undefined, 'there is no fold button');

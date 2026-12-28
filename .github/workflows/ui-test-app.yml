@@ -2,10 +2,15 @@ name: ui-test-app
 # Electron shell of apps/ui-test: windowless smoke check on three systems, unsigned test builds for Mac and Windows.
 on:
   push:
+    branches: [main]
+    tags: ['*']
     paths: ['apps/ui-test/**', 'apps/ui-test-electron/**', '.github/workflows/ui-test-app.yml']
   pull_request:
     paths: ['apps/ui-test/**', 'apps/ui-test-electron/**', '.github/workflows/ui-test-app.yml']
   workflow_dispatch:
+concurrency:
+  group: uitest-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   smoke-linux:
     runs-on: ubuntu-latest
@@ -17,6 +22,7 @@ jobs:
       - run: npm install --no-audit --no-fund
       - run: xvfb-run -a npm run smoke -- --no-sandbox  # CI container has no SUID sandbox
   build:
+    if: github.event_name != 'pull_request'   # macOS / Windows minutes: main, tags and manual runs only / PR では動かさない
     strategy:
       fail-fast: false
       matrix:

@@ -1,12 +1,29 @@
 name: ci
+# Minutes are paid for: PRs run on Linux only; macOS / Windows jobs run only on main and tags. Docs / pictures alone start nothing.
+# 分は有料: PR は Linux だけ。macOS / Windows は main への push とタグだけ。docs・画像だけの変更では動かさない。
 on:
   push:
+    branches: [main]
+    tags: ['*']
+    paths-ignore: ['**.md', 'docs/**', '**.png', '**.jpg', '**.svg', 'LICENSE*', 'THIRD-PARTY.md']
   pull_request:
+    paths-ignore: ['**.md', 'docs/**', '**.png', '**.jpg', '**.svg', 'LICENSE*', 'THIRD-PARTY.md']
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: cargo-${{ runner.os }}-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: cargo-${{ runner.os }}-
       - run: tools/check-core-neutral.sh
       - run: node packages/ui-web/test-render.mjs
       - run: node packages/ui-web/test-widgets.mjs
@@ -21,6 +38,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: cargo-${{ runner.os }}-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: cargo-${{ runner.os }}-
       - run: rustup target add wasm32-unknown-unknown
       - run: cargo build --release -p ui-core-wasm --target wasm32-unknown-unknown
       - run: node scripts/wasm-vectors.mjs target/wasm32-unknown-unknown/release/ui_core_wasm.wasm

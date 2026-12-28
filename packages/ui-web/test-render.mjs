@@ -487,6 +487,29 @@ assert.ok(disposes > beforeClose, 'panels of a closed area are disposed');
   assert.ok(!/ \/ /.test(ctl(d.rt, 'uw-add').children[0].text), 'no mixed-language option in English');
   d.rr.destroy(); j.rr.destroy();
 }
+// setKind keeps the tab id (version 2 layouts): the header and the contents both change, for the shown tab and for one behind it, and back again with undo (0.28.1)
+{
+  const log = [];
+  const ps = new Map(['main', 'log', 'tools'].map((k) => [k, { title: k, mount(box, ctx) { box.shows = k; log.push(`+${k}:${ctx.tabId}`); return () => log.push(`-${k}:${ctx.tabId}`); } }]));
+  const c = { kinds: () => [...ps.keys()], canLayoutOp: () => true, layoutOp({ layout, op }) { const n = structuredClone(layout), a = nodeAt(n.root, op.area); if (op.type === 'setKind') a.tabs[op.index].kind = op.kind; else if (op.type === 'activate') a.active = op.index; return n; } };
+  const rt = doc.createElement('div');
+  const rr = createRenderer({ core: c, registry: [...ps.keys()].map((kind) => ({ kind })), panels: ps, root: rt, layout: { version: 2, root: area([{ id: 't1', kind: 'main' }, { id: 't2', kind: 'log' }]) } });
+  const shown = () => byClass(rt, 'uw-body').children.filter((x) => x.style.display !== 'none').map((x) => x.shows);
+  const pick = (kind) => find(rt, (n) => n.className === 'uw-kindrow uw-act' && n.dataset.kind === kind).onclick();
+  assert.deepEqual(shown(), ['main']);
+  pick('tools');
+  assert.equal(rr.layout.root.tabs[0].id, 't1', 'the tab id is kept');
+  assert.deepEqual(shown(), ['tools'], 'the contents are those of the new kind');
+  assert.deepEqual(log, ['+main:t1', '-main:t1', '+tools:t1'], 'the previous contents are disposed before the new ones are mounted');
+  pick('tools'); assert.equal(log.length, 3, 'the same kind again remounts nothing');
+  const two = structuredClone(rr.layout); two.root.active = 1; rr.setLayout(two);
+  const behind = structuredClone(two); behind.root.tabs[0].kind = 'main'; rr.setLayout(behind);
+  assert.deepEqual(log.slice(3), ['+log:t2', '-tools:t1'], 'a tab behind another drops its old contents and mounts the new ones only when shown');
+  const back = structuredClone(behind); back.root.active = 0; rr.setLayout(back);
+  assert.deepEqual(shown(), ['main']);
+  rr.destroy();
+  assert.equal(log.filter((x) => x[0] === '+').length, log.filter((x) => x[0] === '-').length);
+}
 r.destroy();
 assert.equal(disposes, mounts);
 console.log('ui-web render: ok');

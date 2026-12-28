@@ -3,6 +3,8 @@
 [日本語](#日本語) | [English](#english)
 
 ## 日本語
+### 0.27.1
+- CI: GitHub Actions の分を減らした（予算 $0）。PR は Linux のみ、macOS・Windows のジョブ（xcframework、ui-test-app の build）は main とタグへの push だけ、docs・画像だけの変更では動かさない、同じブランチの古い実行は止める、cargo キャッシュ。中立検査（`tools/check-core-neutral.sh`）は Linux の test ジョブに残した。コードの変更なし。
 ### 0.27.0
 - ui-web: パネルを畳むとき、畳まれる向きへ縮みながら薄くなる残像（180ms）を出す。重ね表示だけで、ほかのパネルは動かず、畳んだあとの配置は今まで通り（試験 `scripts/ui-web-foldtrail.mjs`）。OS の「視差効果を減らす」、祖先の `data-uw-motion="off"`、`createRenderer({ foldTrail: false })` / `setFoldTrail(false)` で切れる。
 - ui-web: パネル・操作のアイコンをモノクロ（グレースケール）にした。絵文字アイコンの色相は出ない（階調は残る）。ライト・ダークとも、大きさと位置は変わらない。コアの変更なし。
@@ -153,6 +155,8 @@
 - アプリは版を固定して取り込む。互換が切れる変更は major を上げ、ここに移行手順を書く。
 
 ## English
+### 0.27.1
+- CI: fewer paid GitHub Actions minutes (budget $0). PRs run on Linux only; the macOS / Windows jobs (xcframework, ui-test-app build) run only on pushes to main and tags; docs/picture-only changes start nothing; older runs of the same branch are cancelled; cargo is cached. The neutrality check (`tools/check-core-neutral.sh`) stays in the Linux test job. No code change.
 ### 0.27.0
 - ui-web: when an area folds, a faint afterimage (180ms) shrinks toward the strip it became, showing which way it went. Overlay only: no other panel moves and the layout afterwards is unchanged (test `scripts/ui-web-foldtrail.mjs`). Off for the OS reduced-motion setting, an ancestor `data-uw-motion="off"`, `createRenderer({ foldTrail: false })` / `setFoldTrail(false)`.
 - ui-web: panel and action icons are monochrome (greyscale): colour emoji icons keep their shading but show no hue, in light and dark; size and position are unchanged. No core change.

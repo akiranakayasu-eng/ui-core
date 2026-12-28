@@ -1,12 +1,15 @@
 name: ui-swift
+# macOS minutes are the most expensive: main and tags only (never on a PR). / macOS は main とタグだけ。
 # Builds the Swift package's universal xcframework (Apple Silicon + Intel) so an app can pin one file.
 on:
   push:
     branches: [main]
-    paths: ['crates/**', 'packages/ui-swift/**', '.github/workflows/ui-swift.yml']
-  pull_request:
+    tags: ['*']
     paths: ['crates/**', 'packages/ui-swift/**', '.github/workflows/ui-swift.yml']
   workflow_dispatch:
+concurrency:
+  group: swift-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   xcframework:
     runs-on: macos-latest

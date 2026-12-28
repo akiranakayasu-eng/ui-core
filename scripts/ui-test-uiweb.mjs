@@ -29,7 +29,8 @@ for (const [cls, axis] of [['uw-split-h-before', 'h'], ['uw-split-v-before', 'v'
   const n = await areas();
   await page.locator('.uw-area').first().locator('.uw-more-btn:not(.uw-kind-btn)').click();
   await page.locator(`.uw-more[open] .${cls}`).click();
-  await page.locator('.uw-more[open] .uw-add').selectOption('properties');
+  await page.locator('.uw-more[open] .uw-addpick').click();
+  await page.locator('.uw-more[open] .uw-addpick-opt[data-value="properties"]').click();
   assert.equal(await areas(), n + 1, `${cls}: one more area`);
   const root = await page.evaluate(() => window.__test.layout.root);
   const find = (n) => (n.axis ? [n.a, n.b].map(find).find(Boolean) : null);

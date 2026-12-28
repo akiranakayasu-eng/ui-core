@@ -1,4 +1,4 @@
-// Changing a panel's kind (0.27.2): the header and the contents both become the new kind's, and no area moves: node scripts/ui-web-setkind.mjs
+// Changing a panel's kind (0.28.1): the header and the contents both become the new kind's, and no area moves: node scripts/ui-web-setkind.mjs
 import { createRequire } from 'node:module';
 let chromium;
 try { chromium = createRequire(import.meta.url)('playwright').chromium; }

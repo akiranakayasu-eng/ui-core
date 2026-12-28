@@ -487,7 +487,7 @@ assert.ok(disposes > beforeClose, 'panels of a closed area are disposed');
   assert.ok(!/ \/ /.test(ctl(d.rt, 'uw-add').children[0].text), 'no mixed-language option in English');
   d.rr.destroy(); j.rr.destroy();
 }
-// setKind keeps the tab id (version 2 layouts): the header and the contents both change, for the shown tab and for one behind it, and back again with undo (0.27.2)
+// setKind keeps the tab id (version 2 layouts): the header and the contents both change, for the shown tab and for one behind it, and back again with undo (0.28.1)
 {
   const log = [];
   const ps = new Map(['main', 'log', 'tools'].map((k) => [k, { title: k, mount(box, ctx) { box.shows = k; log.push(`+${k}:${ctx.tabId}`); return () => log.push(`-${k}:${ctx.tabId}`); } }]));

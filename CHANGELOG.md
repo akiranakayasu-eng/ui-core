@@ -3,8 +3,10 @@
 [日本語](#日本語) | [English](#english)
 
 ## 日本語
-### 0.27.2
+### 0.28.1
 - ui-web: パネルの種類を変えたとき（見出しのアイコンの一覧、タブの右クリック、元に戻す）、見出しだけが替わって中身が前の種類のまま残っていたのを直した。中身をタブの id だけで覚えていて、`setKind` は id を変えないため。種類が違えば前の中身を片づけて（dispose）新しい中身を作る。試験 `test-render.mjs` と `scripts/ui-web-setkind.mjs`（見出しと中身が替わる、座標は不変）。コアの変更なし。
+### 0.28.0
+- ui-web: 「Add panel」のパネル一覧を、システムの選択ポップアップでなく自前の一覧にした。各項目の左にパネル見出しと同じ白黒アイコン（登録情報の `icon`）を付け、文字の書体・大きさ・太さ・色もパネル見出しのタイトルと同じ。「すでに開いています」の項目は、文字もアイコンも同じ薄い灰色のまま選べない。項目の高さはそろい、押す前後で他は動かない。元の `<select class="uw-add">` は値の受け渡し用に残し、表示しない（試験 `scripts/ui-web-addpick.mjs`）。コアの変更なし。
 ### 0.27.1
 - CI: GitHub Actions の分を減らした（予算 $0）。PR は Linux のみ、macOS・Windows のジョブ（xcframework、ui-test-app の build）は main とタグへの push だけ、docs・画像だけの変更では動かさない、同じブランチの古い実行は止める、cargo キャッシュ。中立検査（`tools/check-core-neutral.sh`）は Linux の test ジョブに残した。コードの変更なし。
 ### 0.27.0
@@ -157,8 +159,10 @@
 - アプリは版を固定して取り込む。互換が切れる変更は major を上げ、ここに移行手順を書く。
 
 ## English
-### 0.27.2
+### 0.28.1
 - ui-web: changing a panel's kind (header icon list, tab context menu, undo) renamed the header but left the previous kind's contents in place, because contents were keyed by the tab id only and `setKind` keeps the id. Contents of another kind are now disposed and the new kind is mounted. Tests: `test-render.mjs` and `scripts/ui-web-setkind.mjs` (header and contents both change, positions do not). No core change.
+### 0.28.0
+- ui-web: the "Add panel" list is now drawn by ui-web instead of the system popup. Each row has the same monochrome icon as the panel header (the registered `icon`) and the header title's type (family, size, weight, colour). Rows for panels that are "already open" keep the same faint grey, icon included, and cannot be chosen. Row heights are equal and nothing else moves. The native `<select class="uw-add">` stays as the hidden value carrier (test `scripts/ui-web-addpick.mjs`). No core change.
 ### 0.27.1
 - CI: fewer paid GitHub Actions minutes (budget $0). PRs run on Linux only; the macOS / Windows jobs (xcframework, ui-test-app build) run only on pushes to main and tags; docs/picture-only changes start nothing; older runs of the same branch are cancelled; cargo is cached. The neutrality check (`tools/check-core-neutral.sh`) stays in the Linux test job. No code change.
 ### 0.27.0

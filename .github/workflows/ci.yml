@@ -85,5 +85,6 @@ jobs:
       - run: node scripts/ui-test-completeness.mjs
       - run: node scripts/ui-web-controls.mjs
       - run: node scripts/ui-web-foldtrail.mjs
+      - run: node scripts/ui-web-setkind.mjs
       - run: node scripts/ui-web-rerun.mjs
       - run: node scripts/build-ui-test.mjs --check

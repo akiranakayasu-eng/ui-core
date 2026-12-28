@@ -641,6 +641,15 @@ h4{margin:8px 0 4px;font-size:13px;font-weight:600}
 .uw-area[data-fold='v'] .uw-tab.active::before { content: '\25b4'; margin-inline-end: 0; margin-block-end: 0.25em; }
 .uw-area[data-collapsed='true'][data-fold='v'] .uw-tab.active::before { content: '\25b4'; }
 
+/* 0.27.0: afterimage of an area that just folded (an overlay on the renderer root: no layout effect, no pointer events; off for reduced motion / data-uw-motion="off") */
+.uw-trail { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 30; }
+.uw-trail-ghost { position: absolute; box-sizing: border-box; transform-origin: 0 0; padding: 0.5rem 0.75rem; overflow: hidden; white-space: nowrap; font-weight: 600; color: var(--uw-text-dim); background: var(--uw-surface); border: 1px solid var(--uw-accent); border-radius: var(--uw-radius); box-shadow: 0 2px 12px #0004; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .uw-trail { display: none; } }
+[data-uw-motion='off'] .uw-trail { display: none; }
+
+/* 0.27.0: panel and action icons are monochrome (greys only, no hue): a colour emoji icon (✋ 🎥 …) keeps its shading but loses its colour, in light and dark; a text glyph is unaffected; size and position never change */
+.uw-ico, .uw-pa, .uw-kind-btn .uw-ico { filter: grayscale(1); font-variant-emoji: text; }
+
 /*UIWEB-CSS:END*/
 #layout:not(.classic){display:flex}#uiweb{display:flex;flex:1 1 0;min-width:0;min-height:0}
 #uiweb .uw-content{padding:10px}#uiweb input[data-pt],#uiweb input[data-pv],#uiweb input[data-px]{cursor:ew-resize}#uiweb input[data-pt]:focus,#uiweb input[data-pv]:focus,#uiweb input[data-px]:focus{cursor:text}#uiweb .uw-content>.vp{flex:1 1 auto;height:auto}
@@ -769,7 +778,7 @@ function clampRatio(ratio, size, minA, minB) {
  * - extraItems: [{ id, icon, ja, en, onSelect(path), when?(path, area) }] added at the bottom of every area's \u22ef menu (host actions such as "reset layout").
  */
 
-function createRenderer({ core, registry, panels, root, onChange = () => {}, onMaximize = () => {}, layout: initial, context = {}, extraItems = [], lang: langOption, foldDir: foldDirOption = 'auto' }) {
+function createRenderer({ core, registry, panels, root, onChange = () => {}, onMaximize = () => {}, layout: initial, context = {}, extraItems = [], lang: langOption, foldDir: foldDirOption = 'auto', foldTrail: foldTrailOption = true }) {
   const doc = root.ownerDocument;
   // the drop band of a window edge is drawn inside root, so root must be a positioning context
   if (doc.defaultView?.getComputedStyle?.(root).position === 'static') root.style.position = 'relative';
@@ -793,6 +802,23 @@ function createRenderer({ core, registry, panels, root, onChange = () => {}, onM
   let draggedTab;
   let dropMarker;
   const el = (tag, cls, text) => { const e = doc.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  // 0.27.0: when an area folds, a short faint afterimage of it shrinks toward the strip it became (shows which way it went). It is an overlay (pointer-events none, outside the
+  // layout): nothing else moves, and the layout after the fold is exactly the same. Off for prefers-reduced-motion, an ancestor [data-uw-motion="off"], or foldTrail: false.
+  let foldTrail = foldTrailOption !== false;
+  const TRAIL_MS = 180;
+  const trail = el('div', 'uw-trail'); trail.setAttribute('aria-hidden', 'true');
+  const trailOn = () => foldTrail && !doc.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches && !root.closest?.('[data-uw-motion="off"]');
+  const rectOf = (e) => (e && typeof e.getBoundingClientRect === 'function' ? e.getBoundingClientRect() : null);
+  function spawnTrail(from, to, label) {
+    const rr = rectOf(root); if (!from || !to || !rr || typeof trail.animate !== 'function' || from.width < 8 || from.height < 8) return;
+    const g = el('div', 'uw-trail-ghost', label);
+    g.style.left = `${from.left - rr.left}px`; g.style.top = `${from.top - rr.top}px`; g.style.width = `${from.width}px`; g.style.height = `${from.height}px`;
+    trail.append(g);
+    const sx = Math.max(0.02, to.width / from.width), sy = Math.max(0.02, to.height / from.height);
+    const a = g.animate([{ transform: 'translate(0px, 0px) scale(1, 1)', opacity: 0.5 }, { transform: `translate(${to.left - from.left}px, ${to.top - from.top}px) scale(${sx}, ${sy})`, opacity: 0 }], { duration: TRAIL_MS, easing: 'ease-in', fill: 'forwards' });
+    const done = () => g.remove?.(); a.onfinish = done; a.oncancel = done;
+  }
+  const setFoldTrail = (v) => { foldTrail = v !== false; };
 
   // Layout history (panel Undo/Redo): separate from the host's own Undo, covers every layout change made through this renderer.
   const HISTORY_MAX = 100;
@@ -818,10 +844,12 @@ function createRenderer({ core, registry, panels, root, onChange = () => {}, onM
         const r = el.getBoundingClientRect(); pins.set(q, { w: r.width, h: r.height });
       }
     } else if (op.type !== 'activate' && op.type !== 'setCollapsed') pins = null;
+    const trailFrom = op.type === 'setCollapsed' && op.collapsed && trailOn() ? rectOf(areaEls.get(op.area)) : null;
+    const trailLabel = trailFrom ? (nodeAt(layout.root, op.area)?.tabs || []).map((t) => title(kindOf(t)))[nodeAt(layout.root, op.area)?.active || 0] || '' : '';
     layout = next; if (pins && !areaPaths(layout.root).some((q) => nodeAt(layout.root, q).collapsed)) pins = null; // everything is open again
     if (op.type !== 'activate') remember(before); // switching the shown tab is view state, not worth an Undo step
     closed.push(...gone); if (closed.length > 50) closed.splice(0, closed.length - 50);
-    draw(); onChange(layout, op); return true;
+    draw(); if (trailFrom) spawnTrail(trailFrom, rectOf(areaEls.get(op.area)), trailLabel); onChange(layout, op); return true;
   }
   function stepHistory(from, to, why) {
     if (!from.length) return false;
@@ -1516,7 +1544,7 @@ function createRenderer({ core, registry, panels, root, onChange = () => {}, onM
     const tree = drawNode(layout.root, '', wanted, areaPaths(layout.root), core.kinds(registry, context));
     for (const [key, m] of live) if (!wanted.has(key)) { m.dispose(); live.delete(key); }
     root.textContent = '';
-    root.append(tree);
+    root.append(tree, trail);
   }
   // Tab menu (right click, or the menu key / Shift+F10 on a tab): close, close others, close to the right, change type,
   // move this tab out beside its area, maximize. What the core refuses is greyed with the reason.
@@ -1685,7 +1713,7 @@ function createRenderer({ core, registry, panels, root, onChange = () => {}, onM
   let ro;
   if (typeof doc.defaultView?.ResizeObserver === 'function') { ro = new doc.defaultView.ResizeObserver(fit); ro.observe(root); }
   fit();
-  return { get layout() { return layout; }, get lang() { return lang; }, setLang, get maximized() { return maximized; }, setMaximized, get foldDir() { return foldDir; }, setFoldDir, reopenClosedTab, refreshPanelActions,
+  return { get layout() { return layout; }, get lang() { return lang; }, setLang, get maximized() { return maximized; }, setMaximized, get foldDir() { return foldDir; }, setFoldDir, get foldTrail() { return foldTrail; }, setFoldTrail, reopenClosedTab, refreshPanelActions,
     /** Panel Undo / Redo (layout only; the host's own Undo is separate). Return true when something changed. */
     undoLayout: () => stepHistory(past, future, 'undoLayout'),
     redoLayout: () => stepHistory(future, past, 'redoLayout'),
@@ -2249,7 +2277,7 @@ const PANEL_ACTIONS={viewport:()=>[
  {id:'add',icon:'＋',ja:'四角を追加',en:'Add rectangle',disabled:!!ctx.encoding,why:'encoding 中は追加できません / Not while encoding',run(){run('scene.object.add',{});}},
  {id:'del',icon:'🗑',ja:'選んだ四角を削除',en:'Delete selected',disabled:sel<0,why:'四角が選ばれていません / No rectangle selected',run(){run('scene.object.delete',{});}},
  {id:'hints',icon:'?',ja:'操作ヒントを表示',en:'Show hints',pressed:hintsOn,run(){hintsOn=!hintsOn;$('#uiweb').classList.toggle('nohints',!hintsOn);}}]};
-function uiPanels(){return new Map(Object.entries(KINDS).map(([k,v])=>[k,{title:v.title,icon:v.icon,actions:PANEL_ACTIONS[k],tabNote:k==='viewport'?()=>window.__noteText??'ui-test 0.26.0':undefined,tabNoteChars:26,mount(box,ctx){const m={box,kind:k};uiMounts.add(m);box.innerHTML=kindBody(k);return()=>uiMounts.delete(m);}}]));}
+function uiPanels(){return new Map(Object.entries(KINDS).map(([k,v])=>[k,{title:v.title,icon:v.icon,actions:PANEL_ACTIONS[k],tabNote:k==='viewport'?()=>window.__noteText??'ui-test 0.27.0':undefined,tabNoteChars:26,mount(box,ctx){const m={box,kind:k};uiMounts.add(m);box.innerHTML=kindBody(k);return()=>uiMounts.delete(m);}}]));}
 function renderUiweb(){const host=$('#uiweb');
  if(!presetBar&&!CLASSIC)initPresetBar();
  if(autosave&&!CLASSIC)autosave.save(layout);

@@ -3,6 +3,9 @@
 [日本語](#日本語) | [English](#english)
 
 ## 日本語
+### 0.27.0
+- ui-web: パネルを畳むとき、畳まれる向きへ縮みながら薄くなる残像（180ms）を出す。重ね表示だけで、ほかのパネルは動かず、畳んだあとの配置は今まで通り（試験 `scripts/ui-web-foldtrail.mjs`）。OS の「視差効果を減らす」、祖先の `data-uw-motion="off"`、`createRenderer({ foldTrail: false })` / `setFoldTrail(false)` で切れる。
+- ui-web: パネル・操作のアイコンをモノクロ（グレースケール）にした。絵文字アイコンの色相は出ない（階調は残る）。ライト・ダークとも、大きさと位置は変わらない。コアの変更なし。
 ### 0.26.0
 - ui-web: 開いたパネルの折りたたみは、タブ列の先頭の「▾」を囲む 24px 角の箱だけにした。選んでいるタブの名前を押しても畳まない（誤操作で閉じるのを防ぐ。Akira さん依頼）。Ctrl/Cmd+クリックは▾の箱で他をすべて畳む。畳んだ帯は今まで通りどこを押しても開く。箱の位置・大きさはホバー・押下で動かない。狭いエリアでは先頭のタブが先に省略表示になる。コアの変更なし。
 ### 0.25.0
@@ -150,6 +153,9 @@
 - アプリは版を固定して取り込む。互換が切れる変更は major を上げ、ここに移行手順を書く。
 
 ## English
+### 0.27.0
+- ui-web: when an area folds, a faint afterimage (180ms) shrinks toward the strip it became, showing which way it went. Overlay only: no other panel moves and the layout afterwards is unchanged (test `scripts/ui-web-foldtrail.mjs`). Off for the OS reduced-motion setting, an ancestor `data-uw-motion="off"`, `createRenderer({ foldTrail: false })` / `setFoldTrail(false)`.
+- ui-web: panel and action icons are monochrome (greyscale): colour emoji icons keep their shading but show no hue, in light and dark; size and position are unchanged. No core change.
 ### 0.26.0
 - ui-web: an open area now folds only from a 24px box around ▾ at the start of its tab row. Clicking the selected tab's title no longer folds (prevents accidental closing; requested by Akira). Ctrl/Cmd+click on the ▾ box folds all other areas. A folded strip still opens on any click. The box never moves on hover or press. In very narrow areas the first tab ellipsizes first. No core change.
 ### 0.25.0
